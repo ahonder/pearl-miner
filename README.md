@@ -20,10 +20,10 @@ Diğer kartlar (RTX 30/40/50) henüz ölçülmedi.
 ## HiveOS
 
 1. Paket linki (Installation URL):
-   `https://github.com/ahonder/pearl-miner/releases/download/v1.1/pearlminer-1.1.tar.gz`
+   `https://raw.githubusercontent.com/ahonder/pearl-miner/main/dist/pearlminer-1.1.tar.gz`
 2. İlk kurulumu bir kez elle yapın (pearl_mining modülü rig üzerinde derlenir, 20-40 dk sürebilir):
    ```bash
-   cd /hive/miners/custom && wget https://github.com/ahonder/pearl-miner/releases/download/v1.1/pearlminer-1.1.tar.gz && tar -xzf pearlminer-*.tar.gz
+   cd /hive/miners/custom && wget https://raw.githubusercontent.com/ahonder/pearl-miner/main/dist/pearlminer-1.1.tar.gz && tar -xzf pearlminer-*.tar.gz
    cd pearlminer && ./setup.sh
    ```
 3. Flight sheet:
