@@ -104,6 +104,20 @@ jobs:
         with:
           name: ${{ env.PKG }}-${{ env.VER }}
           path: out/${{ env.PKG }}-${{ env.VER }}.tar.gz
+      - name: dist dalina yukle (HiveOS icin yonlendirmesiz raw link)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p /tmp/distb && cd /tmp/distb
+          git init -q -b dist
+          git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git fetch -q --depth 1 origin dist; then git checkout -q -B dist FETCH_HEAD; fi
+          cp "$GITHUB_WORKSPACE/out/$PKG-$VER.tar.gz" .
+          printf 'HiveOS Installation URL:\nhttps://raw.githubusercontent.com/%s/dist/%s-%s.tar.gz\n' "$GITHUB_REPOSITORY" "$PKG" "$VER" > README.txt
+          git add -A
+          git -c user.name=github-actions -c user.email=actions@github.com commit -q -m "paket $VER" || echo "degisiklik yok"
+          git push -q origin dist
       - name: Release
         uses: softprops/action-gh-release@v2
         with:
