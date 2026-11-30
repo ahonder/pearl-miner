@@ -249,11 +249,11 @@ class Stratum:
             if m.get("error"):
                 self.rejected += 1
                 self.events.append((time.time(), False))
-                say("r", f"{tag}{SHARE_WORD} {REDW} ({self.accepted}/{self.rejected}) {ms} - {m['error']}")
+                say("r", f"GPU{GPU_INDEX} {tag}{SHARE_WORD} {REDW} ({self.accepted}/{self.rejected}) {ms} - {m['error']}")
             else:
                 self.accepted += 1
                 self.events.append((time.time(), True))
-                say("g", f"{tag}{SHARE_WORD} kabul edildi ({self.accepted}/{self.rejected}) {ms}")
+                say("g", f"GPU{GPU_INDEX} {tag}{SHARE_WORD} kabul edildi ({self.accepted}/{self.rejected}) {ms}")
 
     def submit(self, job_id, raw_proof):
         data = gzip.compress(raw_proof, 6) if self.gzip else raw_proof
@@ -539,7 +539,7 @@ class Miner:
                         g, tt = lane >> 2, lane & 3
                         ti = bi * 8 + g
                         tj = (bj * 8 + warp) * 4 + tt
-                        say("y", "Cozum bulundu, dogrulanip gonderiliyor...")
+                        say("y", f"GPU{GPU_INDEX} cozum buldu, dogrulanip gonderiliyor...")
                         self.subq.put((job, nonces[i], ti, tj))
             now = time.time()
             roll.append((now, self.attempts))
