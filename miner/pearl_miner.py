@@ -1,0 +1,574 @@
+"""Pearl GPU madencisi (Ahmet). Gateway'e JSON-RPC ile baglanir, isi alir, GPU'da arar, kaniti yollar.
+Kullanim: python pearl_miner.py --port 8337 --seconds 0 [--m 8192 --n 7680 --k 2048]"""
+import argparse, base64, json, os, random, socket, sys, threading, time, queue
+import warnings
+warnings.filterwarnings("ignore", message="CUDA path could not be detected")
+import numpy as np
+import cupy as cp
+from blake3 import blake3
+import pearl_mining as pm
+import pearl_ref as R
+import gpu_test as G
+import k68 as k31
+import pearl_gpu as PG
+def make_config128(k):
+    # hash karosu 16 satir x 12 sutun = 192 eleman (k65 serit karosu; hedef eleman sayisiyla orantili)
+    rows = pm.PeriodicPattern.from_list([8 * i for i in range(16)])
+    cols = pm.PeriodicPattern.from_list(list(k31.COLS))
+    cfg = pm.MiningConfiguration(common_dim=k, rank=R.RANK, mma_type=pm.MMAType.Int7xInt7ToInt32, rows_pattern=rows, cols_pattern=cols, moe=None)
+    return cfg, rows, cols
+FILL = 63   # A = B = 63 sabit matris (int7 gecerli); fark uretimi tek IADD3
+from pearl_gpu import PearlGPU, words, nonce_bytes
+
+BATCH = 256
+MAXF = 32
+
+
+import gzip, ssl
+import sys, subprocess, datetime
+
+try:
+    import colorama
+    colorama.just_fix_windows_console()
+except Exception:
+    pass
+try:
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+except Exception:
+    pass
+
+
+def _tr_ok():
+    try:
+        "Paylaşım".encode(sys.stdout.encoding or "ascii")
+        return True
+    except Exception:
+        return False
+
+
+TR = _tr_ok()
+SHARE_WORD = "Paylaşım" if TR else "Paylasim"
+def T(tr, asc):
+    return tr if TR else asc
+
+
+HIZ = "Hız" if TR else "Hiz"
+REDW = "REDDEDİLDİ" if TR else "REDDEDILDI"
+C = {"g": "\033[92m", "r": "\033[91m", "y": "\033[93m", "c": "\033[96m", "d": "\033[90m", "w": "\033[97m", "0": "\033[0m"}
+
+
+def say(color, msg):
+    print(f"{C['d']}[{datetime.datetime.now().strftime('%H:%M:%S')}]{C['0']} {C[color]}{msg}{C['0']}", flush=True)
+
+
+GPU_INDEX = 0
+PCI_BUS = None
+GPU_NAME = None
+from gpu_tune import read_offsets
+_Q = ["temperature.gpu", "temperature.memory", "power.draw", "power.limit", "clocks.sm", "clocks.mem",
+      "clocks.max.sm", "clocks.max.mem", "fan.speed"]
+
+
+def gpu_query():
+    """nvidia-smi'den sayisal degerler; okunamayan alan None."""
+    try:
+        o = subprocess.run(["nvidia-smi", "-i", str(GPU_INDEX), "--query-gpu=" + ",".join(_Q), "--format=csv,noheader,nounits"],
+                           capture_output=True, text=True, timeout=5).stdout.strip().splitlines()[0].split(",")
+        d = {}
+        for k_, v in zip(_Q, o):
+            try:
+                d[k_] = float(v.strip())
+            except ValueError:
+                d[k_] = None
+        return d
+    except Exception:
+        return None
+
+
+def gpu_stats(d=None):
+    d = d or gpu_query()
+    if not d:
+        return "-"
+    f = lambda k_, fmt="%.0f": (fmt % d[k_]) if d.get(k_) is not None else "-"
+    return f"{f('temperature.gpu')}C {f('power.draw')}W {f('clocks.sm')}MHz fan %{f('fan.speed')}"
+
+
+def avg(vals):
+    v = [x for x in vals if x is not None]
+    return sum(v) / len(v) if v else None
+
+
+def fmt_time(sec):
+    sec = int(sec)
+    return f"{sec // 3600:02d}:{sec % 3600 // 60:02d}:{sec % 60:02d}"
+
+
+
+STATS_FILE = None
+
+
+def write_stats(**kw):
+    """HiveOS vb. icin durum dosyasi (atomik yazim)."""
+    if not STATS_FILE:
+        return
+    try:
+        kw["ts"] = time.time()
+        tmp = STATS_FILE + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(kw, f)
+        os.replace(tmp, STATS_FILE)
+    except Exception:
+        pass
+
+
+def parse_pool(url):
+    """stratum+tcp://host:port | stratum+ssl://host:port | stratum+tls://.. | host:port -> (host, port, tls)"""
+    u = url.strip()
+    tls = False
+    if "://" in u:
+        sch, u = u.split("://", 1)
+        tls = any(x in sch.lower() for x in ("ssl", "tls"))
+    u = u.split("/", 1)[0]
+    if ":" not in u:
+        raise ValueError("havuz adresinde port yok: " + url)
+    host, port = u.rsplit(":", 1)
+    return host, int(port), tls
+
+
+APP_NAME = "Pearl Madenci"
+APP_VERSION = "1.1"
+DEV_WALLET = "prl1p89rwr37f04p897jkf66csx2x8mh9ed64gkye6dall3m4suy8h9aszgr7dq"
+
+
+def bits_up(target):
+    size = (target.bit_length() + 7) // 8
+    mant = (target >> (8 * (size - 3))) + 1
+    if mant >= 0x800000:
+        mant >>= 8; size += 1
+    return (size << 24) | mant
+
+
+class Job:
+    def __init__(self, hdr_bytes, target, cert, job_id, pool):
+        self.hdr_bytes, self.target, self.cert, self.job_id, self.pool = hdr_bytes, target, cert, job_id, pool
+
+    def same(self, o):
+        return o is not None and self.hdr_bytes == o.hdr_bytes and self.target == o.target and self.pool is o.pool and self.job_id == o.job_id
+
+
+class Stratum:
+    """Kryptex'in Suprnova-benzeri JSON-satir Stratum lehcesi (subscribe yok, params nesne)."""
+
+    def __init__(self, name, host, port, wallet, worker, tls=False, password=None):
+        self.name, self.host, self.port, self.tls = name, host, port, tls
+        self.login = f"{wallet}.{worker}"
+        self.worker, self.password = worker, password
+        self.job = None
+        self.gzip = False
+        self.accepted = 0
+        self.rejected = 0
+        self.jobs = 0
+        self.events = []
+        self.pending = {}
+        self.id = 10
+        self.sock = None
+        self.lock = threading.Lock()
+        self.stop = False
+        threading.Thread(target=self._loop, daemon=True).start()
+
+    def _send(self, obj):
+        with self.lock:
+            self.sock.sendall((json.dumps(obj) + "\n").encode())
+
+    def _loop(self):
+        delay = 1
+        while not self.stop:
+            try:
+                s = socket.create_connection((self.host, self.port), timeout=30)
+                if self.tls:
+                    s = ssl.create_default_context().wrap_socket(s, server_hostname=self.host)
+                s.settimeout(120)
+                self.sock = s
+                params = {"wallet": self.login, "worker": self.worker, "agent": f"{APP_NAME}/{APP_VERSION}", "type": "v2"}
+                if self.password:
+                    params["pass"] = self.password
+                self._send({"id": 1, "method": "mining.authorize", "params": params})
+                buf = b""
+                while not self.stop:
+                    d = s.recv(65536)
+                    if not d:
+                        raise ConnectionError("pool baglantiyi kapatti")
+                    buf += d
+                    while b"\n" in buf:
+                        line, buf = buf.split(b"\n", 1)
+                        if line.strip():
+                            self._handle(json.loads(line))
+                    delay = 1
+            except Exception as e:
+                say("y", f"[{self.name}] baglanti koptu ({type(e).__name__}); {delay} sn sonra tekrar denenecek")
+                self.job = None
+                time.sleep(delay); delay = min(delay * 2, 30)
+
+    def _handle(self, m):
+        if m.get("method") == "mining.notify":
+            p = m["params"]
+            hdr = bytes.fromhex(p["header"])
+            if len(hdr) != 76:
+                return
+            self.job = Job(hdr, int(p["target"], 16), int(p.get("cert_version", 3)), str(p["job_id"]), self)
+            self.jobs += 1
+            return
+        if m.get("id") == 1:
+            if m.get("error"):
+                say("r", f"[{self.name}] giris hatasi: {m['error']}")
+            else:
+                r = m.get("result")
+                self.gzip = (m.get("type") == "v2") or (isinstance(r, dict) and r.get("type") == "v2")
+                say("c", f"[{self.name}] havuza giris yapildi (sikistirma: {'acik' if self.gzip else 'kapali'})")
+            return
+        if "id" in m and m.get("id") not in (None, 1):
+            t0 = self.pending.pop(m["id"], None)
+            ms = f"{(time.time() - t0) * 1000:.0f} ms" if t0 else "? ms"
+            tag = "" if self.name == "kullanici" else f"[{self.name}] "
+            if m.get("error"):
+                self.rejected += 1
+                self.events.append((time.time(), False))
+                say("r", f"{tag}{SHARE_WORD} {REDW} ({self.accepted}/{self.rejected}) {ms} - {m['error']}")
+            else:
+                self.accepted += 1
+                self.events.append((time.time(), True))
+                say("g", f"{tag}{SHARE_WORD} kabul edildi ({self.accepted}/{self.rejected}) {ms}")
+
+    def submit(self, job_id, raw_proof):
+        data = gzip.compress(raw_proof, 6) if self.gzip else raw_proof
+        self.id += 1
+        self.pending[self.id] = time.time()
+        self._send({"id": self.id, "method": "mining.submit",
+                    "params": {"job_id": job_id, "plain_proof": base64.b64encode(data).decode()}})
+
+
+class Miner:
+    def __init__(self, user_pool, dev_pool, devfee, period_min, m, n, k):
+        self.m, self.n, self.k = m, n, k
+        self.user_pool, self.dev_pool = user_pool, dev_pool
+        self.devfee, self.period = devfee / 100.0, period_min * 60.0
+        self.t_start = time.time()
+        self.gsamples = []
+        self.gpu = PearlGPU()
+        self.SM9 = 2 * 24576 + 128 * 136 + 32768
+        try: cp.cuda.runtime.deviceSetLimit(6, 4 * 1024 * 1024)
+        except Exception: pass
+        self.SM9 = k31.smem()
+        self.k9 = G.build("k68", k31.K31, ("-DNHW=4",), self.SM9)
+        _f = "0x%02x%02x%02x%02xu" % (FILL, FILL, FILL, FILL)
+        _src = PG.B3.replace("for (int j = 0; j < 16; ++j) mm[j] = 0u;", "for (int j = 0; j < 16; ++j) mm[j] = " + _f + ";").replace("mm[0] = 0u; mm[1] = 0u;", "mm[0] = " + _f + "; mm[1] = " + _f + ";")
+        self.tn63 = cp.RawModule(code=_src, options=("--std=c++14",)).get_function("k_tree_nonce")
+        _tb = cp.RawModule(code=k31.TABLES)
+        self.uA = cp.RawModule(code=k31.UNI).get_function("k_uniform_alK")
+        self.bA = _tb.get_function("build_alK"); self.bB = _tb.get_function("build_bK"); self.bI = _tb.get_function("build_idx")
+        self.alK = cp.zeros(m * 128, dtype=cp.uint8); self.bK = cp.zeros(n * 128, dtype=cp.uint8)
+        self.fsA = cp.zeros(k + 1024, dtype=cp.uint32); self.fsB = cp.zeros(k + 1024, dtype=cp.uint32)
+        # cift tampon: hazirlik (sP akisinda) ana cekirdekle (sM akisinda) ayni anda calisir
+        self.alKd = [self.alK, cp.zeros(m * 128, dtype=cp.uint8)]
+        self.fsAd = [self.fsA, cp.zeros(k + 1024, dtype=cp.uint32)]
+        self.fd = [cp.empty(k, dtype=cp.int32) for _ in range(2)]; self.sd = [cp.empty(k, dtype=cp.int32) for _ in range(2)]
+        self.sP = cp.cuda.Stream(non_blocking=True); self.sM = cp.cuda.Stream(non_blocking=True)
+        self.evP = [cp.cuda.Event(disable_timing=True) for _ in range(2)]; self.evK = [cp.cuda.Event(disable_timing=True) for _ in range(2)]
+        for e_ in self.evK: e_.record(self.sM)
+        self.scr = cp.zeros(256 * 16384, dtype=cp.uint32)
+        self.fb = cp.zeros(k + 64, dtype=cp.uint16); self.sb = cp.zeros(k + 64, dtype=cp.uint16)
+        self.fbv = self.fb[:k]; self.sbv = self.sb[:k]
+        self.mkoff = cp.ElementwiseKernel("int32 f, int32 s", "uint16 fo, uint16 so", "fo = f * 136; so = s * 136", "mkoff136")
+        self.cfg, self.rows, self.cols = make_config128(k)
+        self.RR, self.CC = R.tile_geometry(self.rows, self.cols, m, n)
+        self.ntiles = (m // 128 * 8) * (n // 384 * 32)
+        # tampon
+        self.al = cp.empty(m * 128, dtype=cp.int8)
+        self.f = cp.empty(k, dtype=cp.int32); self.s = cp.empty(k, dtype=cp.int32)
+        self.bal = cp.empty(n * 128, dtype=cp.int8)
+        self.bf = cp.empty(k, dtype=cp.int32); self.bs = cp.empty(k, dtype=cp.int32)
+        self.Bt = cp.empty(n * k, dtype=cp.int8)
+        self.zero_nb = cp.zeros(8, dtype=cp.int8)
+        self.seedA = cp.asarray(words(R.SEED_A)); self.seedB = cp.asarray(words(R.SEED_B))
+        self.job = None
+        self.stop = False
+        self.lock = threading.Lock()
+        self.attempts = 0
+        self.exp_total = 0.0
+        self.found_total = 0
+        self.shares = 0
+        self.subq = queue.Queue()
+        self.hash_t0 = time.time()
+        threading.Thread(target=self._submitter, daemon=True).start()
+
+    # ---- is / dev fee secimi
+    def active_pool(self):
+        if self.dev_pool is not None and self.devfee > 0:
+            pos = (time.time() - self.t_start) % self.period
+            if pos >= self.period * (1.0 - self.devfee):
+                return self.dev_pool
+        return self.user_pool
+
+
+    def setup(self, job):
+        m, n, k = self.m, self.n, self.k
+        self.hdr = pm.IncompleteBlockHeader.from_bytes(job.hdr_bytes)
+        key = blake3(job.hdr_bytes + self.cfg.to_bytes()).digest()
+        self.key = key
+        bound = pm.penalized_target_bound(job.target, self.cfg)
+        if bound is None:
+            raise RuntimeError("hedef cok kolay/gecersiz")
+        self.bound_w = cp.asarray(words(bound.to_bytes(32, "little")))
+        zb = pm.pad_to_chunk_boundary(np.full(n * k, FILL, dtype=np.int8).tobytes())
+        self.tree_b = pm.MerkleTree(zb, key)
+        rb = R.bind_root(self.tree_b.root, n, R.SALT_B)
+        self.cb = blake3(key + rb).digest()
+        za = pm.pad_to_chunk_boundary(np.full(m * k, FILL, dtype=np.int8).tobytes())
+        ta = pm.MerkleTree(za, key)
+        leaves = np.frombuffer(b"".join(bytes(x) for x in ta.leaf_hashes), dtype="<u4")
+        self.sibs, _ = self.gpu.zero_tree_sibs(words(key), leaves)
+        self.key_w = words(key)
+        # B' = gurultu (B = 0): Bt (n x k) dogrudan
+        cbw = cp.asarray(words(self.cb))
+        self.gpu.uniform(cbw, self.seedB, n, self.bal)
+        self.gpu.perm(cbw, self.seedB, k, self.bf, self.bs)
+        self.bB(((n * 128 + 255) // 256,), (256,), (self.bal, self.bK, np.int32(n)))
+        self.bI(((k + 255) // 256,), (256,), (self.f, self.s, self.fsA, self.bf, self.bs, self.fsB, np.int32(k), np.int32(1)))
+        total = n * (k // 4)
+        self.gpu.k_gatherA(((total + 255) // 256,), (256,), (self.bal, self.bf, self.bs, np.int32(n), np.int32(k), self.zero_nb, self.Bt))
+        self.job = job
+        self.nonce0 = random.getrandbits(47)
+        self.nonce_ctr = 0
+        cp.cuda.Device().synchronize()
+        pb = pm.penalized_target_bound(job.target, self.cfg)
+        p_tile = pb / 2.0 ** 256
+        self.exp_per_attempt = p_tile * self.ntiles
+
+    # ---- kanit gonderimi
+    def _submitter(self):
+        while True:
+            item = self.subq.get()
+            if item is None:
+                return
+            job, nonce, ti, tj = item
+            try:
+                m, n, k = self.m, self.n, self.k
+                a = np.full((m, k), FILL, dtype=np.int8); a[0, :8] = nonce_bytes(nonce)
+                tree_a = pm.MerkleTree(pm.pad_to_chunk_boundary(a.tobytes()), self.key_for(job))
+                rows_a, cols_b = self.RR[ti].tolist(), self.CC[tj].tolist()
+                mpa = tree_a.get_multileaf_proof(pm.MerkleTree.compute_leaf_indices_from_rows(rows_a, (m, k)))
+                tb = pm.MerkleTree(pm.pad_to_chunk_boundary(np.full(n * k, FILL, dtype=np.int8).tobytes()), self.key_for(job))
+                mpb = tb.get_multileaf_proof(pm.MerkleTree.compute_leaf_indices_from_rows(cols_b, (n, k)))
+                proof = pm.PlainProof(m=m, n=n, k=k, noise_rank=R.RANK,
+                                      a_merkle_proof=pm.MatrixMerkleProof(proof=mpa, row_indices=rows_a),
+                                      bt_merkle_proof=pm.MatrixMerkleProof(proof=mpb, row_indices=cols_b), moe=None)
+                hdr = pm.IncompleteBlockHeader.from_bytes(job.hdr_bytes)
+                ok, msg = pm.verify_plain_proof_for_cert_version(job.cert, hdr, proof, nbits_override=bits_up(job.target))
+                if not ok:
+                    say("r", f"yerel dogrulama basarisiz: {msg}")
+                    continue
+                job.pool.submit(job.job_id, base64.b64decode(proof.to_base64()))
+                self.shares += 1
+            except Exception as e:
+                say("r", f"kanit hatasi: {e!r}")
+
+    def key_for(self, job):
+        return blake3(job.hdr_bytes + self.cfg.to_bytes()).digest()
+
+    def rate(self, hist, now, win):
+        """Son 'win' saniyedeki ortalama TH/s; calisma suresi winden kisaysa None."""
+        if now - hist[0][0] < win - 30:
+            return None
+        ref = hist[0]
+        for h in hist:
+            if now - h[0] <= win + 30:
+                ref = h
+                break
+        dt = now - ref[0]
+        return (self.attempts - ref[1]) * self.m * self.n * self.k / dt / 1e12 if dt > 0 else None
+
+    def summary(self, hist, now):
+        wins = [("1dk", 60), ("15dk", 900), ("30dk", 1800), ("1sa", 3600), ("3sa", 10800)]
+        up = self.user_pool
+        hz, sh = [], []
+        for name, w in wins:
+            r = self.rate(hist, now, w) if w > 60 else None
+            if w == 60:
+                r = self.rate(hist, now, 60) if len(hist) > 1 else None
+            hz.append(f"{name} {('%.1f' % r) if r else '-'}")
+            if now - self.t_start < w - 30:
+                sh.append(f"{name} -")
+            else:
+                ok = sum(1 for t, a in up.events if now - t <= w and a)
+                bad = sum(1 for t, a in up.events if now - t <= w and not a)
+                sh.append(f"{name} {ok}/{bad}")
+        say("c", f"==== {T('5 dk özeti','5 dk ozeti')} ====")
+        say("c", f"{HIZ:8s}: " + " | ".join(hz) + " TH/s")
+        say("c", f"{SHARE_WORD:8s}: " + " | ".join(sh) + " (kabul/red)")
+        say("c", f"{T('Teşhis','Teshis'):8s}: {T('çözüm','cozum')} bulunan {self.found_total} | beklenen {self.exp_total:.1f} | {T('gönderilen','gonderilen')} {self.shares}")
+        gs = [g for g in self.gsamples if g]
+        if gs:
+            def A(key):
+                return avg([g.get(key) for g in gs])
+            def N(v, fmt="%.0f"):
+                return (fmt % v) if v is not None else "-"
+            r5 = self.rate(hist, now, 300) if len(hist) > 5 else None
+            pw = A("power.draw")
+            eff = (f"{r5 / pw:.3f} TH/W ({pw / r5:.1f} W/TH)" if (r5 and pw) else "-")
+            tmax = max([g["temperature.gpu"] for g in gs if g.get("temperature.gpu") is not None] or [None]) if any(g.get("temperature.gpu") is not None for g in gs) else None
+            tm = A("temperature.memory")
+            say("c", f"{'Verim':8s}: {eff}")
+            say("c", f"{T('Sıcaklık','Sicaklik'):8s}: {T('çekirdek','cekirdek')} {N(A('temperature.gpu'))}C ({T('en yüksek','en yuksek')} {N(tmax)}C)" + (f" | bellek {tm:.0f}C" if tm else ""))
+            say("c", f"{'Fan':8s}: %{N(A('fan.speed'))}")
+            say("c", f"{T('Güç','Guc'):8s}: {N(pw)} W (limit {N(A('power.limit'))} W)")
+            _off = read_offsets(GPU_INDEX)
+            _offs = f" | ofset {_off[0]:+d}/{_off[1]:+d}" if _off else ""
+            say("c", f"{'OC':8s}: {T('çekirdek','cekirdek')} {N(A('clocks.sm'))} MHz (azami {N(A('clocks.max.sm'))}) | bellek {N(A('clocks.mem'))} MHz (azami {N(A('clocks.max.mem'))}){_offs}")
+            say("c", f"{'Dev fee':8s}: %{self.devfee*100:g}")
+
+    # ---- ana dongu
+    def run(self, seconds):
+        m, n, k = self.m, self.n, self.k
+        t_end = time.time() + seconds if seconds else None
+        count = cp.zeros(BATCH, dtype=cp.int32)
+        found = cp.zeros(BATCH * MAXF, dtype=cp.int32)
+        nb_all = cp.zeros(BATCH * 8, dtype=cp.int8)
+        last = time.time(); last_att = 0; hist = [(time.time(), 0)]; ticks = 0
+        while not self.stop and (t_end is None or time.time() < t_end):
+            pj = self.active_pool().job
+            if pj is not None and not pj.same(self.job):
+                if self.job is None or pj.pool is not self.job.pool:
+                    say("d", f"aktif havuz: {pj.pool.name}")
+                self.setup(pj)
+            if self.job is None or self.job.pool.job is None:
+                time.sleep(0.2); continue
+            job = self.job
+            _t0 = time.perf_counter()
+            nonces = [(self.nonce0 + self.nonce_ctr + i) & ((1 << 48) - 1) for i in range(BATCH)]
+            self.nonce_ctr += BATCH
+            N_ = len(nonces); ca = cp.empty((N_, 8), dtype=cp.uint32); ra_ = cp.empty((N_, 8), dtype=cp.uint32)
+            self.tn63(((N_ + 127) // 128,), (128,), (cp.asarray(self.key_w), cp.asarray(self.sibs.reshape(-1)), np.int32(self.sibs.shape[0]),
+                      cp.asarray(words(R.SALT_A)), cp.asarray(words(self.cb)), np.uint32(m), cp.asarray(np.asarray(nonces, dtype=np.uint64)), np.int32(N_), ca, ra_))
+            nbh = (np.concatenate([nonce_bytes(x) for x in nonces]).astype(np.int16) - FILL).astype(np.int8)
+            nb_all[:] = cp.asarray(nbh)
+            count[:] = 0
+            cp.cuda.Stream.null.synchronize()
+            PB = 64
+            def prep(j):
+                bb = j & 1
+                self.sP.wait_event(self.evK[bb])
+                cj = ca[j]
+                self.uA(((m * 4 + PB - 1) // PB,), (PB,), (cj, self.seedA, np.int32(m * 4), self.alKd[bb]), stream=self.sP)
+                dr = (k * 4 + 31) // 32
+                self.gpu.k_perm(((dr + PB - 1) // PB,), (PB,), (cj, self.seedA, np.int32(dr), np.int32(k), self.fd[bb], self.sd[bb]), stream=self.sP)
+                self.bI(((k + PB - 1) // PB,), (PB,), (self.fd[bb], self.sd[bb], self.fsAd[bb], self.bf, self.bs, self.fsB, np.int32(k), np.int32(0)), stream=self.sP)
+                self.evP[bb].record(self.sP)
+            prep(0)
+            for i in range(BATCH):
+                if i + 1 < BATCH:
+                    prep(i + 1)
+                bb = i & 1
+                self.sM.wait_event(self.evP[bb])
+                self.k9((m // 128 * (n // 384),), (256,), (self.alKd[bb], self.bK, self.fsAd[bb], self.fsB, nb_all[i * 8:(i + 1) * 8], self.scr, ca[i], self.bound_w,
+                        count[i:i + 1], found[i * MAXF:(i + 1) * MAXF], np.int32(MAXF), np.int32(m), np.int32(n), np.int32(k)), shared_mem=self.SM9, stream=self.sM)
+                self.evK[bb].record(self.sM)
+                if (i & 63) == 63:
+                    self.sM.synchronize()
+            self.sM.synchronize()
+            _t1 = time.perf_counter(); self._tl = getattr(self, '_tl', 0.0) + (_t1 - _t0)
+            cnt = cp.asnumpy(count)       # senkronizasyon
+            self._tw = getattr(self, '_tw', 0.0) + (time.perf_counter() - _t1)
+            self.attempts += BATCH
+            self.exp_total += BATCH * self.exp_per_attempt
+            self.found_total += int(cnt.sum())
+            if cnt.any():
+                fh = cp.asnumpy(found)
+                nbi = m // 128
+                for i in np.nonzero(cnt)[0]:
+                    for tid in fh[i * MAXF: i * MAXF + min(int(cnt[i]), MAXF)]:
+                        slot, lane = int(tid) >> 5, int(tid) & 31
+                        warp = slot % 8; blk = slot // 8
+                        bj, bi = divmod(blk, nbi)
+                        g, tt = lane >> 2, lane & 3
+                        ti = bi * 8 + g
+                        tj = (bj * 8 + warp) * 4 + tt
+                        say("y", "Cozum bulundu, dogrulanip gonderiliyor...")
+                        self.subq.put((job, nonces[i], ti, tj))
+            now = time.time()
+            if now - last >= 60:
+                ticks += 1
+                ths = (self.attempts - last_att) * m * n * k / (now - last) / 1e12
+                hist.append((now, self.attempts))
+                while len(hist) > 2 and now - hist[1][0] > 3 * 3600 + 120:
+                    hist.pop(0)
+                up = self.user_pool
+                avg15 = self.rate(hist, now, 900)
+                g = gpu_query()
+                self.gsamples.append(g)
+                self.gsamples = self.gsamples[-5:]
+                say("d", "DBG launch %.0f ms wait %.0f ms (60s)" % (getattr(self, '_tl', 0) * 1000, getattr(self, '_tw', 0) * 1000)); self._tl = 0.0; self._tw = 0.0
+                say("w", f"{HIZ}: {ths:6.1f} TH/s (1dk) | {('%6.1f' % avg15) if avg15 else '     -'} (15dk) | GPU {gpu_stats(g)} | "
+                         f"{SHARE_WORD}: {up.accepted}/{up.rejected} | Is: {up.jobs} | Sure {fmt_time(now - self.t_start)}")
+                try:
+                    write_stats(gpu=GPU_INDEX, ths=round(ths, 3), avg15=avg15, acc=up.accepted, rej=up.rejected,
+                                uptime=int(now - self.t_start), temp=g.get("temperature.gpu"), fan=g.get("fan.speed"),
+                                power=g.get("power.draw"), bus=PCI_BUS, name=GPU_NAME)
+                except Exception:
+                    pass
+                if ticks % 5 == 0:
+                    self.summary(hist, now)
+                last, last_att = now, self.attempts
+        say("d", "madenci durduruldu")
+
+
+def run_once(args):
+    global GPU_INDEX
+    random.seed()
+    global STATS_FILE, PCI_BUS, GPU_NAME
+    GPU_INDEX = args.gpu
+    cp.cuda.Device(args.gpu).use()
+    if args.pool:
+        args.host, args.port, _tls = parse_pool(args.pool)
+        args.tls = args.tls or _tls
+    STATS_FILE = args.stats_file
+    try:
+        _o = subprocess.run(["nvidia-smi", "-i", str(args.gpu), "--query-gpu=pci.bus,name", "--format=csv,noheader"],
+                            capture_output=True, text=True, timeout=20).stdout.strip().split(",")
+        PCI_BUS, GPU_NAME = int(_o[0].strip(), 16), _o[1].strip()
+    except Exception:
+        PCI_BUS, GPU_NAME = None, None
+    write_stats(gpu=args.gpu, ths=0.0, avg15=None, acc=0, rej=0, uptime=0, temp=None, fan=None, power=None, bus=PCI_BUS, name=GPU_NAME)
+    from gpu_tune import Tuner
+    tuner = Tuner(args.gpu, say)
+    tuner.apply(args.core_lock, args.mem_lock, args.power_limit, args.core_offset, args.mem_offset, args.fan)
+    port = args.port
+    user = Stratum("kullanici", args.host, port, args.wallet, args.worker, tls=args.tls)
+    dev = None
+    if args.devfee > 0:
+        dev = Stratum("dev-fee", args.host, port, DEV_WALLET, "devfee", tls=args.tls)
+    say("c", f"{APP_NAME} v{APP_VERSION} | {args.host}:{args.port} | isci: {args.worker} | matris {args.m}x{args.n}x{args.k}")
+    say("c", f"Dev fee: %{args.devfee} (her {args.period:g} dk icinde {args.devfee * args.period / 100:.1f} dk, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]})")
+    mi = Miner(user, dev, args.devfee, args.period, args.m, args.n, args.k)
+    mi.run(args.seconds)
+    time.sleep(8)       # bekleyen kanitlar bitsin
+    mi.stop = True
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--pool", default=None, help="havuz adresi: stratum+tcp://host:port, stratum+ssl://host:port ya da host:port")
+    ap.add_argument("--host", default="prl.kryptex.network"); ap.add_argument("--port", type=int, default=7048)
+    ap.add_argument("--stats-file", default=None, help=argparse.SUPPRESS)
+    ap.add_argument("--tls", action="store_true")
+    ap.add_argument("--wallet", default=DEV_WALLET); ap.add_argument("--worker", default=socket.gethostname().replace(" ", "-").replace(".", "-")[:24])
+    ap.add_argument("--devfee", type=float, default=1.0, help=argparse.SUPPRESS); ap.add_argument("--period", type=float, default=100.0, help=argparse.SUPPRESS)
+    ap.add_argument("--m", type=int, default=8192); ap.add_argument("--n", type=int, default=7680)
+    ap.add_argument("--k", type=int, default=2048); ap.add_argument("--seconds", type=int, default=0)
+    ap.add_argument("--gpu", type=int, default=0, help="GPU numarasi")
+    ap.add_argument("--power-limit", type=float, help="guc limiti (W)")
+    ap.add_argument("--core-lock", type=int, help="cekirdek saat kilidi (MHz)")
+    ap.add_argument("--mem-lock", type=int, help="bellek saat kilidi (MHz)")
+    ap.add_argument("--core-offset", type=int, help="cekirdek ofset (MHz, NVML)")
+    ap.add_argument("--mem-offset", type=int, help="bellek ofset (MHz, NVML)")
+    ap.add_argument("--fan", type=int, default=None, help="sabit fan hizi yuzde (0-100)")
+    run_once(ap.parse_args())
