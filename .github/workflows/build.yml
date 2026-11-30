@@ -1,7 +1,7 @@
 name: Paket derleme
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -49,8 +49,7 @@ jobs:
           path: kernels
       - name: Surum
         run: |
-          V="${GITHUB_REF_NAME#v}"; [ "$GITHUB_REF_TYPE" = tag ] || V="0.0-dev"
-          echo "VER=$V" >> $GITHUB_ENV
+          echo "VER=$(tr -d ' \n' < VERSION)" >> $GITHUB_ENV
       - name: Tasinabilir Python 3.12
         run: |
           curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/opt/uv INSTALLER_NO_MODIFY_PATH=1 sh
@@ -101,7 +100,13 @@ jobs:
           name: ${{ env.PKG }}-${{ env.VER }}
           path: out/${{ env.PKG }}-${{ env.VER }}.tar.gz
       - name: Release
-        if: github.ref_type == 'tag'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ env.VER }}
+          name: Pearl Madenci ${{ env.VER }}
+          target_commitish: ${{ github.sha }}
           files: out/${{ env.PKG }}-${{ env.VER }}.tar.gz
+          body: |
+            HiveOS Installation URL:
+            https://github.com/ahonder/pearl-miner/releases/download/v${{ env.VER }}/${{ env.PKG }}-${{ env.VER }}.tar.gz
+            Kurulum gerekmez (tasinabilir Python + onceden derlenmis kernel'ler).
