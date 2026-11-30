@@ -51,6 +51,11 @@ def bench_variants():
         ("k87 4 adim acik", "k87", k87.K87, ("-DNHW=4",), "f4"),
         ("k77 yari bariyer", "k77", k77.K77, ("-DNHW=4",), "s77"),
         ("k79 B smem", "k79", k79.K79, ("-DNHW=4",), "bf"),
+        ("k68 NHW4 nvcc13", "k68", K.K31, ("-DNHW=4", "-DCC13"), ""),
+        ("k68 NHW1 nvcc13", "k68", K.K31, ("-DNHW=1", "-DCC13"), ""),
+        ("k83 iki govde nvcc13", "k83", k83.K83, ("-DNHW=4", "-DCC13"), ""),
+        ("k77 yari bar. nvcc13", "k77", k77.K77, ("-DNHW=4", "-DCC13"), "s77"),
+        ("yalniz MMA nvcc13", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI", "-DCC13"), "x"),
         ("tavan: A/B/bar yok", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR"), "x"),
         ("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"),
     ]

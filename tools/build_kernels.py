@@ -18,11 +18,12 @@ for name, src, opts in mods:
     seen.add(kernel_key(src, tuple(opts)))
     key = kernel_key(src, tuple(opts))
     nopts = [("-std=c++14" if o == "--std=c++14" else o) for o in opts]
+    nv = os.environ.get("NVCC13", nvcc) if "-DCC13" in opts else nvcc
     with tempfile.TemporaryDirectory() as td:
         cu = os.path.join(td, name + ".cu")
         open(cu, "w").write(src)
         dst = os.path.join(out, key + ".fatbin")
-        cmd = [nvcc, "-fatbin", "-O3", "-Xptxas", "-O3"] + ARCHS + nopts + ["-o", dst, cu]
+        cmd = [nv, "-fatbin", "-O3", "-Xptxas", "-O3"] + ARCHS + nopts + ["-o", dst, cu]
         print(name, key, " ".join(cmd[1:]), flush=True)
         subprocess.run(cmd, check=True)
         print("  ->", os.path.getsize(dst), "bayt", flush=True)

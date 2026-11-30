@@ -20,6 +20,8 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq cuda-nvcc-12-9 cuda-cudart-dev-12-9 >/dev/null
           echo "/usr/local/cuda-12.9/bin" >> $GITHUB_PATH
+          sudo apt-get install -y -qq cuda-nvcc-13-0 cuda-cudart-dev-13-0 >/dev/null || echo "cuda 13 kurulamadi"
+          if [ -x /usr/local/cuda-13.0/bin/nvcc ]; then echo "NVCC13=/usr/local/cuda-13.0/bin/nvcc" >> $GITHUB_ENV; fi
       - name: Kernel derleme (sm_86 / sm_89 / sm_120)
         run: |
           nvcc --version | tail -2
