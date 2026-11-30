@@ -29,6 +29,24 @@ GPUS=$(nvidia-smi --query-gpu=index --format=csv,noheader | tr -d ' ')
 [[ -z "$GPUS" ]] && { echo "NVIDIA GPU bulunamadi"; sleep 30; exit 1; }
 echo "Havuz: $POOL | cuzdan: $WALLET | isci: $WORKER | GPU'lar: $(echo $GPUS | tr '\n' ' ')" | tee -a "$LOG"
 trap 'kill 0' EXIT INT TERM
+# Dakikada bir tum kartlarin ozet tablosu
+summary() {
+  sleep 75
+  while true; do
+    raw=$(cat /tmp/pearlminer/gpu*.json 2>/dev/null | jq -s -c 'sort_by(.gpu)' 2>/dev/null)
+    if [[ -n "$raw" && "$raw" != "[]" ]]; then
+      now=$(date +%s)
+      jq -r --argjson now "$now" '
+        def f(x; d): if x == null then "-" else (x * pow(10; d) | round / pow(10; d) | tostring) end;
+        "==== OZET | toplam " + f([.[] | (if ($now - .ts) < 180 then .ths else 0 end)] | add; 1) + " TH/s | kabul " +
+          ([.[].acc] | add | tostring) + " / red " + ([.[].rej] | add | tostring) + " ====",
+        (.[] | "GPU\(.gpu)  \((.name // "?") | sub("NVIDIA GeForce "; "") | .[0:12])  " +
+          (if ($now - .ts) < 180 then f(.ths; 1) + " TH/s" else "DURDU" end) +
+          "  \(f(.temp; 0))C  fan \(f(.fan; 0))%  \(f(.power; 0))W  kabul \(.acc)/red \(.rej)")' <<< "$raw"
+    fi
+    sleep 60
+  done
+}
 for g in $GPUS; do
   (
     while true; do
@@ -39,4 +57,5 @@ for g in $GPUS; do
     done
   ) &
   sleep 2
-done 2>&1 | tee -a "$LOG"
+done 2>&1 | tee -a "$LOG" &
+summary 2>&1 | tee -a "$LOG"
