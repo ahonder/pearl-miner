@@ -37,8 +37,10 @@ Her GPU ayrı süreçte çalışır (GPU başına ~0.3 GB RAM). Log: `/var/log/m
 
 ## Windows
 
-Gereksinim: Python 3.12+, `cupy-cuda12x[ctk]`, `numpy`, `blake3`, `nvidia-ml-py` ve `pearl_mining` modülü
-([pearl-research-labs/pearl](https://github.com/pearl-research-labs/pearl) deposundaki `py-pearl-mining`, `maturin` ile derlenir).
+Hazır Windows paketi henüz yok (sırada). Kaynaktan çalıştırmak için: Python 3.12+, `numpy`, `blake3` ve
+`pearl_mining` modülü ([pearl-research-labs/pearl](https://github.com/pearl-research-labs/pearl) deposundaki
+`py-pearl-mining`, `maturin` ile derlenir). CuPy gerekmez; önceden derlenmiş kernel'ler release paketindeki
+`pearlminer/miner/kernels/` klasöründen `miner/kernels/` içine kopyalanır (Windows'ta da aynı dosyalar çalışır).
 
 `windows/run_miner.bat` dosyasının üstündeki ayarları düzenleyin:
 ```bat
@@ -60,6 +62,11 @@ Bat dosyası `miner/` klasöründeki dosyalarla aynı klasörde çalıştırılm
 | `--core-offset` | Çekirdek saat ofseti (MHz, Windows) |
 | `--power-limit`, `--fan` | Güç limiti (W), sabit fan (%) |
 | `--n` | İş büyüklüğü (384'ün katı, varsayılan 7680) |
+
+## Derleme
+Paket GitHub Actions ile derlenir (`.github/workflows/build.yml`): kernel'ler nvcc 12.9 ile sm_86/sm_89/sm_120 için,
+`pearl_mining` Rust ile, hepsi taşınabilir Python ile birlikte `pearlminer-<sürüm>.tar.gz` olarak release'e eklenir.
+Sürüm numarası `VERSION` dosyasındadır.
 
 ## Lisans
 Bu depodaki kod © Ahmet. Pearl protokol kütüphaneleri kendi lisanslarına tabidir.
