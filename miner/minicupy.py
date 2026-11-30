@@ -77,6 +77,12 @@ class Device:
         _load()
         d = ctypes.c_int()
         _chk(_f("cuDeviceGet")(ctypes.byref(d), ctypes.c_int(self.idx)), "cuDeviceGet")
+        # Beklerken islemciyi meshgul etme (CU_CTX_SCHED_BLOCKING_SYNC): cok GPU'lu rig'de yuk (LA) dusuk kalir
+        try:
+            fn = getattr(_lib, "cuDevicePrimaryCtxSetFlags_v2", None) or _lib.cuDevicePrimaryCtxSetFlags
+            fn(d, ctypes.c_uint(0x4))
+        except Exception:
+            pass
         c = ctypes.c_void_p()
         _chk(_f("cuDevicePrimaryCtxRetain")(ctypes.byref(c), d), "cuDevicePrimaryCtxRetain")
         _ctx, _dev = c, self.idx
