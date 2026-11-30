@@ -55,9 +55,11 @@ jobs:
           curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/opt/uv INSTALLER_NO_MODIFY_PATH=1 sh
           export UV_PYTHON_INSTALL_DIR=/opt/pys
           /opt/uv/uv python install 3.12
-          PYROOT=$(dirname $(dirname $(/opt/uv/uv python find 3.12)))
-          mkdir -p out/$PKG
-          cp -a "$PYROOT" out/$PKG/python
+          PYROOT=$(readlink -f "$(dirname "$(dirname "$(readlink -f "$(/opt/uv/uv python find 3.12)")")")")
+          echo "Python kaynagi: $PYROOT"
+          mkdir -p out/$PKG/python
+          cp -a "$PYROOT/." out/$PKG/python/
+          test ! -L out/$PKG/python && test -x out/$PKG/python/bin/python3.12
           cd out/$PKG/python/lib/python3.12
           rm -rf test idlelib tkinter turtledemo ensurepip lib2to3 pydoc_data unittest/test
           find . -name "__pycache__" -type d -prune -exec rm -rf {} +
@@ -87,9 +89,12 @@ jobs:
           sed "s/^CUSTOM_VERSION=.*/CUSTOM_VERSION=$VER/" hiveos/h-manifest.conf > out/$PKG/h-manifest.conf
           cp hiveos/OKU-BENI.txt out/$PKG/ 2>/dev/null || true
           chmod +x out/$PKG/*.sh
-      - name: Duman testi (GPU'suz)
+      - name: Duman testi (GPU'suz, derleme ortami olmadan)
         run: |
+          if find out/$PKG -type l -lname '/*' | grep -q .; then echo "HATA: mutlak yola giden kisayol var:"; find out/$PKG -type l -lname '/*'; exit 1; fi
+          rm -rf /opt/pys /opt/bvenv
           cd out/$PKG
+          ./python/bin/python3 -c "import sys; print('python', sys.version)"
           PYTHONPATH=lib:miner ./python/bin/python3 -c "import numpy, blake3, pearl_mining, minicupy, kernels_src as KS, os; [print(n, os.path.exists('miner/kernels/'+minicupy.kernel_key(s,o)+'.fatbin')) for n,s,o in KS.all_modules()]; import pearl_miner" 2>&1 | tee /tmp/smoke.txt
           ! grep -q False /tmp/smoke.txt
       - name: Paketle
