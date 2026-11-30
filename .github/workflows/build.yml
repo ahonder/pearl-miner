@@ -40,8 +40,9 @@ jobs:
     steps:
       - name: Sistem araclari
         run: |
-          apt-get update -qq
-          apt-get install -y -qq curl ca-certificates build-essential git xz-utils pkg-config >/dev/null
+          sed -i 's#http://archive.ubuntu.com#http://azure.archive.ubuntu.com#g; s#http://security.ubuntu.com#http://azure.archive.ubuntu.com#g' /etc/apt/sources.list
+          for i in 1 2 3 4 5; do apt-get update -qq && apt-get install -y -qq curl ca-certificates build-essential git xz-utils pkg-config >/dev/null && break; echo "apt tekrar $i"; sleep 20; done
+          command -v curl && command -v gcc
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
