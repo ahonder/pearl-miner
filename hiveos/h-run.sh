@@ -42,8 +42,14 @@ for g in $GPUS; do
     while true; do
       "$PY" -u miner/pearl_miner.py --quiet --pool "$POOL" --wallet "$WALLET" --worker "$WORKER" --gpu "$g" \
         --stats-file "/tmp/pearlminer/gpu$g.json" $EXTRA 2>&1 | sed -u "s/^/[GPU$g] /"
-      echo "[GPU$g] madenci durdu, 10 sn sonra yeniden baslatiliyor"
-      sleep 10
+      rc=${PIPESTATUS[0]}
+      if [[ $rc -eq 3 ]]; then
+        echo "[GPU$g] kart kullanilamiyor, 5 dk sonra tekrar denenecek"
+        sleep 300
+      else
+        echo "[GPU$g] madenci durdu, 10 sn sonra yeniden baslatiliyor"
+        sleep 10
+      fi
     done
   ) &
   sleep 2

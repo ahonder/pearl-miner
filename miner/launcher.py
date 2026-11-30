@@ -55,6 +55,7 @@ def worker(g, args, stop):
     sf = os.path.join(STATS_DIR, "gpu%d.json" % g)
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
     while not stop.is_set():
+        p = None
         cmd = self_cmd() + ["--gpu", str(g), "--quiet", "--stats-file", sf] + args
         try:
             p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, env=env)
@@ -65,6 +66,10 @@ def worker(g, args, stop):
             out("[GPU%d] baslatilamadi: %s" % (g, e))
         if stop.is_set():
             break
+        if p is not None and p.returncode == 3:
+            out("[GPU%d] kart kullanilamiyor, 5 dk sonra tekrar denenecek" % g)
+            stop.wait(300)
+            continue
         out("[GPU%d] madenci durdu, 10 sn sonra yeniden baslatiliyor..." % g)
         stop.wait(10)
 

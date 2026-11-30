@@ -24,7 +24,7 @@ Rig'e hiçbir ek paket kurulmaz; yalnızca NVIDIA sürücüsü kullanılır.
 
 Flight sheet:
 - **Miner:** Custom · **Miner name:** `pearlminer`
-- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.9.tar.gz`
+- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.10.tar.gz`
 - **Hash algorithm:** `pearl`
 - **Wallet and worker template:** `%WAL%.%WORKER_NAME%`
 - **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048` (SSL: `stratum+ssl://adres:port`)
@@ -39,7 +39,7 @@ Her GPU ayrı süreçte çalışır (GPU başına ~0.3 GB RAM). Log: `/var/log/m
 
 Kurulum gerekmez; yalnızca güncel NVIDIA sürücüsü yeterli.
 
-1. İndirin: `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.9.zip`
+1. İndirin: `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.10.zip`
 2. Zip'i bir klasöre açın: içinde `pearlminer.exe`, `pearlminer.bat` ve `OKU-BENI.txt` var.
 3. `pearlminer.bat` dosyasını Not Defteri ile açıp ayarları yazın:
 ```bat

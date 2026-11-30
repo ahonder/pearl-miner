@@ -251,6 +251,38 @@ class Stream:
         _chk(_f("cuStreamWaitEvent")(self.h, ev.h, ctypes.c_uint(0)), "cuStreamWaitEvent")
 
 
+    def begin_capture(self):
+        """Akisi CUDA grafigine kaydetmeye basla (yalnizca bu is parcacigi)."""
+        _ensure()
+        _chk(_f("cuStreamBeginCapture_v2")(self.h, ctypes.c_int(1)), "cuStreamBeginCapture")
+
+    def end_capture(self):
+        _ensure()
+        g = ctypes.c_void_p()
+        _chk(_f("cuStreamEndCapture")(self.h, ctypes.byref(g)), "cuStreamEndCapture")
+        e = ctypes.c_void_p()
+        _chk(_f("cuGraphInstantiateWithFlags")(ctypes.byref(e), g, ctypes.c_ulonglong(0)), "cuGraphInstantiate")
+        return Graph(e, g)
+
+
+class Graph:
+    def __init__(self, exec_h, graph_h):
+        self.e, self.g = exec_h, graph_h
+
+    def launch(self, stream):
+        _chk(_f("cuGraphLaunch")(self.e, stream.h), "cuGraphLaunch")
+
+    def destroy(self):
+        try:
+            if self.e:
+                _f("cuGraphExecDestroy")(self.e)
+            if self.g:
+                _f("cuGraphDestroy")(self.g)
+        except Exception:
+            pass
+        self.e = self.g = None
+
+
 Stream.null = Stream(_handle=ctypes.c_void_p(0))
 
 
@@ -375,6 +407,19 @@ def build(name, src, options=(), smem=0):
 
 def attrs(k):
     return "regs=%d local=%dB" % (k.num_regs, k.local_size_bytes)
+
+
+def device_by_pci(bus_id):
+    """nvidia-smi pci.bus_id ('00000000:0B:00.0') -> CUDA aygit numarasi; CUDA gormuyorsa None."""
+    _load()
+    parts = bus_id.strip().split(":")
+    if len(parts) == 3 and len(parts[0]) > 4:
+        parts[0] = parts[0][-4:]
+    b = ":".join(parts).encode()
+    d = ctypes.c_int()
+    if _f("cuDeviceGetByPCIBusId")(ctypes.byref(d), ctypes.c_char_p(b)) != 0:
+        return None
+    return d.value
 
 
 class _Runtime:

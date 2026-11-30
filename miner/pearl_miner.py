@@ -107,6 +107,7 @@ def fmt_time(sec):
 
 STATS_FILE = None
 QUIET = False
+PROF = os.environ.get("PEARL_PROF")
 
 
 def write_stats(**kw):
@@ -288,7 +289,16 @@ class Miner:
         self.sP = cp.cuda.Stream(non_blocking=True); self.sM = cp.cuda.Stream(non_blocking=True)
         self.evP = [cp.cuda.Event(disable_timing=True) for _ in range(2)]; self.evK = [cp.cuda.Event(disable_timing=True) for _ in range(2)]
         for e_ in self.evK: e_.record(self.sM)
+        self._pe0 = cp.cuda.Event(); self._pe1 = cp.cuda.Event()
         self.scr = cp.zeros(256 * 16384, dtype=cp.uint32)
+        # sabit tamponlar (CUDA grafigi bu adresleri kullanir)
+        self.nonce_d = cp.zeros(BATCH, dtype=cp.uint64)
+        self.ca_d = cp.zeros((BATCH, 8), dtype=cp.uint32); self.ra_d = cp.zeros((BATCH, 8), dtype=cp.uint32)
+        self.count_d = cp.zeros(BATCH, dtype=cp.int32); self.found_d = cp.zeros(BATCH * MAXF, dtype=cp.int32)
+        self.nb_d = cp.zeros(BATCH * 8, dtype=cp.int8)
+        self.saltA_d = cp.asarray(words(R.SALT_A))
+        self.graph = None
+        self.evJ = cp.cuda.Event(disable_timing=True)
         self.fb = cp.zeros(k + 64, dtype=cp.uint16); self.sb = cp.zeros(k + 64, dtype=cp.uint16)
         self.fbv = self.fb[:k]; self.sbv = self.sb[:k]
         self.cfg, self.rows, self.cols = make_config128(k)
@@ -348,6 +358,8 @@ class Miner:
         self.bI(((k + 255) // 256,), (256,), (self.f, self.s, self.fsA, self.bf, self.bs, self.fsB, np.int32(k), np.int32(1)))
         total = n * (k // 4)
         self.gpu.k_gatherA(((total + 255) // 256,), (256,), (self.bal, self.bf, self.bs, np.int32(n), np.int32(k), self.zero_nb, self.Bt))
+        self.keyw_d = cp.asarray(self.key_w); self.sibs_d = cp.asarray(self.sibs.reshape(-1)); self.cbw_d = cp.asarray(words(self.cb))
+        self._build_graph()
         self.job = job
         self.nonce0 = random.getrandbits(47)
         self.nonce_ctr = 0
@@ -438,13 +450,46 @@ class Miner:
             say("c", f"{'OC':8s}: {T('çekirdek','cekirdek')} {N(A('clocks.sm'))} MHz (azami {N(A('clocks.max.sm'))}) | bellek {N(A('clocks.mem'))} MHz (azami {N(A('clocks.max.mem'))}){_offs}")
             say("c", f"{'Dev fee':8s}: %{self.devfee*100:g}")
 
+    def _build_graph(self):
+        """Bir tur (BATCH deneme): nonce agaci + her deneme icin hazirlik (sP) ve ana cekirdek (sM), tek CUDA grafigi."""
+        m, n, k = self.m, self.n, self.k
+        cp.cuda.Device().synchronize()
+        if self.graph is not None:
+            self.graph.destroy(); self.graph = None
+        PB = 64
+        sM, sP = self.sM, self.sP
+        sM.begin_capture()
+        try:
+            self.tn63(((BATCH + 127) // 128,), (128,), (self.keyw_d, self.sibs_d, np.int32(self.sibs.shape[0]), self.saltA_d, self.cbw_d,
+                      np.uint32(m), self.nonce_d, np.int32(BATCH), self.ca_d, self.ra_d), stream=sM)
+            for e_ in self.evK:
+                e_.record(sM)
+            def prep(j):
+                bb = j & 1
+                sP.wait_event(self.evK[bb])
+                cj = self.ca_d[j]
+                self.uA(((m * 4 + PB - 1) // PB,), (PB,), (cj, self.seedA, np.int32(m * 4), self.alKd[bb]), stream=sP)
+                dr = (k * 4 + 31) // 32
+                self.gpu.k_perm(((dr + PB - 1) // PB,), (PB,), (cj, self.seedA, np.int32(dr), np.int32(k), self.fd[bb], self.sd[bb]), stream=sP)
+                self.bI(((k + PB - 1) // PB,), (PB,), (self.fd[bb], self.sd[bb], self.fsAd[bb], self.bf, self.bs, self.fsB, np.int32(k), np.int32(0)), stream=sP)
+                self.evP[bb].record(sP)
+            prep(0)
+            for i in range(BATCH):
+                if i + 1 < BATCH:
+                    prep(i + 1)
+                bb = i & 1
+                sM.wait_event(self.evP[bb])
+                self.k9((m // 128 * (n // 384),), (256,), (self.alKd[bb], self.bK, self.fsAd[bb], self.fsB, self.nb_d[i * 8:(i + 1) * 8], self.scr,
+                        self.ca_d[i], self.bound_w, self.count_d[i:i + 1], self.found_d[i * MAXF:(i + 1) * MAXF], np.int32(MAXF),
+                        np.int32(m), np.int32(n), np.int32(k)), shared_mem=self.SM9, stream=sM)
+                self.evK[bb].record(sM)
+        finally:
+            self.graph = sM.end_capture()
+
     # ---- ana dongu
     def run(self, seconds):
         m, n, k = self.m, self.n, self.k
         t_end = time.time() + seconds if seconds else None
-        count = cp.zeros(BATCH, dtype=cp.int32)
-        found = cp.zeros(BATCH * MAXF, dtype=cp.int32)
-        nb_all = cp.zeros(BATCH * 8, dtype=cp.int8)
         last = time.time(); last_att = 0; hist = [(time.time(), 0)]; ticks = 0
         roll = [(time.time(), 0)]; last_st = time.time(); gq = None; gq_t = 0.0
         while not self.stop and (t_end is None or time.time() < t_end):
@@ -456,38 +501,30 @@ class Miner:
             if self.job is None or self.job.pool.job is None:
                 time.sleep(0.2); continue
             job = self.job
+            _t_top = time.perf_counter()
             nonces = [(self.nonce0 + self.nonce_ctr + i) & ((1 << 48) - 1) for i in range(BATCH)]
             self.nonce_ctr += BATCH
-            N_ = len(nonces); ca = cp.empty((N_, 8), dtype=cp.uint32); ra_ = cp.empty((N_, 8), dtype=cp.uint32)
-            self.tn63(((N_ + 127) // 128,), (128,), (cp.asarray(self.key_w), cp.asarray(self.sibs.reshape(-1)), np.int32(self.sibs.shape[0]),
-                      cp.asarray(words(R.SALT_A)), cp.asarray(words(self.cb)), np.uint32(m), cp.asarray(np.asarray(nonces, dtype=np.uint64)), np.int32(N_), ca, ra_))
+            self.nonce_d[:] = np.asarray(nonces, dtype=np.uint64)
             nbh = (np.concatenate([nonce_bytes(x) for x in nonces]).astype(np.int16) - FILL).astype(np.int8)
-            nb_all[:] = cp.asarray(nbh)
-            count[:] = 0
+            self.nb_d[:] = nbh
+            self.count_d[:] = 0
             cp.cuda.Stream.null.synchronize()
-            PB = 64
-            def prep(j):
-                bb = j & 1
-                self.sP.wait_event(self.evK[bb])
-                cj = ca[j]
-                self.uA(((m * 4 + PB - 1) // PB,), (PB,), (cj, self.seedA, np.int32(m * 4), self.alKd[bb]), stream=self.sP)
-                dr = (k * 4 + 31) // 32
-                self.gpu.k_perm(((dr + PB - 1) // PB,), (PB,), (cj, self.seedA, np.int32(dr), np.int32(k), self.fd[bb], self.sd[bb]), stream=self.sP)
-                self.bI(((k + PB - 1) // PB,), (PB,), (self.fd[bb], self.sd[bb], self.fsAd[bb], self.bf, self.bs, self.fsB, np.int32(k), np.int32(0)), stream=self.sP)
-                self.evP[bb].record(self.sP)
-            prep(0)
-            for i in range(BATCH):
-                if i + 1 < BATCH:
-                    prep(i + 1)
-                bb = i & 1
-                self.sM.wait_event(self.evP[bb])
-                self.k9((m // 128 * (n // 384),), (256,), (self.alKd[bb], self.bK, self.fsAd[bb], self.fsB, nb_all[i * 8:(i + 1) * 8], self.scr, ca[i], self.bound_w,
-                        count[i:i + 1], found[i * MAXF:(i + 1) * MAXF], np.int32(MAXF), np.int32(m), np.int32(n), np.int32(k)), shared_mem=self.SM9, stream=self.sM)
-                self.evK[bb].record(self.sM)
-                if (i & 63) == 63:
-                    self.sM.synchronize()
+            if PROF:
+                _pf = (_t_top, self._pe0.record(self.sM))
+            self.graph.launch(self.sM)
+            if PROF:
+                self._pe1.record(self.sM)
             self.sM.synchronize()
-            cnt = cp.asnumpy(count)       # senkronizasyon
+            cnt = cp.asnumpy(self.count_d)
+            found = self.found_d
+            if PROF:
+                _w = time.perf_counter() - _pf[0]; _g = cp.cuda.get_elapsed_time(self._pe0, self._pe1) / 1000
+                self._pa = [a + b for a, b in zip(getattr(self, "_pa", [0, 0, 0]), (_w, _g, 1))]
+                if self._pa[2] >= 10:
+                    W, Gt, nb_ = self._pa
+                    say("d", "PROF %d batch: duvar %.1f ms, gpu(ana akis) %.1f ms, bosluk %.1f%%, k9+hazirlik/deneme %.3f ms -> %.1f TH/s (gpu) %.1f TH/s (duvar)" % (
+                        nb_, W / nb_ * 1e3, Gt / nb_ * 1e3, (1 - Gt / W) * 100, Gt / nb_ / BATCH * 1e3, BATCH * nb_ * m * n * k / Gt / 1e12, BATCH * nb_ * m * n * k / W / 1e12))
+                    self._pa = [0, 0, 0]
             self.attempts += BATCH
             self.exp_total += BATCH * self.exp_per_attempt
             self.found_total += int(cnt.sum())
@@ -548,9 +585,22 @@ def run_once(args):
     global STATS_FILE, PCI_BUS, GPU_NAME, QUIET
     QUIET = args.quiet
     GPU_INDEX = args.gpu
-    cp.cuda.Device(args.gpu).use()
+    # nvidia-smi sirasi ile CUDA sirasi farkli olabilir (CUDA bir karti goremezse kayar): PCI adresiyle esle
+    cuda_idx = args.gpu
+    try:
+        _bus = subprocess.run(["nvidia-smi", "-i", str(args.gpu), "--query-gpu=pci.bus_id", "--format=csv,noheader"],
+                              capture_output=True, text=True, timeout=20).stdout.strip()
+    except Exception:
+        _bus = ""
+    if _bus:
+        cuda_idx = cp.device_by_pci(_bus)
+        if cuda_idx is None:
+            say("r", f"GPU{args.gpu} ({_bus}) CUDA tarafindan kullanilamiyor: surucu bu karti baslatamadi. "
+                     f"Riser/kablo/guc ve OC'yi kontrol edin (dmesg | grep Xid). Bu kart atlaniyor.")
+            sys.exit(3)
+    cp.cuda.Device(cuda_idx).use()
     if not args.n:
-        args.n = auto_n(cp.cuda.Device(args.gpu).attributes["MultiProcessorCount"], args.m)
+        args.n = auto_n(cp.cuda.Device(cuda_idx).attributes["MultiProcessorCount"], args.m)
     if args.pool:
         args.host, args.port, _tls = parse_pool(args.pool)
         args.tls = args.tls or _tls
