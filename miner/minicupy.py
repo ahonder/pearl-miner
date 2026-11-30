@@ -6,7 +6,7 @@ import numpy as np
 
 int8, uint8, int16, uint16, int32, uint32, int64, uint64 = (np.int8, np.uint8, np.int16, np.uint16,
                                                             np.int32, np.uint32, np.int64, np.uint64)
-KERNEL_DIR = os.environ.get("PEARL_KERNEL_DIR") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "kernels")
+KERNEL_DIR = os.environ.get("PEARL_KERNEL_DIR") or os.path.join(getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__)), "kernels")
 
 _lib = None
 _ctx = None

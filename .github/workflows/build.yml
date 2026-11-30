@@ -106,29 +106,87 @@ jobs:
         with:
           name: ${{ env.PKG }}-${{ env.VER }}
           path: out/${{ env.PKG }}-${{ env.VER }}.tar.gz
-      - name: dist dalina yukle (HiveOS icin yonlendirmesiz raw link)
+
+  windows:
+    needs: kernels
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kernels
+          path: kernels
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Surum
+        run: echo "VER=$(tr -d ' \r\n' < VERSION)" >> $GITHUB_ENV
+      - name: pearl_mining (Rust) derlemesi
+        run: |
+          rustup default stable
+          python -m pip install -q maturin
+          curl -fsSL https://github.com/pearl-research-labs/pearl/archive/$PEARL_COMMIT.tar.gz -o /tmp/pearl.tgz
+          mkdir -p /tmp/pearl && tar -xzf /tmp/pearl.tgz -C /tmp/pearl
+          cd /tmp/pearl/pearl-$PEARL_COMMIT/py-pearl-mining
+          maturin build --release --strip -i python -o "$GITHUB_WORKSPACE/wheels"
+          ls -la "$GITHUB_WORKSPACE/wheels"
+      - name: Paketler
+        run: python -m pip install -q numpy blake3 nvidia-ml-py pyinstaller wheels/*.whl
+      - name: Tek exe (PyInstaller)
+        run: |
+          mkdir -p build_src && cp miner/*.py build_src/
+          sed -i "s/^APP_VERSION = .*/APP_VERSION = \"$VER\"/" build_src/pearl_miner.py
+          python -m PyInstaller --noconfirm --onefile --console --name pearlminer --paths build_src \
+            --add-data "kernels;kernels" --hidden-import pearl_miner --hidden-import summary --hidden-import pynvml \
+            --hidden-import pearl_mining --hidden-import blake3 --exclude-module tkinter build_src/launcher.py
+          ls -la dist
+      - name: Duman testi (GPU'suz)
+        run: |
+          ./dist/pearlminer.exe --gpu 0 --help | head -5
+          python - <<'PY'
+          import sys, os
+          sys.path.insert(0, "build_src")
+          import minicupy, kernels_src as KS
+          miss = [n for n, s, o in KS.all_modules() if not os.path.exists("kernels/" + minicupy.kernel_key(s, o) + ".fatbin")]
+          print("eksik:", miss); sys.exit(1 if miss else 0)
+          PY
+      - name: Zip
+        run: |
+          mkdir -p out/pearlminer-win
+          cp dist/pearlminer.exe windows/pearlminer.bat windows/OKU-BENI.txt out/pearlminer-win/
+          cd out && 7z a -tzip -bso0 pearlminer-win-$VER.zip pearlminer-win && ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pearlminer-win-${{ env.VER }}
+          path: out/pearlminer-win-${{ env.VER }}.zip
+
+  publish:
+    needs: [package, windows]
+    if: always() && needs.package.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "VER=$(tr -d ' \n' < VERSION)" >> $GITHUB_ENV
+      - uses: actions/download-artifact@v4
+        with:
+          path: arts
+          merge-multiple: true
+      - name: dist dalina yukle (yonlendirmesiz raw link)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
+          ls -la arts
           mkdir -p /tmp/distb && cd /tmp/distb
           git init -q
           git remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           if git fetch -q --depth 1 origin dist 2>/dev/null; then git checkout -q -B dist FETCH_HEAD; else git checkout -q --orphan dist; fi
-          cp "$GITHUB_WORKSPACE/out/$PKG-$VER.tar.gz" .
-          printf 'HiveOS Installation URL:\nhttps://raw.githubusercontent.com/%s/dist/%s-%s.tar.gz\n' "$GITHUB_REPOSITORY" "$PKG" "$VER" > README.txt
+          cp "$GITHUB_WORKSPACE"/arts/$PKG-$VER.tar.gz .
+          cp "$GITHUB_WORKSPACE"/arts/pearlminer-win-$VER.zip . 2>/dev/null || echo "windows paketi yok"
+          printf 'HiveOS Installation URL:\nhttps://raw.githubusercontent.com/%s/dist/%s-%s.tar.gz\n\nWindows:\nhttps://raw.githubusercontent.com/%s/dist/pearlminer-win-%s.zip\n' "$GITHUB_REPOSITORY" "$PKG" "$VER" "$GITHUB_REPOSITORY" "$VER" > README.txt
           git add -A
           git -c user.name=github-actions -c user.email=actions@github.com commit -q -m "paket $VER" || echo "degisiklik yok"
           git push -q origin dist
-      - name: Release
-        continue-on-error: true
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ env.VER }}
-          name: Pearl Madenci ${{ env.VER }}
-          target_commitish: ${{ github.sha }}
-          files: out/${{ env.PKG }}-${{ env.VER }}.tar.gz
-          body: |
-            HiveOS Installation URL:
-            https://github.com/ahonder/pearl-miner/releases/download/v${{ env.VER }}/${{ env.PKG }}-${{ env.VER }}.tar.gz
-            Kurulum gerekmez (tasinabilir Python + onceden derlenmis kernel'ler).

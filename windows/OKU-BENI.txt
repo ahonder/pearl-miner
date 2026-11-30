@@ -1,0 +1,11 @@
+Pearl Madenci - Windows
+
+Kurulum gerekmez. Gereken tek sey guncel NVIDIA surucusu.
+
+1) pearlminer.bat dosyasini Not Defteri ile acin.
+2) WALLET satirina kendi cuzdan adresinizi yazin; isterseniz POOL / WORKER / OC satirlarini degistirin.
+3) pearlminer.bat'a cift tiklayin (yonetici izni ister: OC ve fan ayari icin).
+
+Tum kartlar otomatik bulunur, her kart ayri calisir; dakikada bir renkli ozet tablosu gorunur.
+Kapatinca OC/fan ayarlari varsayilana doner.
+Not: Bazi antivirusler madenci programlarini uyarabilir; klasoru istisnaya ekleyebilirsiniz.

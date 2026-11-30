@@ -24,7 +24,7 @@ Rig'e hiçbir ek paket kurulmaz; yalnızca NVIDIA sürücüsü kullanılır.
 
 Flight sheet:
 - **Miner:** Custom · **Miner name:** `pearlminer`
-- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.8.tar.gz`
+- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.9.tar.gz`
 - **Hash algorithm:** `pearl`
 - **Wallet and worker template:** `%WAL%.%WORKER_NAME%`
 - **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048` (SSL: `stratum+ssl://adres:port`)
@@ -37,19 +37,22 @@ Her GPU ayrı süreçte çalışır (GPU başına ~0.3 GB RAM). Log: `/var/log/m
 
 ## Windows
 
-Hazır Windows paketi henüz yok (sırada). Kaynaktan çalıştırmak için: Python 3.12+, `numpy`, `blake3` ve
-`pearl_mining` modülü ([pearl-research-labs/pearl](https://github.com/pearl-research-labs/pearl) deposundaki
-`py-pearl-mining`, `maturin` ile derlenir). CuPy gerekmez; önceden derlenmiş kernel'ler release paketindeki
-`pearlminer/miner/kernels/` klasöründen `miner/kernels/` içine kopyalanır (Windows'ta da aynı dosyalar çalışır).
+Kurulum gerekmez; yalnızca güncel NVIDIA sürücüsü yeterli.
 
-`windows/run_miner.bat` dosyasının üstündeki ayarları düzenleyin:
+1. İndirin: `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.9.zip`
+2. Zip'i bir klasöre açın: içinde `pearlminer.exe`, `pearlminer.bat` ve `OKU-BENI.txt` var.
+3. `pearlminer.bat` dosyasını Not Defteri ile açıp ayarları yazın:
 ```bat
 set POOL=stratum+tcp://prl.kryptex.network:7048
 set WALLET=<cüzdan adresiniz>
-set WORKER=PC
-set OC=--core-lock 1625 --mem-lock 810 --core-offset 195 --fan 99
+set WORKER=%COMPUTERNAME%
+set OC=--core-lock 1650 --mem-lock 810 --core-offset 195 --fan 90
+set GPUS=
 ```
-Bat dosyası `miner/` klasöründeki dosyalarla aynı klasörde çalıştırılmalıdır; OC için yönetici izni ister.
+4. `pearlminer.bat`'a çift tıklayın (OC/fan için yönetici izni ister).
+
+Tüm kartlar otomatik bulunur, her kart ayrı süreçte çalışır; dakikada bir renkli özet tablosu basılır.
+Kapatınca OC/fan ayarları varsayılana döner.
 
 ## Parametreler
 

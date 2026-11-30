@@ -578,7 +578,7 @@ def run_once(args):
     mi.stop = True
 
 
-if __name__ == "__main__":
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--pool", default=None, help="havuz adresi: stratum+tcp://host:port, stratum+ssl://host:port ya da host:port")
     ap.add_argument("--host", default="prl.kryptex.network"); ap.add_argument("--port", type=int, default=7048)
@@ -596,4 +596,8 @@ if __name__ == "__main__":
     ap.add_argument("--core-offset", type=int, help="cekirdek ofset (MHz, NVML)")
     ap.add_argument("--mem-offset", type=int, help="bellek ofset (MHz, NVML)")
     ap.add_argument("--fan", type=int, default=None, help="sabit fan hizi yuzde (0-100)")
-    run_once(ap.parse_args())
+    run_once(ap.parse_args(argv))
+
+
+if __name__ == "__main__":
+    main()
