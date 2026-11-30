@@ -1,0 +1,7 @@
+PEARL MADENCI - HiveOS paketi
+Kurulum gerekmez. Paket; tasinabilir Python, numpy, pearl_mining ve onceden derlenmis CUDA kernel'lerini icerir.
+Yalnizca NVIDIA surucusu gerekir (RTX 50 serisi icin >= 570).
+
+Flight sheet: Miner=Custom, Miner name=pearlminer, Hash algorithm=pearl,
+Wallet and worker template=%WAL%.%WORKER_NAME%, Pool URL=stratum+tcp://adres:port (SSL: stratum+ssl://)
+OC'yi HiveOS panelinden yapin. Log: /var/log/miner/pearlminer/pearlminer.log

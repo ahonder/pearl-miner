@@ -1,0 +1,24 @@
+"""Madencinin CUDA modullerini nvcc ile fatbin'e derler (sm_86 RTX30, sm_89 RTX40, sm_120 RTX50 + PTX).
+Kullanim: python tools/build_kernels.py <cikti_klasoru>"""
+import os, subprocess, sys, tempfile
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "miner"))
+import kernels_src as KS
+from minicupy import kernel_key
+
+ARCHS = ["-gencode=arch=compute_86,code=sm_86", "-gencode=arch=compute_89,code=sm_89",
+         "-gencode=arch=compute_120,code=[sm_120,compute_120]"]
+out = sys.argv[1] if len(sys.argv) > 1 else "kernels"
+os.makedirs(out, exist_ok=True)
+nvcc = os.environ.get("NVCC", "nvcc")
+for name, src, opts in KS.all_modules():
+    key = kernel_key(src, tuple(opts))
+    nopts = [("-std=c++14" if o == "--std=c++14" else o) for o in opts]
+    with tempfile.TemporaryDirectory() as td:
+        cu = os.path.join(td, name + ".cu")
+        open(cu, "w").write(src)
+        dst = os.path.join(out, key + ".fatbin")
+        cmd = [nvcc, "-fatbin", "-O3", "-Xptxas", "-O3"] + ARCHS + nopts + ["-o", dst, cu]
+        print(name, key, " ".join(cmd[1:]), flush=True)
+        subprocess.run(cmd, check=True)
+        print("  ->", os.path.getsize(dst), "bayt", flush=True)
+print("tamam")

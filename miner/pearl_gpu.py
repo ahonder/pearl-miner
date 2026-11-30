@@ -1,7 +1,7 @@
 """Pearl GPU madencisi cekirdekleri: BLAKE3, gurultu, Merkle artimli guncelleme, kazanan kontrolu.
 GEMM cekirdegi gpu_test.KERNEL8 (v8). Dogruluk olcutu pearl_ref.py + resmi dogrulayici."""
 import numpy as np
-import cupy as cp
+import minicupy as cp
 
 B3 = r"""
 typedef unsigned int u32;

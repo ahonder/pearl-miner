@@ -1,0 +1,107 @@
+name: Paket derleme
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+env:
+  PEARL_COMMIT: adbfbbac351311859f7f662060f40ef6e57fe109
+  PKG: pearlminer
+jobs:
+  kernels:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: CUDA nvcc 12.9
+        run: |
+          wget -q https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-keyring_1.1-1_all.deb
+          sudo dpkg -i cuda-keyring_1.1-1_all.deb
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cuda-nvcc-12-9 cuda-cudart-dev-12-9 >/dev/null
+          echo "/usr/local/cuda-12.9/bin" >> $GITHUB_PATH
+      - name: Kernel derleme (sm_86 / sm_89 / sm_120)
+        run: |
+          nvcc --version | tail -2
+          python3 -m pip install -q numpy
+          python3 tools/build_kernels.py kernels
+          ls -la kernels
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernels
+          path: kernels/
+
+  package:
+    needs: kernels
+    runs-on: ubuntu-latest
+    container: ubuntu:20.04          # eski glibc (2.31): HiveOS ile uyumlu
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Sistem araclari
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq curl ca-certificates build-essential git xz-utils pkg-config >/dev/null
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kernels
+          path: kernels
+      - name: Surum
+        run: |
+          V="${GITHUB_REF_NAME#v}"; [ "$GITHUB_REF_TYPE" = tag ] || V="0.0-dev"
+          echo "VER=$V" >> $GITHUB_ENV
+      - name: Tasinabilir Python 3.12
+        run: |
+          curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/opt/uv INSTALLER_NO_MODIFY_PATH=1 sh
+          export UV_PYTHON_INSTALL_DIR=/opt/pys
+          /opt/uv/uv python install 3.12
+          PYROOT=$(dirname $(dirname $(/opt/uv/uv python find 3.12)))
+          mkdir -p out/$PKG
+          cp -a "$PYROOT" out/$PKG/python
+          cd out/$PKG/python/lib/python3.12
+          rm -rf test idlelib tkinter turtledemo ensurepip lib2to3 pydoc_data unittest/test
+          find . -name "__pycache__" -type d -prune -exec rm -rf {} +
+          cd ../../ && rm -rf lib/libtcl* lib/libtk* lib/tcl* lib/tk* share include
+      - name: pearl_mining (Rust) derlemesi
+        run: |
+          curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+          . $HOME/.cargo/env
+          /opt/uv/uv venv --python $PWD/out/$PKG/python/bin/python3 /opt/bvenv
+          /opt/uv/uv pip install --python /opt/bvenv/bin/python maturin
+          curl -fsSL https://github.com/pearl-research-labs/pearl/archive/$PEARL_COMMIT.tar.gz | tar -xz -C /tmp
+          cd /tmp/pearl-$PEARL_COMMIT/py-pearl-mining
+          /opt/bvenv/bin/maturin build --release --strip -i $GITHUB_WORKSPACE/out/$PKG/python/bin/python3 -o /tmp/wheels
+          ls -la /tmp/wheels
+      - name: Gomulu Python paketleri (yalnizca numpy, blake3, pearl_mining)
+        run: |
+          /opt/uv/uv pip install --python out/$PKG/python/bin/python3 --target out/$PKG/lib numpy blake3 /tmp/wheels/*.whl
+          find out/$PKG/lib -name "__pycache__" -type d -prune -exec rm -rf {} +
+          rm -rf out/$PKG/lib/numpy/*/tests out/$PKG/lib/numpy/tests out/$PKG/lib/numpy/f2py out/$PKG/lib/numpy/_pyinstaller
+          du -sh out/$PKG/lib/* | sort -h | tail
+      - name: Madenci + HiveOS dosyalari
+        run: |
+          mkdir -p out/$PKG/miner
+          cp miner/*.py out/$PKG/miner/
+          cp -r kernels out/$PKG/miner/kernels
+          cp hiveos/h-config.sh hiveos/h-run.sh hiveos/h-stats.sh out/$PKG/
+          sed "s/^CUSTOM_VERSION=.*/CUSTOM_VERSION=$VER/" hiveos/h-manifest.conf > out/$PKG/h-manifest.conf
+          cp hiveos/OKU-BENI.txt out/$PKG/ 2>/dev/null || true
+          chmod +x out/$PKG/*.sh
+      - name: Duman testi (GPU'suz)
+        run: |
+          cd out/$PKG
+          PYTHONPATH=lib:miner ./python/bin/python3 -c "import numpy, blake3, pearl_mining, minicupy, kernels_src as KS, os; [print(n, os.path.exists('miner/kernels/'+minicupy.kernel_key(s,o)+'.fatbin')) for n,s,o in KS.all_modules()]; import pearl_miner" 2>&1 | tee /tmp/smoke.txt
+          ! grep -q False /tmp/smoke.txt
+      - name: Paketle
+        run: |
+          cd out && tar -czf $PKG-$VER.tar.gz $PKG && ls -la && du -sh $PKG
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PKG }}-${{ env.VER }}
+          path: out/${{ env.PKG }}-${{ env.VER }}.tar.gz
+      - name: Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/${{ env.PKG }}-${{ env.VER }}.tar.gz

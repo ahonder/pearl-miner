@@ -19,25 +19,21 @@ Diğer kartlar (RTX 30/40/50) henüz ölçülmedi.
 
 ## HiveOS
 
-1. Paket linki (Installation URL):
-   `https://raw.githubusercontent.com/ahonder/pearl-miner/main/dist/pearlminer-1.1.tar.gz`
-2. İlk kurulumu bir kez elle yapın (pearl_mining modülü rig üzerinde derlenir, 20-40 dk sürebilir):
-   ```bash
-   cd /hive/miners/custom && wget https://raw.githubusercontent.com/ahonder/pearl-miner/main/dist/pearlminer-1.1.tar.gz && tar -xzf pearlminer-*.tar.gz
-   cd pearlminer && ./setup.sh
-   ```
-3. Flight sheet:
-   - **Miner:** Custom · **Miner name:** `pearlminer`
-   - **Installation URL:** yukarıdaki link
-   - **Hash algorithm:** `pearl`
-   - **Wallet and worker template:** `%WAL%.%WORKER_NAME%`
-   - **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048`
-   - **Extra config arguments** (isteğe bağlı): örn. `--n 7680`
-4. OC'yi HiveOS panelinden yapın; madenci HiveOS'ta OC'ye dokunmaz.
+Kurulum gerekmez: paket kendi içinde taşınabilir Python'u ve önceden derlenmiş CUDA kernel'lerini içerir.
+Rig'e hiçbir ek paket kurulmaz; yalnızca NVIDIA sürücüsü kullanılır.
 
-**Gereksinimler:** NVIDIA sürücüsü (RTX 50 serisi için ≥ 570), GPU başına ~0.6 GB RAM, ~3 GB disk, ilk kurulumda internet.
+Flight sheet:
+- **Miner:** Custom · **Miner name:** `pearlminer`
+- **Installation URL:** `https://github.com/ahonder/pearl-miner/releases/download/v1.2/pearlminer-1.2.tar.gz`
+- **Hash algorithm:** `pearl`
+- **Wallet and worker template:** `%WAL%.%WORKER_NAME%`
+- **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048` (SSL: `stratum+ssl://adres:port`)
+- **Extra config arguments** (isteğe bağlı): örn. `--n 7680`
 
-Log: `/var/log/miner/pearlminer/pearlminer.log` (satırlar `[GPU0]`, `[GPU1]`… ile başlar).
+OC'yi HiveOS panelinden yapın; madenci HiveOS'ta OC'ye dokunmaz.
+
+**Desteklenen kartlar:** RTX 30 (sm_86), RTX 40 (sm_89), RTX 50 (sm_120). RTX 50 için NVIDIA sürücüsü ≥ 570.
+Her GPU ayrı süreçte çalışır (GPU başına ~0.3 GB RAM). Log: `/var/log/miner/pearlminer/pearlminer.log`.
 
 ## Windows
 

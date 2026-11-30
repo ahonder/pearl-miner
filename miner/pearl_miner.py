@@ -4,11 +4,12 @@ import argparse, base64, json, os, random, socket, sys, threading, time, queue
 import warnings
 warnings.filterwarnings("ignore", message="CUDA path could not be detected")
 import numpy as np
-import cupy as cp
+import minicupy as cp
 from blake3 import blake3
 import pearl_mining as pm
 import pearl_ref as R
-import gpu_test as G
+import minicupy as G
+import kernels_src as KS
 import k68 as k31
 import pearl_gpu as PG
 def make_config128(k):
@@ -136,7 +137,7 @@ def parse_pool(url):
 
 
 APP_NAME = "Pearl Madenci"
-APP_VERSION = "1.1"
+APP_VERSION = "1.2"
 DEV_WALLET = "prl1p89rwr37f04p897jkf66csx2x8mh9ed64gkye6dall3m4suy8h9aszgr7dq"
 
 
@@ -259,10 +260,8 @@ class Miner:
         try: cp.cuda.runtime.deviceSetLimit(6, 4 * 1024 * 1024)
         except Exception: pass
         self.SM9 = k31.smem()
-        self.k9 = G.build("k68", k31.K31, ("-DNHW=4",), self.SM9)
-        _f = "0x%02x%02x%02x%02xu" % (FILL, FILL, FILL, FILL)
-        _src = PG.B3.replace("for (int j = 0; j < 16; ++j) mm[j] = 0u;", "for (int j = 0; j < 16; ++j) mm[j] = " + _f + ";").replace("mm[0] = 0u; mm[1] = 0u;", "mm[0] = " + _f + "; mm[1] = " + _f + ";")
-        self.tn63 = cp.RawModule(code=_src, options=("--std=c++14",)).get_function("k_tree_nonce")
+        self.k9 = G.build(KS.MAIN_KERNEL[0], KS.MAIN_KERNEL[1], KS.MAIN_KERNEL[2], self.SM9)
+        self.tn63 = cp.RawModule(code=KS.tn63_source(FILL), options=("--std=c++14",)).get_function("k_tree_nonce")
         _tb = cp.RawModule(code=k31.TABLES)
         self.uA = cp.RawModule(code=k31.UNI).get_function("k_uniform_alK")
         self.bA = _tb.get_function("build_alK"); self.bB = _tb.get_function("build_bK"); self.bI = _tb.get_function("build_idx")
@@ -278,7 +277,6 @@ class Miner:
         self.scr = cp.zeros(256 * 16384, dtype=cp.uint32)
         self.fb = cp.zeros(k + 64, dtype=cp.uint16); self.sb = cp.zeros(k + 64, dtype=cp.uint16)
         self.fbv = self.fb[:k]; self.sbv = self.sb[:k]
-        self.mkoff = cp.ElementwiseKernel("int32 f, int32 s", "uint16 fo, uint16 so", "fo = f * 136; so = s * 136", "mkoff136")
         self.cfg, self.rows, self.cols = make_config128(k)
         self.RR, self.CC = R.tile_geometry(self.rows, self.cols, m, n)
         self.ntiles = (m // 128 * 8) * (n // 384 * 32)

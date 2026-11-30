@@ -5,11 +5,10 @@ cd "$(dirname "$0")"
 . "$CUSTOM_CONFIG_FILENAME" || { echo "ayar dosyasi yok"; exit 1; }
 mkdir -p "$(dirname "$CUSTOM_LOG_BASENAME")"
 LOG="$CUSTOM_LOG_BASENAME.log"
-if [[ ! -f ./env/.ok ]]; then
-  echo "Ilk calistirma: kurulum yapiliyor (Python, CuPy, pearl_mining derlemesi; 15-40 dk surebilir)" | tee -a "$LOG"
-  ./setup.sh 2>&1 | tee -a "$LOG"
-  [[ -f ./env/.ok ]] || { echo "KURULUM BASARISIZ - log: $LOG" | tee -a "$LOG"; sleep 60; exit 1; }
-fi
+PY=./python/bin/python3
+[[ -x "$PY" ]] || { echo "paket eksik: $PY yok" | tee -a "$LOG"; sleep 30; exit 1; }
+export PYTHONPATH="$(pwd)/lib:$(pwd)/miner"
+export PYTHONDONTWRITEBYTECODE=1
 WALLET="${TEMPLATE%%.*}"; WORKER="${TEMPLATE#*.}"
 [[ "$WORKER" == "$TEMPLATE" || -z "$WORKER" ]] && WORKER="${WORKER_NAME:-hiveos}"
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
@@ -22,7 +21,7 @@ trap 'kill 0' EXIT INT TERM
 for g in $GPUS; do
   (
     while true; do
-      ./env/bin/python -u miner/pearl_miner.py --pool "$POOL" --wallet "$WALLET" --worker "$WORKER" --gpu "$g" \
+      "$PY" -u miner/pearl_miner.py --pool "$POOL" --wallet "$WALLET" --worker "$WORKER" --gpu "$g" \
         --stats-file "/tmp/pearlminer/gpu$g.json" $EXTRA 2>&1 | sed -u "s/^/[GPU$g] /"
       echo "[GPU$g] madenci durdu, 10 sn sonra yeniden baslatiliyor"
       sleep 10
