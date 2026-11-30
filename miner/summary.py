@@ -2,7 +2,7 @@
 import glob, json, os, sys, time
 
 D = sys.argv[1] if len(sys.argv) > 1 else "/tmp/pearlminer"
-C = {"r": "\033[91m", "g": "\033[92m", "y": "\033[93m", "c": "\033[96m", "w": "\033[97m", "d": "\033[90m", "b": "\033[1m", "0": "\033[0m"}
+C = {"r": "\033[91m", "g": "\033[92m", "y": "\033[93m", "c": "\033[96m", "B": "\033[94m", "w": "\033[97m", "d": "\033[90m", "b": "\033[1m", "0": "\033[0m"}
 
 
 def col(s, *c):
@@ -24,6 +24,8 @@ if not rows:
     sys.exit(0)
 now = time.time()
 tot = acc = rej = pw = 0.0
+AV = {"avg15": 0.0, "avg30": 0.0, "avg60": 0.0, "avg180": 0.0}
+live = 0
 lines = []
 W = [5, 13, 12, 7, 6, 7, 8, 11]
 hdr = ["GPU", "Model", "Hız", "Sıcak", "Fan", "Güç", "Verim", "Kabul/Red"]
@@ -42,6 +44,10 @@ for r in rows:
     else:
         hz = col(pad("%.1f TH/s" % ths, W[2], True), "g")
         tot += ths
+        live += 1
+        for kk in AV:
+            v = r.get(kk)
+            AV[kk] = None if (v is None or AV[kk] is None) else AV[kk] + v
         pw += p or 0
     ts = "-" if t is None else "%d°C" % t
     tc = ("r", "b") if (t or 0) >= 80 else ("y",) if (t or 0) >= 70 else ("w",)
@@ -62,4 +68,7 @@ print("  " + col("PEARL MADENCİ", "c", "b") + col("  │  ", "d") + col("Toplam
 print(col("  " + " ".join(pad(h, w, i in (2, 3, 4, 5, 6)) for i, (h, w) in enumerate(zip(hdr, W))), "d"))
 for l in lines:
     print(l)
-print(col(bar, "d"), flush=True)
+av = lambda kk: "-" if (not live or AV[kk] is None) else "%.1f" % AV[kk]
+print(col(bar, "d"))
+print("  " + col("Ortalama toplam:  15dk %s  │  30dk %s  │  1sa %s  │  3sa %s  TH/s" %
+                 (av("avg15"), av("avg30"), av("avg60"), av("avg180")), "B", "b"), flush=True)

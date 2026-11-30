@@ -106,6 +106,7 @@ def fmt_time(sec):
 
 
 STATS_FILE = None
+QUIET = False
 
 
 def write_stats(**kw):
@@ -120,6 +121,19 @@ def write_stats(**kw):
         os.replace(tmp, STATS_FILE)
     except Exception:
         pass
+
+
+def auto_n(sms, m=8192):
+    """Blok sayisi (m/128 * n/384) SM sayisinin tam katina en yakin olacak n (1 blok/SM)."""
+    bi = max(1, m // 128)
+    best = None
+    for nbj in range(16, 29):
+        b = bi * nbj
+        eff = b / (sms * -(-b // sms))
+        key = (round(eff, 3), -abs(nbj - 20))
+        if best is None or key > best[0]:
+            best = (key, nbj)
+    return best[1] * 384
 
 
 def parse_pool(url):
@@ -432,6 +446,7 @@ class Miner:
         found = cp.zeros(BATCH * MAXF, dtype=cp.int32)
         nb_all = cp.zeros(BATCH * 8, dtype=cp.int8)
         last = time.time(); last_att = 0; hist = [(time.time(), 0)]; ticks = 0
+        roll = [(time.time(), 0)]; last_st = time.time(); gq = None; gq_t = 0.0
         while not self.stop and (t_end is None or time.time() < t_end):
             pj = self.active_pool().job
             if pj is not None and not pj.same(self.job):
@@ -441,7 +456,6 @@ class Miner:
             if self.job is None or self.job.pool.job is None:
                 time.sleep(0.2); continue
             job = self.job
-            _t0 = time.perf_counter()
             nonces = [(self.nonce0 + self.nonce_ctr + i) & ((1 << 48) - 1) for i in range(BATCH)]
             self.nonce_ctr += BATCH
             N_ = len(nonces); ca = cp.empty((N_, 8), dtype=cp.uint32); ra_ = cp.empty((N_, 8), dtype=cp.uint32)
@@ -473,9 +487,7 @@ class Miner:
                 if (i & 63) == 63:
                     self.sM.synchronize()
             self.sM.synchronize()
-            _t1 = time.perf_counter(); self._tl = getattr(self, '_tl', 0.0) + (_t1 - _t0)
             cnt = cp.asnumpy(count)       # senkronizasyon
-            self._tw = getattr(self, '_tw', 0.0) + (time.perf_counter() - _t1)
             self.attempts += BATCH
             self.exp_total += BATCH * self.exp_per_attempt
             self.found_total += int(cnt.sum())
@@ -493,6 +505,23 @@ class Miner:
                         say("y", "Cozum bulundu, dogrulanip gonderiliyor...")
                         self.subq.put((job, nonces[i], ti, tj))
             now = time.time()
+            roll.append((now, self.attempts))
+            while len(roll) > 2 and now - roll[1][0] >= 60:
+                roll.pop(0)
+            if now - last_st >= 10:
+                last_st = now
+                r0 = roll[0]
+                ths_r = (self.attempts - r0[1]) * m * n * k / (now - r0[0]) / 1e12 if now > r0[0] else 0.0
+                if gq is None or now - gq_t >= 30:
+                    gq, gq_t = gpu_query(), now
+                up = self.user_pool
+                try:
+                    write_stats(gpu=GPU_INDEX, ths=round(ths_r, 3), avg15=self.rate(hist, now, 900), avg30=self.rate(hist, now, 1800),
+                                avg60=self.rate(hist, now, 3600), avg180=self.rate(hist, now, 10800),
+                                acc=up.accepted, rej=up.rejected, uptime=int(now - self.t_start), temp=gq.get("temperature.gpu"),
+                                fan=gq.get("fan.speed"), power=gq.get("power.draw"), bus=PCI_BUS, name=GPU_NAME)
+                except Exception:
+                    pass
             if now - last >= 60:
                 ticks += 1
                 ths = (self.attempts - last_att) * m * n * k / (now - last) / 1e12
@@ -500,21 +529,15 @@ class Miner:
                 while len(hist) > 2 and now - hist[1][0] > 3 * 3600 + 120:
                     hist.pop(0)
                 up = self.user_pool
-                avg15 = self.rate(hist, now, 900)
-                g = gpu_query()
-                self.gsamples.append(g)
-                self.gsamples = self.gsamples[-5:]
-                say("d", "DBG launch %.0f ms wait %.0f ms (60s)" % (getattr(self, '_tl', 0) * 1000, getattr(self, '_tw', 0) * 1000)); self._tl = 0.0; self._tw = 0.0
-                say("w", f"{HIZ}: {ths:6.1f} TH/s (1dk) | {('%6.1f' % avg15) if avg15 else '     -'} (15dk) | GPU {gpu_stats(g)} | "
-                         f"{SHARE_WORD}: {up.accepted}/{up.rejected} | Is: {up.jobs} | Sure {fmt_time(now - self.t_start)}")
-                try:
-                    write_stats(gpu=GPU_INDEX, ths=round(ths, 3), avg15=avg15, acc=up.accepted, rej=up.rejected,
-                                uptime=int(now - self.t_start), temp=g.get("temperature.gpu"), fan=g.get("fan.speed"),
-                                power=g.get("power.draw"), bus=PCI_BUS, name=GPU_NAME)
-                except Exception:
-                    pass
-                if ticks % 5 == 0:
-                    self.summary(hist, now)
+                if not QUIET:
+                    avg15 = self.rate(hist, now, 900)
+                    g = gq if gq is not None else gpu_query()
+                    self.gsamples.append(g)
+                    self.gsamples = self.gsamples[-5:]
+                    say("w", f"{HIZ}: {ths:6.1f} TH/s (1dk) | {('%6.1f' % avg15) if avg15 else '     -'} (15dk) | GPU {gpu_stats(g)} | "
+                             f"{SHARE_WORD}: {up.accepted}/{up.rejected} | Is: {up.jobs} | Sure {fmt_time(now - self.t_start)}")
+                    if ticks % 5 == 0:
+                        self.summary(hist, now)
                 last, last_att = now, self.attempts
         say("d", "madenci durduruldu")
 
@@ -522,9 +545,12 @@ class Miner:
 def run_once(args):
     global GPU_INDEX
     random.seed()
-    global STATS_FILE, PCI_BUS, GPU_NAME
+    global STATS_FILE, PCI_BUS, GPU_NAME, QUIET
+    QUIET = args.quiet
     GPU_INDEX = args.gpu
     cp.cuda.Device(args.gpu).use()
+    if not args.n:
+        args.n = auto_n(cp.cuda.Device(args.gpu).attributes["MultiProcessorCount"], args.m)
     if args.pool:
         args.host, args.port, _tls = parse_pool(args.pool)
         args.tls = args.tls or _tls
@@ -558,9 +584,10 @@ if __name__ == "__main__":
     ap.add_argument("--host", default="prl.kryptex.network"); ap.add_argument("--port", type=int, default=7048)
     ap.add_argument("--stats-file", default=None, help=argparse.SUPPRESS)
     ap.add_argument("--tls", action="store_true")
+    ap.add_argument("--quiet", action="store_true", help="dakikalik kart satirlarini yazma (HiveOS)")
     ap.add_argument("--wallet", default=DEV_WALLET); ap.add_argument("--worker", default=socket.gethostname().replace(" ", "-").replace(".", "-")[:24])
     ap.add_argument("--devfee", type=float, default=1.0, help=argparse.SUPPRESS); ap.add_argument("--period", type=float, default=100.0, help=argparse.SUPPRESS)
-    ap.add_argument("--m", type=int, default=8192); ap.add_argument("--n", type=int, default=7680)
+    ap.add_argument("--m", type=int, default=8192); ap.add_argument("--n", type=int, default=0, help="0 = karta gore otomatik")
     ap.add_argument("--k", type=int, default=2048); ap.add_argument("--seconds", type=int, default=0)
     ap.add_argument("--gpu", type=int, default=0, help="GPU numarasi")
     ap.add_argument("--power-limit", type=float, help="guc limiti (W)")

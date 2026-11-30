@@ -24,11 +24,11 @@ Rig'e hiçbir ek paket kurulmaz; yalnızca NVIDIA sürücüsü kullanılır.
 
 Flight sheet:
 - **Miner:** Custom · **Miner name:** `pearlminer`
-- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.7.tar.gz`
+- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.8.tar.gz`
 - **Hash algorithm:** `pearl`
 - **Wallet and worker template:** `%WAL%.%WORKER_NAME%`
 - **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048` (SSL: `stratum+ssl://adres:port`)
-- **Extra config arguments** (isteğe bağlı): örn. `--n 7680`
+- **Extra config arguments** (isteğe bağlı): örn. `--fan 80` (`--n` vermeyin; kart başına otomatik seçilir)
 
 OC'yi HiveOS panelinden yapın; madenci HiveOS'ta OC'ye dokunmaz.
 
@@ -61,7 +61,7 @@ Bat dosyası `miner/` klasöründeki dosyalarla aynı klasörde çalıştırılm
 | `--core-lock`, `--mem-lock` | Çekirdek / bellek saat kilidi (MHz) |
 | `--core-offset` | Çekirdek saat ofseti (MHz, Windows) |
 | `--power-limit`, `--fan` | Güç limiti (W), sabit fan (%) |
-| `--n` | İş büyüklüğü (384'ün katı, varsayılan 7680) |
+| `--n` | İş büyüklüğü (384'ün katı; verilmezse SM sayısına göre otomatik) |
 
 ## Derleme
 Paket GitHub Actions ile derlenir (`.github/workflows/build.yml`): kernel'ler nvcc 12.9 ile sm_86/sm_89/sm_120 için,

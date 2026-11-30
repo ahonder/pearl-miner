@@ -40,7 +40,7 @@ summary() {
 for g in $GPUS; do
   (
     while true; do
-      "$PY" -u miner/pearl_miner.py --pool "$POOL" --wallet "$WALLET" --worker "$WORKER" --gpu "$g" \
+      "$PY" -u miner/pearl_miner.py --quiet --pool "$POOL" --wallet "$WALLET" --worker "$WORKER" --gpu "$g" \
         --stats-file "/tmp/pearlminer/gpu$g.json" $EXTRA 2>&1 | sed -u "s/^/[GPU$g] /"
       echo "[GPU$g] madenci durdu, 10 sn sonra yeniden baslatiliyor"
       sleep 10
