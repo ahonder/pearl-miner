@@ -10,7 +10,12 @@ ARCHS = ["-gencode=arch=compute_86,code=sm_86", "-gencode=arch=compute_89,code=s
 out = sys.argv[1] if len(sys.argv) > 1 else "kernels"
 os.makedirs(out, exist_ok=True)
 nvcc = os.environ.get("NVCC", "nvcc")
-for name, src, opts in KS.all_modules():
+mods = KS.all_modules() + KS.bench_modules()
+seen = set()
+for name, src, opts in mods:
+    if kernel_key(src, tuple(opts)) in seen:
+        continue
+    seen.add(kernel_key(src, tuple(opts)))
     key = kernel_key(src, tuple(opts))
     nopts = [("-std=c++14" if o == "--std=c++14" else o) for o in opts]
     with tempfile.TemporaryDirectory() as td:

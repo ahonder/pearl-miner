@@ -1,0 +1,187 @@
+"""Cekirdek test araci: her varyanti dogruluk kontroluyle olcer, kartin tensor tavanini gosterir.
+Kullanim (HiveOS):  miner stop
+                    cd /hive/miners/custom/pearlminer && PYTHONPATH=lib:miner ./python/bin/python3 miner/bench.py --gpu 0,1,2
+                    miner start
+--gpu: nvidia-smi numaralari (virgulle) ya da 'tipler' (her kart modelinden bir tane)."""
+import argparse, os, subprocess, sys, threading, time
+import numpy as np
+
+
+def smi_query(idx, fields):
+    o = subprocess.run(["nvidia-smi", "-i", str(idx), "--query-gpu=" + fields, "--format=csv,noheader,nounits"],
+                       capture_output=True, text=True, timeout=20).stdout.strip()
+    return [x.strip() for x in o.split(",")]
+
+
+def gpu_table():
+    o = subprocess.run(["nvidia-smi", "--query-gpu=index,name", "--format=csv,noheader"], capture_output=True, text=True, timeout=20).stdout
+    return [(int(l.split(",")[0]), l.split(",", 1)[1].strip()) for l in o.strip().splitlines() if l.strip()]
+
+
+def main_multi(args):
+    if args.gpu == "tipler":
+        seen, gpus = set(), []
+        for i, nm in gpu_table():
+            if nm not in seen:
+                seen.add(nm); gpus.append(i)
+    else:
+        gpus = [int(x) for x in args.gpu.split(",") if x.strip()]
+    for g in gpus:
+        cmd = [sys.executable, "-u", os.path.abspath(__file__), "--gpu", str(g), "--secs", str(args.secs)] + (["--no-check"] if args.no_check else [])
+        subprocess.run(cmd)
+
+
+def main_one(args):
+    import minicupy as cp
+    import kernels_src as KS
+    import k68, k77, k79
+    from pearl_gpu import PearlGPU, words
+    import pearl_ref as R
+    from blake3 import blake3
+    g = int(args.gpu)
+    bus = smi_query(g, "pci.bus_id")[0]
+    cidx = cp.device_by_pci(bus)
+    if cidx is None:
+        print("GPU%d CUDA tarafindan kullanilamiyor" % g); return
+    cp.cuda.Device(cidx).use()
+    name = smi_query(g, "name")[0]
+    sms = cp.cuda.Device(cidx).attributes["MultiProcessorCount"]
+    print("=" * 78)
+    print("GPU%d %s | %d SM | %s" % (g, name, sms, " ".join(smi_query(g, "clocks.sm,clocks.mem,power.limit"))), flush=True)
+    gpu = PearlGPU()
+    TB = cp.RawModule(code=k68.TABLES); bA = TB.get_function("build_alK"); bB = TB.get_function("build_bK"); bI = TB.get_function("build_idx")
+    bFr = cp.RawModule(code=k79.BFRAG).get_function("build_bfrag")
+    SMX = {"k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
+    V = []
+    for nm, fn, src, opt, tur in KS.bench_variants():
+        try:
+            V.append((nm, fn, cp.build(fn, src, opt, SMX[fn]), tur, SMX[fn]))
+        except Exception as e:
+            print("  %-22s yuklenemedi: %s" % (nm, str(e)[:80]))
+    rng = np.random.default_rng(3)
+
+    def setup(m, n, k):
+        ca = cp.asarray(rng.integers(0, 2 ** 32, 8, dtype=np.uint64).astype(np.uint32)); cb = cp.asarray(rng.integers(0, 2 ** 32, 8, dtype=np.uint64).astype(np.uint32))
+        sA = cp.asarray(words(R.SEED_A)); sB = cp.asarray(words(R.SEED_B))
+        al = cp.empty(m * 128, dtype=cp.int8); bal = cp.empty(n * 128, dtype=cp.int8)
+        f = cp.empty(k, dtype=cp.int32); s = cp.empty(k, dtype=cp.int32); bf = cp.empty(k, dtype=cp.int32); bs = cp.empty(k, dtype=cp.int32)
+        gpu.uniform(ca, sA, m, al); gpu.perm(ca, sA, k, f, s); gpu.uniform(cb, sB, n, bal); gpu.perm(cb, sB, k, bf, bs)
+        alK = cp.zeros(m * 128, dtype=cp.uint8); bK = cp.zeros(n * 128, dtype=cp.uint8)
+        fsA = cp.zeros(k + 1024, dtype=cp.uint32); fsB = cp.zeros(k + 1024, dtype=cp.uint32)
+        bA(((m * 128 + 255) // 256,), (256,), (al, alK, np.int32(m))); bB(((n * 128 + 255) // 256,), (256,), (bal, bK, np.int32(n)))
+        bI(((k + 255) // 256,), (256,), (f, s, fsA, bf, bs, fsB, np.int32(k), np.int32(1)))
+        K32 = k // 32
+        fa, fb = cp.asnumpy(fsA), cp.asnumpy(fsB)
+        fsA4 = cp.asarray(np.ascontiguousarray(fa[32:32 + K32 * 32].reshape(K32 // 4, 4, 32).transpose(0, 2, 1)))
+        fsB4 = cp.asarray(np.ascontiguousarray(fb[32:32 + K32 * 32].reshape(K32 // 4, 4, 32).transpose(0, 2, 1)))
+        bF = cp.zeros(k79.bfrag_size(n, k) // 4, dtype=cp.uint32)
+        bFr((n // 384,), (256,), (bK, fsB, bF, np.int32(k)), shared_mem=49152)
+        nonce = rng.integers(-32, 32, 8).astype(np.int8)
+        nb = cp.asarray((nonce.astype(np.int16) - 63).astype(np.int8))
+        cp.cuda.Device().synchronize()
+        return dict(ca=ca, al=al, bal=bal, f=f, s=s, bf=bf, bs=bs, alK=alK, bK=bK, bF=bF, fsA=fsA, fsB=fsB, fsA4=fsA4, fsB4=fsB4, nb=nb, nonce=nonce)
+
+    scr = cp.zeros(256 * 16384, dtype=cp.uint32)
+
+    def launch(kk, tur, smx, d, m, n, k, bound, cnt, fnd, maxf):
+        a = (d["alK"], d["bF"] if tur == "bf" else d["bK"], d["fsA"], d["fsB"], d["nb"], scr, d["ca"], bound, cnt, fnd,
+             np.int32(maxf), np.int32(m), np.int32(n), np.int32(k))
+        if tur == "f4":
+            a = a + (d["fsA4"], d["fsB4"])
+        kk((m // 128 * (n // 384),), (256,), a, shared_mem=smx)
+
+    # ---- dogruluk (kucuk boyut, numpy referans)
+    if not args.no_check:
+        m, n, k = 256, 768, 2048
+        d = setup(m, n, k)
+        al = cp.asnumpy(d["al"]).reshape(m, 128).astype(np.int64); bal = cp.asnumpy(d["bal"]).reshape(n, 128).astype(np.int64)
+        f, s, bf, bs = [cp.asnumpy(d[x]) for x in ("f", "s", "bf", "bs")]
+        ap = 63 + al[:, f] - al[:, s]; ap[0, :8] = d["nonce"].astype(np.int64) + (al[0, f[:8]] - al[0, s[:8]])
+        bp = 63 + bal[:, bf] - bal[:, bs]
+        C = np.zeros((m, n), dtype=np.int64)
+        ring = np.zeros((m // 128 * 8, n // 384 * 32, 16), dtype=np.uint32)
+        rows = np.arange(16) * 8; cols = np.array(k68.COLS)
+        for st in range(16):
+            C += ap[:, st * 128:(st + 1) * 128] @ bp[:, st * 128:(st + 1) * 128].T
+            Cu = (C & 0xffffffff).astype(np.uint64).astype(np.uint32)
+            for ti in range(m // 128 * 8):
+                rr = (ti // 8) * 128 + (ti % 8) + rows
+                for tj in range(n // 384 * 32):
+                    cc = (tj // 32) * 384 + ((tj // 4) % 8) * 16 + (tj % 4) * 2 + cols
+                    ring[ti, tj, st] = np.bitwise_xor.reduce(Cu[np.ix_(rr, cc)].reshape(-1))
+        key = cp.asnumpy(d["ca"]).astype("<u4").tobytes()
+        bound_int = 2 ** 254
+        exp = set()
+        for ti in range(ring.shape[0]):
+            for tj in range(ring.shape[1]):
+                if int.from_bytes(blake3(ring[ti, tj].astype("<u4").tobytes(), key=key).digest(), "little") <= bound_int:
+                    exp.add((ti, tj))
+        bw = cp.asarray(words(bound_int.to_bytes(32, "little")))
+        okmap = {}
+        for nm, fn, kk, tur, smx in V:
+            if tur == "x":
+                continue
+            cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(100000, dtype=cp.int32)
+            launch(kk, tur, smx, d, m, n, k, bw, cnt, fnd, 100000); cp.cuda.Device().synchronize()
+            c = int(cp.asnumpy(cnt)[0]); got = set(); nbi = m // 128
+            for t in cp.asnumpy(fnd)[:c].tolist():
+                slot, lane = t >> 5, t & 31; warp = slot % 8; blk = slot // 8
+                bj, bi = blk // nbi, blk % nbi
+                got.add((bi * 8 + (lane >> 2), (bj * 8 + warp) * 4 + (lane & 3)))
+            okmap[nm] = got == exp
+        del d
+    # ---- hiz
+    m, k = 8192, 2048
+    try:
+        import pearl_miner as PM
+        n = PM.auto_n(sms, m)
+    except Exception:
+        n = 7680
+    d = setup(m, n, k)
+    bw2 = cp.asarray(words((2 ** 120).to_bytes(32, "little"))); cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(64, dtype=cp.int32)
+
+    def clocked(fn):
+        res = {}
+        th = threading.Thread(target=lambda: res.setdefault("c", (time.sleep(args.secs * 0.5), smi_query(g, "clocks.sm,power.draw"))[1]))
+        th.start(); r = fn(); th.join()
+        return r, res["c"]
+
+    def run(go, macs, it):
+        for _ in range(3): go()
+        cp.cuda.Device().synchronize()
+        e0 = cp.cuda.Event(); e1 = cp.cuda.Event(); e0.record()
+        for _ in range(it): go()
+        e1.record(); e1.synchronize()
+        return macs * it / (cp.cuda.get_elapsed_time(e0, e1) * 1e-3) / 1e12
+
+    print("matris %dx%dx%d | yuzde = olculen / (SM x 1024 x saat)" % (m, n, k))
+    print("  %-22s %8s %7s %6s %6s %s" % ("varyant", "TMAC/s", "%tepe", "MHz", "W", "dogru"))
+    # tavan: saf MMA
+    pm_ = cp.RawModule(code=KS.PURE_MMA).get_function("pure_mma")
+    outb = cp.zeros(1, dtype=cp.int32)
+    it_ = 4000
+    gm = lambda: pm_((sms * 4,), (256,), (outb, np.int32(it_)))
+    macs = sms * 4 * 8 * it_ * 8 * 16 * 8 * 32
+    t0 = time.time(); gm(); cp.cuda.Device().synchronize(); dt = max(time.time() - t0, 1e-4)
+    th, (clk, pw) = clocked(lambda: run(gm, macs, max(3, int(args.secs / dt))))
+    peak = sms * 1024 * float(clk) * 1e6 / 1e12
+    print("  %-22s %8.1f %6.1f%% %6s %6s %s" % ("saf MMA (tavan)", th, th / peak * 100, clk, pw, "-"), flush=True)
+    for nm, fn, kk, tur, smx in V:
+        go = lambda kk=kk, tur=tur, smx=smx: launch(kk, tur, smx, d, m, n, k, bw2, cnt, fnd, 64)
+        t0 = time.time(); go(); cp.cuda.Device().synchronize(); dt = max(time.time() - t0, 1e-4)
+        th, (clk, pw) = clocked(lambda: run(go, m * n * k, max(5, int(args.secs / dt))))
+        peak = sms * 1024 * float(clk) * 1e6 / 1e12
+        ok = "-" if tur == "x" or args.no_check else ("EVET" if okmap.get(nm) else "HAYIR")
+        print("  %-22s %8.1f %6.1f%% %6s %6s %s" % (nm, th, th / peak * 100, clk, pw, ok), flush=True)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--gpu", default="tipler")
+    ap.add_argument("--secs", type=float, default=4.0)
+    ap.add_argument("--no-check", action="store_true")
+    a = ap.parse_args()
+    if a.gpu.isdigit():
+        main_one(a)
+    else:
+        main_multi(a)
