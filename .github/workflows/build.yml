@@ -85,6 +85,7 @@ jobs:
           mkdir -p out/$PKG/miner
           cp miner/*.py out/$PKG/miner/
           cp -r kernels out/$PKG/miner/kernels
+          sed -i "s/^APP_VERSION = .*/APP_VERSION = \"$VER\"/" out/$PKG/miner/pearl_miner.py
           cp hiveos/h-config.sh hiveos/h-run.sh hiveos/h-stats.sh out/$PKG/
           sed "s/^CUSTOM_VERSION=.*/CUSTOM_VERSION=$VER/" hiveos/h-manifest.conf > out/$PKG/h-manifest.conf
           cp hiveos/OKU-BENI.txt out/$PKG/ 2>/dev/null || true
@@ -94,6 +95,7 @@ jobs:
           if find out/$PKG -type l -lname '/*' | grep -q .; then echo "HATA: mutlak yola giden kisayol var:"; find out/$PKG -type l -lname '/*'; exit 1; fi
           rm -rf /opt/pys /opt/bvenv
           cd out/$PKG
+          export PYTHONDONTWRITEBYTECODE=1
           ./python/bin/python3 -c "import sys; print('python', sys.version)"
           PYTHONPATH=lib:miner ./python/bin/python3 -c "import numpy, blake3, pearl_mining, minicupy, kernels_src as KS, os; [print(n, os.path.exists('miner/kernels/'+minicupy.kernel_key(s,o)+'.fatbin')) for n,s,o in KS.all_modules()]; import pearl_miner" 2>&1 | tee /tmp/smoke.txt
           ! grep -q False /tmp/smoke.txt

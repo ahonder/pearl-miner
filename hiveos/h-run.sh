@@ -2,7 +2,18 @@
 # Her GPU icin ayri madenci sureci; cokerse 10 sn sonra yeniden baslar.
 cd "$(dirname "$0")"
 . h-manifest.conf
-. "$CUSTOM_CONFIG_FILENAME" || { echo "ayar dosyasi yok"; exit 1; }
+# Ayar: once HiveOS'un urettigi dosya; yoksa dogrudan wallet.conf'tan (HiveOS h-run oncesi h-config'i her zaman calistirmiyor)
+if [[ -f "$CUSTOM_CONFIG_FILENAME" ]]; then
+  . "$CUSTOM_CONFIG_FILENAME"
+fi
+if [[ -z "$POOL" || -z "$TEMPLATE" ]]; then
+  [[ -f /hive-config/wallet.conf ]] && . /hive-config/wallet.conf
+  POOL="$(echo "$CUSTOM_URL" | awk '{print $1}')"
+  TEMPLATE="$CUSTOM_TEMPLATE"
+  EXTRA="$CUSTOM_USER_CONFIG"
+fi
+[[ -z "$POOL" ]] && { echo "Havuz adresi yok: flight sheet'te Pool URL girin"; sleep 30; exit 1; }
+[[ -z "$TEMPLATE" ]] && { echo "Cuzdan yok: flight sheet'te Wallet and worker template girin"; sleep 30; exit 1; }
 mkdir -p "$(dirname "$CUSTOM_LOG_BASENAME")"
 LOG="$CUSTOM_LOG_BASENAME.log"
 PY=./python/bin/python3
