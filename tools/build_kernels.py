@@ -30,6 +30,20 @@ for name, src, opts in mods:
             nopts.append(o)
     is_bench = (name, src, opts) not in KS.all_modules()
     nv = os.environ.get("NVCC13", nvcc) if "-DCC13" in opts else nvcc
+    if "// PATCH:" in src:   # SASS yama denemesi: yalniz sm_120 cubin
+        mode = src.split("// PATCH:")[1].split()[0]
+        base = src.split("\n// PATCH:")[0]
+        with tempfile.TemporaryDirectory() as td:
+            cu = os.path.join(td, name + ".cu"); open(cu, "w").write(base)
+            cub = os.path.join(td, "k.cubin")
+            r = subprocess.run([nvcc, "-cubin", "-O3", "-Xptxas", "-O3", "-arch=sm_120"] + [o for o in opts if o.startswith("-D")] + ["-o", cub, cu])
+            dst = os.path.join(out, key + ".fatbin")
+            cuobj = os.path.join(os.path.dirname(nvcc), "cuobjdump") if os.path.dirname(nvcc) else "cuobjdump"
+            r2 = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "sass_patch.py"), cub, dst, mode, cuobj]) if r.returncode == 0 else r
+            print("SASS yama", mode, key, "->", "tamam" if r2.returncode == 0 else "HATA", flush=True)
+            if r2.returncode != 0 and os.path.exists(dst):
+                os.remove(dst)
+        continue
     with tempfile.TemporaryDirectory() as td:
         cu = os.path.join(td, name + ".cu")
         csrc = src

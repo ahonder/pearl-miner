@@ -39,24 +39,17 @@ extern "C" __global__ void __launch_bounds__(256) pure_mma(int* out, int iters) 
 
 
 def bench_variants():
-    """Test araci (bench.py) icin cekirdek varyantlari: (ad, fonksiyon, kaynak, secenekler, tur)
-    tur: '' = standart arguman, 'x' = yalniz zamanlama. '--knob:Ad=Deger' ptxas ic ayaridir (sadece derlemede)."""
+    """Test araci (bench.py) icin cekirdek varyantlari: (ad, fonksiyon, kaynak, secenekler, tur).
+    '// PATCH:' isaretli kaynaklar: derlenmis sm_120 kodu uzerinde SASS yamasi (yalniz RTX 50)."""
     import k80
     base = ("-DNHW=4",)
-    V = [("k68 (mevcut)", "k68", K.K31, base, "")]
-    knobs = [("IMMA mesgul 4", "SchedResBusyIMMA=4"), ("IMMA mesgul 8", "SchedResBusyIMMA=8"),
-             ("IMMA mesgul 16", "SchedResBusyIMMA=16"), ("IMMA mesgul 32", "SchedResBusyIMMA=32"),
-             ("IMMA mesgul 64", "SchedResBusyIMMA=64"), ("MMA bagimsiz", "SchedHmmaImmaBmmaCoupledAmperePlus=0"),
-             ("ReduceReg 0", "SchedReduceRegBudget=0"), ("DynBatch 0", "SchedDynBatchBudget=0"),
-             ("CrossBlock 0", "SchedCrossBlock=0"), ("ters sira", "SchedForceReverseOrder=1"),
-             ("PostSched 0", "PostSchedBudget=0"), ("MaxRTarget 255", "SchedMaxRTarget=255"),
-             ("LDS gecikme 20", "SchedLDSLatency=20"), ("LDS gecikme 40", "SchedLDSLatency=40")]
-    for nm, kb in knobs:
-        V.append(("k68 " + nm, "k68", K.K31, base + ("--knob:" + kb,), ""))
-    for nm, kb in knobs[:3]:
-        V.append(("k68 " + nm + " (dosya)", "k68", K.K31, base + ("--kfile:" + kb,), ""))
-    V.append(("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"))
-    return V
+    return [
+        ("k68 (mevcut)", "k68", K.K31, base, ""),
+        ("SASS: degismeden", "k68", K.K31 + "\n// PATCH:none\n", base, ""),
+        ("SASS: takas+bitler", "k68", K.K31 + "\n// PATCH:swap\n", base, ""),
+        ("SASS: takas ham", "k68", K.K31 + "\n// PATCH:swapraw\n", base, ""),
+        ("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"),
+    ]
 
 
 def bench_modules():
