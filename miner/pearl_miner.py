@@ -341,12 +341,15 @@ class Miner:
         if bound is None:
             raise RuntimeError("hedef cok kolay/gecersiz")
         self.bound_w = cp.asarray(words(bound.to_bytes(32, "little")))
-        zb = pm.pad_to_chunk_boundary(np.full(n * k, FILL, dtype=np.int8).tobytes())
+        zb = pm.pad_to_chunk_boundary(bytes([FILL & 0xFF]) * (n * k))
         self.tree_b = pm.MerkleTree(zb, key)
+        del zb
+        self._tb_cache = (key, self.tree_b)
         rb = R.bind_root(self.tree_b.root, n, R.SALT_B)
         self.cb = blake3(key + rb).digest()
-        za = pm.pad_to_chunk_boundary(np.full(m * k, FILL, dtype=np.int8).tobytes())
+        za = pm.pad_to_chunk_boundary(bytes([FILL & 0xFF]) * (m * k))
         ta = pm.MerkleTree(za, key)
+        del za
         leaves = np.frombuffer(b"".join(bytes(x) for x in ta.leaf_hashes), dtype="<u4")
         self.sibs, _ = self.gpu.zero_tree_sibs(words(key), leaves)
         self.key_w = words(key)
@@ -377,11 +380,12 @@ class Miner:
             job, nonce, ti, tj = item
             try:
                 m, n, k = self.m, self.n, self.k
-                a = np.full((m, k), FILL, dtype=np.int8); a[0, :8] = nonce_bytes(nonce)
-                tree_a = pm.MerkleTree(pm.pad_to_chunk_boundary(a.tobytes()), self.key_for(job))
+                a = bytearray([FILL & 0xFF]) * (m * k); a[0:8] = bytes(np.asarray(nonce_bytes(nonce), dtype=np.int8).tobytes())
+                tree_a = pm.MerkleTree(pm.pad_to_chunk_boundary(bytes(a)), self.key_for(job)); del a
                 rows_a, cols_b = self.RR[ti].tolist(), self.CC[tj].tolist()
                 mpa = tree_a.get_multileaf_proof(pm.MerkleTree.compute_leaf_indices_from_rows(rows_a, (m, k)))
-                tb = pm.MerkleTree(pm.pad_to_chunk_boundary(np.full(n * k, FILL, dtype=np.int8).tobytes()), self.key_for(job))
+                kj = self.key_for(job); tbc = getattr(self, "_tb_cache", None)
+                tb = tbc[1] if tbc is not None and tbc[0] == kj else pm.MerkleTree(pm.pad_to_chunk_boundary(bytes([FILL & 0xFF]) * (n * k)), kj)
                 mpb = tb.get_multileaf_proof(pm.MerkleTree.compute_leaf_indices_from_rows(cols_b, (n, k)))
                 proof = pm.PlainProof(m=m, n=n, k=k, noise_rank=R.RANK,
                                       a_merkle_proof=pm.MatrixMerkleProof(proof=mpa, row_indices=rows_a),
