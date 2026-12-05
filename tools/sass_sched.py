@@ -117,7 +117,8 @@ for bl_ in blocks:
         for b_ in bl_[k + 1:]:
             if A["d"] & ins[b_]["s"]:
                 d_ = ins[b_]["t0"] - A["t0"]
-                LAT[A["base"]] = min(LAT.get(A["base"], 99), d_)
+                kk_ = (A["base"], ins[b_]["base"])
+                LAT[kk_] = min(LAT.get(kk_, 99), d_)
                 break
             if A["d"] & ins[b_]["d"]:
                 break
@@ -194,7 +195,7 @@ for bl in blocks:
         need_t = tt
         for a_ in order[:k]:
             if ins[a_]["fixed"] and (ins[a_]["d"] & ins[b_]["s"] or ins[a_]["d"] & ins[b_]["d"]):
-                need = min(ins[b_]["t0"] - ins[a_]["t0"], LAT.get(ins[a_]["base"], 64)) if pos[a_] < pos[b_] else 64
+                need = min(ins[b_]["t0"] - ins[a_]["t0"], LAT.get((ins[a_]["base"], ins[b_]["base"]), 64)) if pos[a_] < pos[b_] else 64
                 need_t = max(need_t, tn[a_] + need)
         if need_t > tt:
             add = need_t - tt
