@@ -80,6 +80,14 @@ for name, src, opts in mods:
                                   capture_output=True, text=True).stdout
             body = "\n".join(l.split("*/")[1] if "*/" in l else l for l in sass.splitlines() if "/*" in l)
             print("  SASS sm_86 ozeti:", hashlib.md5(body.encode()).hexdigest()[:12], "satir", body.count("\n"), flush=True)
+            cuo = os.path.join(os.path.dirname(nv) or "", "cuobjdump") if os.path.dirname(nv) else "cuobjdump"
+            ru = subprocess.run([cuo, "-res-usage", dst], capture_output=True, text=True).stdout
+            for l in ru.splitlines():
+                if "REG" in l or "arch" in l:
+                    print("   ", l.strip()[:160], flush=True)
+            for ar in ("sm_86", "sm_120"):
+                sa = subprocess.run([cuo, "-sass", "-arch", ar, dst], capture_output=True, text=True).stdout
+                print("    %s LDL %d STL %d" % (ar, sa.count(" LDL"), sa.count(" STL")), flush=True)
         except Exception as e:
             print("  SASS ozeti alinamadi", e)
 print("tamam")
