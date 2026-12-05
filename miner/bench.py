@@ -50,8 +50,8 @@ def main_one(args):
     print("GPU%d %s | %d SM | %s" % (g, name, sms, " ".join(smi_query(g, "clocks.sm,clocks.mem,power.limit"))), flush=True)
     gpu = PearlGPU()
     TB = cp.RawModule(code=k68.TABLES); bA = TB.get_function("build_alK"); bB = TB.get_function("build_bK"); bI = TB.get_function("build_idx")
-    bFr = cp.RawModule(code=k79.BFRAG).get_function("build_bfrag")
     SMX = {"k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
+    print("not: listede olmayan varyant derlenemedi demektir", flush=True)
     V = []
     for nm, fn, src, opt, tur in KS.bench_variants():
         try:
@@ -74,8 +74,7 @@ def main_one(args):
         fa, fb = cp.asnumpy(fsA), cp.asnumpy(fsB)
         fsA4 = cp.asarray(np.ascontiguousarray(fa[32:32 + K32 * 32].reshape(K32 // 4, 4, 32).transpose(0, 2, 1)))
         fsB4 = cp.asarray(np.ascontiguousarray(fb[32:32 + K32 * 32].reshape(K32 // 4, 4, 32).transpose(0, 2, 1)))
-        bF = cp.zeros(k79.bfrag_size(n, k) // 4, dtype=cp.uint32)
-        bFr((n // 384,), (256,), (bK, fsB, bF, np.int32(k)), shared_mem=49152)
+        bF = bK
         nonce = rng.integers(-32, 32, 8).astype(np.int8)
         nb = cp.asarray((nonce.astype(np.int16) - 63).astype(np.int8))
         cp.cuda.Device().synchronize()

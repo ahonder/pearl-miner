@@ -40,30 +40,25 @@ extern "C" __global__ void __launch_bounds__(256) pure_mma(int* out, int iters) 
 
 def bench_variants():
     """Test araci (bench.py) icin cekirdek varyantlari: (ad, fonksiyon, kaynak, secenekler, tur)
-    tur: '' = standart arguman, 'f4' = +fsA4/fsB4, 'bf' = bK yerine bF, 'x' = yalniz zamanlama (yanlis sonuc)."""
-    import k77, k79, k80, k83, k87
-    return [
-        ("k68 NHW4 (mevcut)", "k68", K.K31, ("-DNHW=4",), ""),
-        ("k68 NHW2", "k68", K.K31, ("-DNHW=2",), ""),
-        ("k68 NHW1", "k68", K.K31, ("-DNHW=1",), ""),
-        ("k68 NHW8", "k68", K.K31, ("-DNHW=8",), ""),
-        ("k83 iki govde", "k83", k83.K83, ("-DNHW=4",), ""),
-        ("k87 4 adim acik", "k87", k87.K87, ("-DNHW=4",), "f4"),
-        ("k77 yari bariyer", "k77", k77.K77, ("-DNHW=4",), "s77"),
-        ("k79 B smem", "k79", k79.K79, ("-DNHW=4",), "bf"),
-        ("k68 NHW4 nvcc13", "k68", K.K31, ("-DNHW=4", "-DCC13"), ""),
-        ("k68 NHW1 nvcc13", "k68", K.K31, ("-DNHW=1", "-DCC13"), ""),
-        ("k83 iki govde nvcc13", "k83", k83.K83, ("-DNHW=4", "-DCC13"), ""),
-        ("k77 yari bar. nvcc13", "k77", k77.K77, ("-DNHW=4", "-DCC13"), "s77"),
-        ("yalniz MMA nvcc13", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI", "-DCC13"), "x"),
-        ("tavan: A/B/bar yok", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR"), "x"),
-        ("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"),
-    ]
+    tur: '' = standart arguman, 'x' = yalniz zamanlama. '--knob:Ad=Deger' ptxas ic ayaridir (sadece derlemede)."""
+    import k80
+    base = ("-DNHW=4",)
+    V = [("k68 (mevcut)", "k68", K.K31, base, "")]
+    knobs = [("IMMA mesgul 4", "SchedResBusyIMMA=4"), ("IMMA mesgul 8", "SchedResBusyIMMA=8"),
+             ("IMMA mesgul 16", "SchedResBusyIMMA=16"), ("IMMA mesgul 32", "SchedResBusyIMMA=32"),
+             ("IMMA mesgul 64", "SchedResBusyIMMA=64"), ("MMA bagimsiz", "SchedHmmaImmaBmmaCoupledAmperePlus=0"),
+             ("ReduceReg 0", "SchedReduceRegBudget=0"), ("DynBatch 0", "SchedDynBatchBudget=0"),
+             ("CrossBlock 0", "SchedCrossBlock=0"), ("ters sira", "SchedForceReverseOrder=1"),
+             ("PostSched 0", "PostSchedBudget=0"), ("MaxRTarget 255", "SchedMaxRTarget=255"),
+             ("LDS gecikme 20", "SchedLDSLatency=20"), ("LDS gecikme 40", "SchedLDSLatency=40")]
+    for nm, kb in knobs:
+        V.append(("k68 " + nm, "k68", K.K31, base + ("--knob:" + kb,), ""))
+    V.append(("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"))
+    return V
 
 
 def bench_modules():
-    import k79
-    mods = [("pure_mma", PURE_MMA, ()), ("bfrag79", k79.BFRAG, ())]
+    mods = [("pure_mma", PURE_MMA, ())]
     seen = set()
     for nm, fn, src, opt, tur in bench_variants():
         key = (src, opt)

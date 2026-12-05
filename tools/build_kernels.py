@@ -17,7 +17,15 @@ for name, src, opts in mods:
         continue
     seen.add(kernel_key(src, tuple(opts)))
     key = kernel_key(src, tuple(opts))
-    nopts = [("-std=c++14" if o == "--std=c++14" else o) for o in opts]
+    nopts = []
+    for o in opts:
+        if o == "--std=c++14":
+            nopts.append("-std=c++14")
+        elif o.startswith("--knob:"):          # ptxas ic ayari: --knob:Ad=Deger -> -Xptxas -knob,Ad=Deger
+            nopts += ["-Xptxas", "-knob," + o[len("--knob:"):]]
+        else:
+            nopts.append(o)
+    is_bench = (name, src, opts) not in KS.all_modules()
     nv = os.environ.get("NVCC13", nvcc) if "-DCC13" in opts else nvcc
     with tempfile.TemporaryDirectory() as td:
         cu = os.path.join(td, name + ".cu")
@@ -25,6 +33,11 @@ for name, src, opts in mods:
         dst = os.path.join(out, key + ".fatbin")
         cmd = [nv, "-fatbin", "-O3", "-Xptxas", "-O3"] + ARCHS + nopts + ["-o", dst, cu]
         print(name, key, " ".join(cmd[1:]), flush=True)
-        subprocess.run(cmd, check=True)
+        r = subprocess.run(cmd)
+        if r.returncode != 0:
+            if is_bench:
+                print("  !! test varyanti derlenemedi, atlaniyor", flush=True)
+                continue
+            sys.exit(r.returncode)
         print("  ->", os.path.getsize(dst), "bayt", flush=True)
 print("tamam")
