@@ -131,21 +131,29 @@ for bl in blocks:
             if pos[j] > pos[i] and deps(i, j):
                 hi_s = min(hi_s, k - 1)
         rng[i] = (lo_s, hi_s)
-    # IMMA bosluklarina esit dagit, ALU'lar arasi orijinal sira korunur
+    # ALU-ALU bagimliliklari: ust sinir geriye dogru daraltilir
+    hi_eff = {}
+    for x_ in reversed(movs):
+        h = rng[x_][1]
+        for y_ in movs:
+            if pos[y_] > pos[x_] and deps(x_, y_):
+                h = min(h, hi_eff[y_])
+        hi_eff[x_] = h
     imma_slots = [k for k, j in enumerate(skel) if ins[j]["base"] == "IMMA"]
     cap = max(1, int(round(CAPX * len(movs) / max(1, len(imma_slots)))) + 1)
     fill = {}
-    slot_of, prev = {}, -1
+    slot_of = {}
     for i in movs:
-        lo_s, hi_s = rng[i]
-        s = max(lo_s, prev)
-        while s < hi_s and fill.get(s, 0) >= cap:
-            s += 1
-        s = min(s, hi_s)
-        if s < prev:
-            s = prev
-        slot_of[i] = s; prev = s
-        fill[s] = fill.get(s, 0) + 1
+        lo_s = rng[i][0]
+        for j in movs:
+            if pos[j] < pos[i] and deps(j, i):
+                lo_s = max(lo_s, slot_of[j])
+        hi_s = hi_eff[i]
+        s_ = lo_s
+        while s_ < hi_s and fill.get(s_, 0) >= cap:
+            s_ += 1
+        slot_of[i] = s_
+        fill[s_] = fill.get(s_, 0) + 1
     order = [i for i in movs if slot_of[i] == -1]
     for k, j in enumerate(skel):
         order.append(j)
@@ -171,14 +179,20 @@ for bl in blocks:
                 need = min(ins[b_]["t0"] - ins[a_]["t0"], 64) if pos[a_] < pos[b_] else 64
                 need_t = max(need_t, tn[a_] + need)
         if need_t > tt:
-            p_ = order[k - 1]
             add = need_t - tt
-            while add > 0:
-                inc = min(add, 15 - newc[p_]["stall"])
-                if inc <= 0:
-                    raise SystemExit("bekleme 15'i asti")
-                newc[p_]["stall"] += inc; add -= inc
-            tt = need_t; tn[b_] = tt
+            q = k - 1
+            while add > 0 and q >= 0:
+                p_ = order[q]
+                inc = min(add, 15 - max(1, newc[p_]["stall"]))
+                if inc > 0:
+                    newc[p_]["stall"] = max(1, newc[p_]["stall"]) + inc; add -= inc
+                q -= 1
+            if add > 0:
+                raise SystemExit("bekleme dagitilamadi")
+            tt = 0
+            for z in order[:k]:
+                tn[z] = tt; tt += max(1, newc[z]["stall"])
+            tn[b_] = tt
         tt += max(1, newc[b_]["stall"])
     # blok siniri: bloga onceki bloklardan gelen bagimliliklar (ilk 64 dongu) ve sonraki bloga gidenler
     tt, tn = 0, {}
