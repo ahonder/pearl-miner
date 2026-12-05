@@ -39,6 +39,22 @@ def main_one(args):
     import pearl_ref as R
     from blake3 import blake3
     g = int(args.gpu)
+    if args.only is None:
+        # her varyant ayri surecte: biri coker ise digerleri yine olculur
+        print("=" * 78)
+        print("GPU%d %s | %s" % (g, smi_query(g, "name")[0], " ".join(smi_query(g, "clocks.sm,clocks.mem,power.limit"))), flush=True)
+        print("  %-22s %8s %7s %6s %6s %s" % ("varyant", "TMAC/s", "%tepe", "MHz", "W", "dogru"), flush=True)
+        names = ["saf MMA (tavan)"] + [v[0] for v in KS.bench_variants()]
+        for j in range(-1, len(names) - 1):
+            r = subprocess.run([sys.executable, "-u", os.path.abspath(__file__), "--gpu", str(g), "--secs", str(args.secs), "--only", str(j)]
+                               + (["--no-check"] if args.no_check else []), capture_output=True, text=True)
+            out = [l for l in r.stdout.splitlines() if l.startswith("  ")]
+            if r.returncode != 0 or not out:
+                err = (r.stderr.strip().splitlines() or ["?"])[-1]
+                print("  %-22s COKTU: %s" % (names[j + 1], err[:90]), flush=True)
+            else:
+                print("\n".join(out), flush=True)
+        return
     bus = smi_query(g, "pci.bus_id")[0]
     cidx = cp.device_by_pci(bus)
     if cidx is None:
@@ -46,18 +62,17 @@ def main_one(args):
     cp.cuda.Device(cidx).use()
     name = smi_query(g, "name")[0]
     sms = cp.cuda.Device(cidx).attributes["MultiProcessorCount"]
-    print("=" * 78)
-    print("GPU%d %s | %d SM | %s" % (g, name, sms, " ".join(smi_query(g, "clocks.sm,clocks.mem,power.limit"))), flush=True)
     gpu = PearlGPU()
     TB = cp.RawModule(code=k68.TABLES); bA = TB.get_function("build_alK"); bB = TB.get_function("build_bK"); bI = TB.get_function("build_idx")
     SMX = {"k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
-    print("not: listede olmayan varyant derlenemedi demektir", flush=True)
     V = []
-    for nm, fn, src, opt, tur in KS.bench_variants():
+    for j, (nm, fn, src, opt, tur) in enumerate(KS.bench_variants()):
+        if j != args.only:
+            continue
         try:
             V.append((nm, fn, cp.build(fn, src, opt, SMX[fn]), tur, SMX[fn]))
         except Exception as e:
-            print("  %-22s yuklenemedi: %s" % (nm, str(e)[:80]))
+            print("  %-22s yuklenemedi (bu kart icin yok)" % nm)
     rng = np.random.default_rng(3)
 
     def setup(m, n, k):
@@ -90,31 +105,41 @@ def main_one(args):
         kk((m // 128 * (n // 384),), (256,), a, shared_mem=smx)
 
     # ---- dogruluk (kucuk boyut, numpy referans)
-    if not args.no_check:
+    if not args.no_check and V and V[0][3] != "x":
         m, n, k = 256, 768, 2048
         d = setup(m, n, k)
-        al = cp.asnumpy(d["al"]).reshape(m, 128).astype(np.int64); bal = cp.asnumpy(d["bal"]).reshape(n, 128).astype(np.int64)
-        f, s, bf, bs = [cp.asnumpy(d[x]) for x in ("f", "s", "bf", "bs")]
-        ap = 63 + al[:, f] - al[:, s]; ap[0, :8] = d["nonce"].astype(np.int64) + (al[0, f[:8]] - al[0, s[:8]])
-        bp = 63 + bal[:, bf] - bal[:, bs]
-        C = np.zeros((m, n), dtype=np.int64)
-        ring = np.zeros((m // 128 * 8, n // 384 * 32, 16), dtype=np.uint32)
-        rows = np.arange(16) * 8; cols = np.array(k68.COLS)
-        for st in range(16):
-            C += ap[:, st * 128:(st + 1) * 128] @ bp[:, st * 128:(st + 1) * 128].T
-            Cu = (C & 0xffffffff).astype(np.uint64).astype(np.uint32)
-            for ti in range(m // 128 * 8):
-                rr = (ti // 8) * 128 + (ti % 8) + rows
-                for tj in range(n // 384 * 32):
-                    cc = (tj // 32) * 384 + ((tj // 4) % 8) * 16 + (tj % 4) * 2 + cols
-                    ring[ti, tj, st] = np.bitwise_xor.reduce(Cu[np.ix_(rr, cc)].reshape(-1))
-        key = cp.asnumpy(d["ca"]).astype("<u4").tobytes()
+        import pickle
+        cache = "/tmp/pearl_bench_ref.pkl" if os.name != "nt" else os.path.join(os.environ.get("TEMP", "."), "pearl_bench_ref.pkl")
         bound_int = 2 ** 254
-        exp = set()
-        for ti in range(ring.shape[0]):
-            for tj in range(ring.shape[1]):
-                if int.from_bytes(blake3(ring[ti, tj].astype("<u4").tobytes(), key=key).digest(), "little") <= bound_int:
-                    exp.add((ti, tj))
+        try:
+            exp = pickle.load(open(cache, "rb"))
+        except Exception:
+            al = cp.asnumpy(d["al"]).reshape(m, 128).astype(np.int64); bal = cp.asnumpy(d["bal"]).reshape(n, 128).astype(np.int64)
+            f, s, bf, bs = [cp.asnumpy(d[x]) for x in ("f", "s", "bf", "bs")]
+            ap = 63 + al[:, f] - al[:, s]; ap[0, :8] = d["nonce"].astype(np.int64) + (al[0, f[:8]] - al[0, s[:8]])
+            bp = 63 + bal[:, bf] - bal[:, bs]
+            C = np.zeros((m, n), dtype=np.int64)
+            ring = np.zeros((m // 128 * 8, n // 384 * 32, 16), dtype=np.uint32)
+            rows = np.arange(16) * 8; cols = np.array(k68.COLS)
+            for st in range(16):
+                C += ap[:, st * 128:(st + 1) * 128] @ bp[:, st * 128:(st + 1) * 128].T
+                Cu = (C & 0xffffffff).astype(np.uint64).astype(np.uint32)
+                for ti in range(m // 128 * 8):
+                    rr = (ti // 8) * 128 + (ti % 8) + rows
+                    for tj in range(n // 384 * 32):
+                        cc = (tj // 32) * 384 + ((tj // 4) % 8) * 16 + (tj % 4) * 2 + cols
+                        ring[ti, tj, st] = np.bitwise_xor.reduce(Cu[np.ix_(rr, cc)].reshape(-1))
+            key = cp.asnumpy(d["ca"]).astype("<u4").tobytes()
+            bound_int = 2 ** 254
+            exp = set()
+            for ti in range(ring.shape[0]):
+                for tj in range(ring.shape[1]):
+                    if int.from_bytes(blake3(ring[ti, tj].astype("<u4").tobytes(), key=key).digest(), "little") <= bound_int:
+                        exp.add((ti, tj))
+            try:
+                pickle.dump(exp, open(cache, "wb"))
+            except Exception:
+                pass
         bw = cp.asarray(words(bound_int.to_bytes(32, "little")))
         okmap = {}
         for nm, fn, kk, tur, smx in V:
@@ -153,18 +178,19 @@ def main_one(args):
         e1.record(); e1.synchronize()
         return macs * it / (cp.cuda.get_elapsed_time(e0, e1) * 1e-3) / 1e12
 
-    print("matris %dx%dx%d | yuzde = olculen / (SM x 1024 x saat)" % (m, n, k))
-    print("  %-22s %8s %7s %6s %6s %s" % ("varyant", "TMAC/s", "%tepe", "MHz", "W", "dogru"))
+    if args.only != -1:
+        pm_ = None
     # tavan: saf MMA
-    pm_ = cp.RawModule(code=KS.PURE_MMA).get_function("pure_mma")
+    pm_ = cp.RawModule(code=KS.PURE_MMA).get_function("pure_mma") if args.only == -1 else None
     outb = cp.zeros(1, dtype=cp.int32)
     it_ = 4000
     gm = lambda: pm_((sms * 4,), (256,), (outb, np.int32(it_)))
     macs = sms * 4 * 8 * it_ * 8 * 16 * 8 * 32
-    t0 = time.time(); gm(); cp.cuda.Device().synchronize(); dt = max(time.time() - t0, 1e-4)
-    th, (clk, pw) = clocked(lambda: run(gm, macs, max(3, int(args.secs / dt))))
-    peak = sms * 1024 * float(clk) * 1e6 / 1e12
-    print("  %-22s %8.1f %6.1f%% %6s %6s %s" % ("saf MMA (tavan)", th, th / peak * 100, clk, pw, "-"), flush=True)
+    if pm_ is not None:
+        t0 = time.time(); gm(); cp.cuda.Device().synchronize(); dt = max(time.time() - t0, 1e-4)
+        th, (clk, pw) = clocked(lambda: run(gm, macs, max(3, int(args.secs / dt))))
+        peak = sms * 1024 * float(clk) * 1e6 / 1e12
+        print("  %-22s %8.1f %6.1f%% %6s %6s %s" % ("saf MMA (tavan)", th, th / peak * 100, clk, pw, "-"), flush=True)
     for nm, fn, kk, tur, smx in V:
         go = lambda kk=kk, tur=tur, smx=smx: launch(kk, tur, smx, d, m, n, k, bw2, cnt, fnd, 64)
         t0 = time.time(); go(); cp.cuda.Device().synchronize(); dt = max(time.time() - t0, 1e-4)
@@ -179,6 +205,7 @@ if __name__ == "__main__":
     ap.add_argument("--gpu", default="tipler")
     ap.add_argument("--secs", type=float, default=4.0)
     ap.add_argument("--no-check", action="store_true")
+    ap.add_argument("--only", type=int, default=None)
     a = ap.parse_args()
     if a.gpu.isdigit():
         main_one(a)

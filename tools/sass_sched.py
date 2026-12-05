@@ -71,7 +71,7 @@ def analyze(t):
         for a in args:
             if "[" in a:
                 s |= memregs(a); first = False; continue
-            r = regset(a, w if first else 1)
+            r = regset(a, w if first else (2 if (".WIDE" in op or ".64" in op) else 1))
             if first:
                 d |= r; first = False
                 continue
@@ -128,6 +128,7 @@ def deps(a, b):
     return bool(A["d"] & B["s"] or A["d"] & B["d"] or A["s"] & B["d"])
 
 changed = 0
+newo = {}
 for bl in blocks:
     nimma = sum(1 for i in bl if ins[i]["base"] == "IMMA")
     if nimma < 8:
@@ -233,13 +234,57 @@ for bl in blocks:
                 last = order[-1]
                 newc[last]["stall"] = min(15, newc[last]["stall"] + (old_gap - new_gap))
                 end_new += old_gap - new_gap
-    # yaz: kelimeleri yeni siraya tasi
-    slots = [ins[i]["off"] for i in bl]
-    for off, i in zip(slots, order):
-        hi = setctl(ins[i]["hi"], newc[i])
-        struct.pack_into("<QQ", data, toff + off, ins[i]["lo"], hi)
+    newo[tuple(bl)] = (order, newc)
     changed += 1
     print("blok @%x: %d komut, %d IMMA, %d ALU tasindi, eski %d dongu -> yeni %d dongu" % (
         ins[bl[0]]["off"], len(bl), nimma, sum(1 for k, i in enumerate(order) if i != bl[k]), end_old, end_new))
+# --- tum program yeni sirada: VL ureticilerin bariyerlerini bekleme maskelerine ekle
+final = []
+for bl in blocks:
+    if tuple(bl) in newo:
+        order, newc = newo[tuple(bl)]
+        final += [(i, newc[i], True) for i in order]
+    else:
+        final += [(i, dict(ins[i]["c"]), False) for i in bl]
+pend_w, pend_r = {}, {}      # yazmac -> (bariyer, seq)
+arm_seq = {}                 # bariyer -> son kurulma sirasi
+waited = {}                  # bariyer -> son beklenme sirasi
+added = 0
+for seq, (i, c, mod) in enumerate(final):
+    X = ins[i]
+    need = 0
+    for r in X["s"] | X["d"]:
+        if r in pend_w:
+            b_, sq = pend_w[r]
+            if waited.get(b_, -1) < sq:
+                need |= 1 << b_
+    for r in X["d"]:
+        if r in pend_r:
+            b_, sq = pend_r[r]
+            if waited.get(b_, -1) < sq:
+                need |= 1 << b_
+    if mod and need & ~c["wait"]:
+        c["wait"] |= need; added += 1
+    for b_ in range(6):
+        if c["wait"] >> b_ & 1:
+            waited[b_] = seq
+    if c["wbar"] != 7:
+        arm_seq[c["wbar"]] = seq
+        for r in X["d"]:
+            pend_w[r] = (c["wbar"], seq)
+    else:
+        for r in X["d"]:
+            pend_w.pop(r, None)
+    if c["rbar"] != 7:
+        for r in X["s"]:
+            pend_r[r] = (c["rbar"], seq)
+print("bekleme maskesi eklenen komut:", added)
+for bl in blocks:
+    if tuple(bl) not in newo:
+        continue
+    order, newc = newo[tuple(bl)]
+    slots = [ins[i]["off"] for i in bl]
+    for off, i in zip(slots, order):
+        struct.pack_into("<QQ", data, toff + off, ins[i]["lo"], setctl(ins[i]["hi"], newc[i]))
 open(dst, "wb").write(data)
 print("degisen blok:", changed)
