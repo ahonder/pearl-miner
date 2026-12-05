@@ -89,7 +89,7 @@ for i, x in enumerate(ins):
     x["base"], x["op"], x["d"], x["s"] = analyze(x["t"])
     vl = x["c"]["wbar"] != 7 or x["c"]["rbar"] != 7 or x["base"] in ("LDS", "LDSM", "LDG", "LD", "LDL", "STS", "STG", "ST", "STL", "LDGSTS", "RED", "ATOM", "ATOMS", "SHFL", "MUFU", "I2F", "F2I")
     x["fixed"] = not vl
-    x["mov"] = (x["base"] in ALU) and not vl and not x["t"].startswith("@") and not any(r.startswith("U") for r in x["d"])
+    x["mov"] = (x["base"] in ALU) and not vl and x["c"]["wait"] == 0 and not x["t"].startswith("@") and not any(r.startswith("U") for r in x["d"])
 
 # bloklar
 blocks, cur = [], []
@@ -130,7 +130,10 @@ def deps(a, b):
 
 changed = 0
 newo = {}
+MAXBLK = int(os.environ.get("SCHED_MAXBLK", "999"))
 for bl in blocks:
+    if changed >= MAXBLK:
+        break
     nimma = sum(1 for i in bl if ins[i]["base"] == "IMMA")
     if nimma < 8:
         continue
@@ -144,7 +147,7 @@ for bl in blocks:
     for i in movs:
         lo_s, hi_s = -1, len(skel) - 1
         for k, j in enumerate(skel):
-            hard = not ins[j]["fixed"] or ins[j]["base"] in CF   # bellek/kontrol komutlarini asla gecme
+            hard = not ins[j]["fixed"] or ins[j]["base"] in CF or ins[j]["c"]["wait"] != 0   # bariyer bekleyenler de sinir; bellek/kontrol komutlarini asla gecme
             if pos[j] < pos[i] and (hard or deps(j, i)):
                 lo_s = max(lo_s, k)
             if pos[j] > pos[i] and (hard or deps(i, j)):
@@ -196,6 +199,10 @@ for bl in blocks:
         for a_ in order[:k]:
             if ins[a_]["fixed"] and (ins[a_]["d"] & ins[b_]["s"] or ins[a_]["d"] & ins[b_]["d"]):
                 need = min(ins[b_]["t0"] - ins[a_]["t0"], LAT.get((ins[a_]["base"], ins[b_]["base"]), 64)) if pos[a_] < pos[b_] else 64
+                need_t = max(need_t, tn[a_] + need)
+            elif ins[a_]["fixed"] and ins[a_]["s"] & ins[b_]["d"] and pos[a_] < pos[b_]:
+                # WAR: okuyucu (ozellikle IMMA) yazmaci gec okuyabilir -> orijinal mesafe korunur
+                need = min(ins[b_]["t0"] - ins[a_]["t0"], 64)
                 need_t = max(need_t, tn[a_] + need)
         if need_t > tt:
             add = need_t - tt

@@ -47,7 +47,8 @@ def bench_variants():
         ("k68 (mevcut)", "k68", K.K31, base, ""),
         ("SASS sirala x1.0", "k68", K.K31 + "\n// PATCH:sched1.0\n", base, ""),
         ("SASS sirala x0.7", "k68", K.K31 + "\n// PATCH:sched0.7\n", base, ""),
-        ("SASS sirala x1.5", "k68", K.K31 + "\n// PATCH:sched1.5\n", base, ""),
+        ("SASS sirala x1.0 blok1", "k68", K.K31 + "\n// PATCH:sched1.0b1\n", base, ""),
+        ("SASS sirala x1.0 blok1 (86)", "k68", K.K31 + "\n// PATCH:sched1.0b186\n", base, ""),
         ("SASS sirala x1.0 (86)", "k68", K.K31 + "\n// PATCH:sched1.086\n", base, ""),
         ("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"),
     ]

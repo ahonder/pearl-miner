@@ -42,8 +42,10 @@ for name, src, opts in mods:
             cuobj = os.path.join(os.path.dirname(nvcc), "cuobjdump") if os.path.dirname(nvcc) else "cuobjdump"
             here = os.path.dirname(os.path.abspath(__file__))
             if mode.startswith("sched"):
-                capx = mode[len("sched"):].replace("86", "") or "1.0"
-                env = dict(os.environ, SCHED_DEBUG="1") if mode.endswith("86") else None
+                capx = mode[len("sched"):].replace("86", "").split("b")[0] or "1.0"
+                env = dict(os.environ, SCHED_DEBUG="1") if mode.endswith("86") else dict(os.environ)
+                if "b" in mode:
+                    env["SCHED_MAXBLK"] = mode.split("b")[1].replace("86", "")
                 r2 = subprocess.run([sys.executable, os.path.join(here, "sass_sched.py"), cub, dst, cuobj, capx], env=env) if r.returncode == 0 else r
             else:
                 r2 = subprocess.run([sys.executable, os.path.join(here, "sass_patch.py"), cub, dst, mode, cuobj]) if r.returncode == 0 else r
