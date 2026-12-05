@@ -159,6 +159,24 @@ extern "C" __global__ void k_parent_layer(const u32* key, const u32* in, int nou
   #pragma unroll
   for (int j = 0; j < 8; ++j) out[(size_t)i * 8 + j] = o[j];
 }
+// sabit dolgulu chunk yapraklari: out[i] = anahtarli chunk CV (1024 bayt, her kelime fillw), sayac = i
+extern "C" __global__ void k_const_leaves(const u32* key, u32 fillw, int N, u32* out) {
+  int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i >= N) return;
+  u32 cv[8], mm[16], o[8];
+  #pragma unroll
+  for (int j = 0; j < 8; ++j) cv[j] = key[j];
+  #pragma unroll
+  for (int j = 0; j < 16; ++j) mm[j] = fillw;
+  for (int blk = 0; blk < 16; ++blk) {
+    u32 fl = F_KEYED | (blk == 0 ? F_START : 0u) | (blk == 15 ? F_END : 0u);
+    b3_compress(cv, mm, (u32)i, 64u, fl, o);
+    #pragma unroll
+    for (int j = 0; j < 8; ++j) cv[j] = o[j];
+  }
+  #pragma unroll
+  for (int j = 0; j < 8; ++j) out[(size_t)i * 8 + j] = cv[j];
+}
 // --- kazanan kontrolu: transcript (permute duzen) -> blake3 keyed(ca) <= bound ?
 extern "C" __global__ void k_winners(const u32* tr, const u32* ca, const u32* bound, int ntiles,
                                      int* count, int* found, int maxfound) {
@@ -198,6 +216,7 @@ class PearlGPU:
         self.k_tree_nonce = self.mod.get_function("k_tree_nonce")
         self.k_parent_layer = self.mod.get_function("k_parent_layer")
         self.k_winners = self.mod.get_function("k_winners")
+        self.k_const_leaves = self.mod.get_function("k_const_leaves")
 
     # ---- gurultu
     def uniform(self, key_w, seed_w, rows, out=None):
@@ -236,6 +255,28 @@ class PearlGPU:
             cur = nxt
             n = nout
         return np.stack(sibs), cp.asnumpy(cur[0])
+
+    # ---- sabit dolgulu matrisin tum Merkle katmanlari (pearl-blake3 ile ayni); host'ta (n,8) uint32 listesi
+    def const_layers(self, tree_key_w, nleaves, fill):
+        key = cp.asarray(np.asarray(tree_key_w, dtype=np.uint32))
+        d = cp.empty((nleaves, 8), dtype=cp.uint32)
+        fw = np.uint32((fill & 0xFF) * 0x01010101)
+        self.k_const_leaves(((nleaves + 255) // 256,), (256,), (key, fw, np.int32(nleaves), d))
+        cur = cp.asnumpy(d).reshape(nleaves, 8)
+        layers = [cur]
+        while len(cur) > 1:
+            n = len(cur)
+            last = n == 2
+            nout = n // 2
+            din = cp.asarray(np.ascontiguousarray(cur[:2 * nout]))
+            dout = cp.empty((nout, 8), dtype=cp.uint32)
+            self.k_parent_layer(((nout + 255) // 256,), (256,), (key, din, np.int32(nout), dout, np.uint32(8 if last else 0)))
+            nxt = cp.asnumpy(dout).reshape(nout, 8)
+            if n % 2:
+                nxt = np.concatenate([nxt, cur[-1:]], axis=0)
+            layers.append(nxt)
+            cur = nxt
+        return layers
 
     def tree_nonce(self, tree_key_w, sibs, saltA_w, cb_w, m, nonces):
         N = len(nonces)
