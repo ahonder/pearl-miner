@@ -41,13 +41,14 @@ extern "C" __global__ void __launch_bounds__(256) pure_mma(int* out, int iters) 
 def bench_variants():
     """Test araci (bench.py) icin cekirdek varyantlari: (ad, fonksiyon, kaynak, secenekler, tur).
     '// PATCH:' isaretli kaynaklar: derlenmis sm_120 kodu uzerinde SASS yamasi (yalniz RTX 50)."""
-    import k80, k90, k91
+    import k80, k90, k91, k92
     base = ("-DNHW=4",)
     return [
         ("k68 (mevcut)", "k68", K.K31, base, ""),
-        ("k91 kalici sade", "k91", k91.K91, base, "p"),
+        ("k92 bariyersiz", "k92", k92.K92, base, ""),
+        ("k92 bariyersiz NHW2", "k92", k92.K92, ("-DNHW=2",), ""),
         ("olcum k80", "k80", k80.K80, ("-DNHW=4", "-DPROF"), "xP"),
-        ("olcum k91", "k91", k91.K91, ("-DNHW=4", "-DPROF"), "pP"),
+        ("olcum k92", "k92", k92.K92, ("-DNHW=4", "-DPROF"), "xP"),
         ("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"),
     ]
 
