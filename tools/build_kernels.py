@@ -30,6 +30,17 @@ for name, src, opts in mods:
             nopts.append(o)
     is_bench = (name, src, opts) not in KS.all_modules()
     nv = os.environ.get("NVCC13", nvcc) if "-DCC13" in opts else nvcc
+    if "// SASS:" in src:   # el yazimi SASS (sm_86 cubin, tools/sasm/<ad>.cubin)
+        tag = src.split("// SASS:")[1].split()[0]
+        here = os.path.dirname(os.path.abspath(__file__))
+        cub = os.path.join(here, "sasm", tag + ".cubin")
+        if os.path.exists(cub):
+            import shutil
+            shutil.copy(cub, os.path.join(out, key + ".fatbin"))
+            print("SASS el", tag, key, "kopyalandi", flush=True)
+        else:
+            print("SASS el", tag, "YOK", flush=True)
+        continue
     if "// PATCH:" in src:   # SASS yama denemesi: yalniz sm_120 cubin
         mode = src.split("// PATCH:")[1].split()[0]
         base = src.split("\n// PATCH:")[0]

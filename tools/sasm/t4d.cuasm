@@ -1,0 +1,2197 @@
+// --------------------- FileHeader --------------------------
+	// All file header info is kept as is (unless offset/size attributes)
+	// The original header flags is not complete, thus discarded. 
+	// 	.headerflags	@"EF_CUDA_TEXMODE_UNIFIED EF_CUDA_64BIT_ADDRESS EF_CUDA_SM86 EF_CUDA_VIRTUAL_SM(EF_CUDA_SM86)"
+	// 	.elftype	@"ET_EXEC"
+	// 
+	// 
+	.__elf_ident_osabi      51
+	.__elf_ident_abiversion 7
+	.__elf_type             ET_EXEC
+	.__elf_machine          EM_CUDA
+	.__elf_version          129 		// CUDA toolkit version 
+	.__elf_entry            0 		// entry point address 
+	.__elf_phoff            0x5c80 		// program header offset, maybe updated by assembler
+	.__elf_shoff            0x5900 		// section header offset, maybe updated by assembler
+	.__elf_flags            0x560556 		// Flags, SM_86(0x56), COMPUTE_86(0x56) 
+	.__elf_ehsize           64 		// elf header size 
+	.__elf_phentsize        56 		// program entry size
+	.__elf_phnum            4 		// number of program entries
+	.__elf_shentsize        64 		// section entry size
+	.__elf_shnum            14 		// number of sections, currently no sections can be appended/removed
+	.__elf_shstrndx         1 		// Section name string table index 
+
+
+  //-------------------------------------------------
+  //------------ END of FileHeader ------------------
+  //-------------------------------------------------
+
+
+
+// ---------------------                                  --------------------------
+	// there will always be an empty section at index 0
+	.section  "", 0, SHT_NULL
+	.__section_name         0x0 	// offset in .shstrtab
+	.__section_type         SHT_NULL
+	.__section_flags        0x0
+	.__section_addr         0x0
+	.__section_offset       0x0 	// maybe updated by assembler
+	.__section_size         0x0 	// maybe updated by assembler
+	.__section_link         0
+	.__section_info         0x0
+	.__section_entsize      0
+	.align                0 	// equivalent to set sh_addralign
+
+// --------------------- .shstrtab                        --------------------------
+	.section  ".shstrtab", 0, SHT_STRTAB
+	// all strings in .shstrtab section will be kept as is.
+	.__section_name         0x1 	// offset in .shstrtab
+	.__section_type         SHT_STRTAB
+	.__section_flags        0x0
+	.__section_addr         0x0
+	.__section_offset       0x40 	// maybe updated by assembler
+	.__section_size         0xe9 	// maybe updated by assembler
+	.__section_link         0
+	.__section_info         0x0
+	.__section_entsize      0
+	.align                1 	// equivalent to set sh_addralign
+    // .shstrtab[0] = b'\x00' 
+    /*0000*/ .byte 0x00
+
+    // .shstrtab[1] = b'.shstrtab\x00' 
+    /*0001*/ .byte 0x2e, 0x73, 0x68, 0x73, 0x74, 0x72, 0x74, 0x61
+    /*0009*/ .byte 0x62, 0x00
+
+    // .shstrtab[2] = b'.strtab\x00' 
+    /*000b*/ .byte 0x2e, 0x73, 0x74, 0x72, 0x74, 0x61, 0x62, 0x00
+
+    // .shstrtab[3] = b'.symtab\x00' 
+    /*0013*/ .byte 0x2e, 0x73, 0x79, 0x6d, 0x74, 0x61, 0x62, 0x00
+
+    // .shstrtab[4] = b'.symtab_shndx\x00' 
+    /*001b*/ .byte 0x2e, 0x73, 0x79, 0x6d, 0x74, 0x61, 0x62, 0x5f
+    /*0023*/ .byte 0x73, 0x68, 0x6e, 0x64, 0x78, 0x00
+
+    // .shstrtab[5] = b'.nv.info\x00' 
+    /*0029*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x69, 0x6e, 0x66, 0x6f
+    /*0031*/ .byte 0x00
+
+    // .shstrtab[6] = b'.text.k68\x00' 
+    /*0032*/ .byte 0x2e, 0x74, 0x65, 0x78, 0x74, 0x2e, 0x6b, 0x36
+    /*003a*/ .byte 0x38, 0x00
+
+    // .shstrtab[7] = b'.nv.info.k68\x00' 
+    /*003c*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x69, 0x6e, 0x66, 0x6f
+    /*0044*/ .byte 0x2e, 0x6b, 0x36, 0x38, 0x00
+
+    // .shstrtab[8] = b'.nv.shared.k68\x00' 
+    /*0049*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x73, 0x68, 0x61, 0x72
+    /*0051*/ .byte 0x65, 0x64, 0x2e, 0x6b, 0x36, 0x38, 0x00
+
+    // .shstrtab[9] = b'.nv.constant3\x00' 
+    /*0058*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x63, 0x6f, 0x6e, 0x73
+    /*0060*/ .byte 0x74, 0x61, 0x6e, 0x74, 0x33, 0x00
+
+    // .shstrtab[10] = b'.nv.constant0.k68\x00' 
+    /*0066*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x63, 0x6f, 0x6e, 0x73
+    /*006e*/ .byte 0x74, 0x61, 0x6e, 0x74, 0x30, 0x2e, 0x6b, 0x36
+    /*0076*/ .byte 0x38, 0x00
+
+    // .shstrtab[11] = b'.rel.nv.constant0.k68\x00' 
+    /*0078*/ .byte 0x2e, 0x72, 0x65, 0x6c, 0x2e, 0x6e, 0x76, 0x2e
+    /*0080*/ .byte 0x63, 0x6f, 0x6e, 0x73, 0x74, 0x61, 0x6e, 0x74
+    /*0088*/ .byte 0x30, 0x2e, 0x6b, 0x36, 0x38, 0x00
+
+    // .shstrtab[12] = b'.debug_frame\x00' 
+    /*008e*/ .byte 0x2e, 0x64, 0x65, 0x62, 0x75, 0x67, 0x5f, 0x66
+    /*0096*/ .byte 0x72, 0x61, 0x6d, 0x65, 0x00
+
+    // .shstrtab[13] = b'.rel.debug_frame\x00' 
+    /*009b*/ .byte 0x2e, 0x72, 0x65, 0x6c, 0x2e, 0x64, 0x65, 0x62
+    /*00a3*/ .byte 0x75, 0x67, 0x5f, 0x66, 0x72, 0x61, 0x6d, 0x65
+    /*00ab*/ .byte 0x00
+
+    // .shstrtab[14] = b'.rela.debug_frame\x00' 
+    /*00ac*/ .byte 0x2e, 0x72, 0x65, 0x6c, 0x61, 0x2e, 0x64, 0x65
+    /*00b4*/ .byte 0x62, 0x75, 0x67, 0x5f, 0x66, 0x72, 0x61, 0x6d
+    /*00bc*/ .byte 0x65, 0x00
+
+    // .shstrtab[15] = b'.nv.callgraph\x00' 
+    /*00be*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x63, 0x61, 0x6c, 0x6c
+    /*00c6*/ .byte 0x67, 0x72, 0x61, 0x70, 0x68, 0x00
+
+    // .shstrtab[16] = b'.nv.prototype\x00' 
+    /*00cc*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x70, 0x72, 0x6f, 0x74
+    /*00d4*/ .byte 0x6f, 0x74, 0x79, 0x70, 0x65, 0x00
+
+    // .shstrtab[17] = b'.nv.rel.action\x00' 
+    /*00da*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x72, 0x65, 0x6c, 0x2e
+    /*00e2*/ .byte 0x61, 0x63, 0x74, 0x69, 0x6f, 0x6e, 0x00
+
+
+// --------------------- .strtab                          --------------------------
+	.section  ".strtab", 0, SHT_STRTAB
+	// all strings in .strtab section will be kept as is.
+	.__section_name         0xb 	// offset in .shstrtab
+	.__section_type         SHT_STRTAB
+	.__section_flags        0x0
+	.__section_addr         0x0
+	.__section_offset       0x129 	// maybe updated by assembler
+	.__section_size         0xf0 	// maybe updated by assembler
+	.__section_link         0
+	.__section_info         0x0
+	.__section_entsize      0
+	.align                1 	// equivalent to set sh_addralign
+    // .strtab[0] = b'\x00' 
+    /*0000*/ .byte 0x00
+
+    // .strtab[1] = b'.shstrtab\x00' 
+    /*0001*/ .byte 0x2e, 0x73, 0x68, 0x73, 0x74, 0x72, 0x74, 0x61
+    /*0009*/ .byte 0x62, 0x00
+
+    // .strtab[2] = b'.strtab\x00' 
+    /*000b*/ .byte 0x2e, 0x73, 0x74, 0x72, 0x74, 0x61, 0x62, 0x00
+
+    // .strtab[3] = b'.symtab\x00' 
+    /*0013*/ .byte 0x2e, 0x73, 0x79, 0x6d, 0x74, 0x61, 0x62, 0x00
+
+    // .strtab[4] = b'.symtab_shndx\x00' 
+    /*001b*/ .byte 0x2e, 0x73, 0x79, 0x6d, 0x74, 0x61, 0x62, 0x5f
+    /*0023*/ .byte 0x73, 0x68, 0x6e, 0x64, 0x78, 0x00
+
+    // .strtab[5] = b'.nv.info\x00' 
+    /*0029*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x69, 0x6e, 0x66, 0x6f
+    /*0031*/ .byte 0x00
+
+    // .strtab[6] = b'.text.k68\x00' 
+    /*0032*/ .byte 0x2e, 0x74, 0x65, 0x78, 0x74, 0x2e, 0x6b, 0x36
+    /*003a*/ .byte 0x38, 0x00
+
+    // .strtab[7] = b'.nv.info.k68\x00' 
+    /*003c*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x69, 0x6e, 0x66, 0x6f
+    /*0044*/ .byte 0x2e, 0x6b, 0x36, 0x38, 0x00
+
+    // .strtab[8] = b'.nv.shared.k68\x00' 
+    /*0049*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x73, 0x68, 0x61, 0x72
+    /*0051*/ .byte 0x65, 0x64, 0x2e, 0x6b, 0x36, 0x38, 0x00
+
+    // .strtab[9] = b'.nv.constant3\x00' 
+    /*0058*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x63, 0x6f, 0x6e, 0x73
+    /*0060*/ .byte 0x74, 0x61, 0x6e, 0x74, 0x33, 0x00
+
+    // .strtab[10] = b'IV\x00' 
+    /*0066*/ .byte 0x49, 0x56, 0x00
+
+    // .strtab[11] = b'.rel.nv.constant0.k68\x00' 
+    /*0069*/ .byte 0x2e, 0x72, 0x65, 0x6c, 0x2e, 0x6e, 0x76, 0x2e
+    /*0071*/ .byte 0x63, 0x6f, 0x6e, 0x73, 0x74, 0x61, 0x6e, 0x74
+    /*0079*/ .byte 0x30, 0x2e, 0x6b, 0x36, 0x38, 0x00
+
+    // .strtab[12] = b'.nv.constant0.k68\x00' 
+    /*007f*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x63, 0x6f, 0x6e, 0x73
+    /*0087*/ .byte 0x74, 0x61, 0x6e, 0x74, 0x30, 0x2e, 0x6b, 0x36
+    /*008f*/ .byte 0x38, 0x00
+
+    // .strtab[13] = b'.debug_frame\x00' 
+    /*0091*/ .byte 0x2e, 0x64, 0x65, 0x62, 0x75, 0x67, 0x5f, 0x66
+    /*0099*/ .byte 0x72, 0x61, 0x6d, 0x65, 0x00
+
+    // .strtab[14] = b'.rel.debug_frame\x00' 
+    /*009e*/ .byte 0x2e, 0x72, 0x65, 0x6c, 0x2e, 0x64, 0x65, 0x62
+    /*00a6*/ .byte 0x75, 0x67, 0x5f, 0x66, 0x72, 0x61, 0x6d, 0x65
+    /*00ae*/ .byte 0x00
+
+    // .strtab[15] = b'.rela.debug_frame\x00' 
+    /*00af*/ .byte 0x2e, 0x72, 0x65, 0x6c, 0x61, 0x2e, 0x64, 0x65
+    /*00b7*/ .byte 0x62, 0x75, 0x67, 0x5f, 0x66, 0x72, 0x61, 0x6d
+    /*00bf*/ .byte 0x65, 0x00
+
+    // .strtab[16] = b'.nv.callgraph\x00' 
+    /*00c1*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x63, 0x61, 0x6c, 0x6c
+    /*00c9*/ .byte 0x67, 0x72, 0x61, 0x70, 0x68, 0x00
+
+    // .strtab[17] = b'.nv.prototype\x00' 
+    /*00cf*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x70, 0x72, 0x6f, 0x74
+    /*00d7*/ .byte 0x6f, 0x74, 0x79, 0x70, 0x65, 0x00
+
+    // .strtab[18] = b'.nv.rel.action\x00' 
+    /*00dd*/ .byte 0x2e, 0x6e, 0x76, 0x2e, 0x72, 0x65, 0x6c, 0x2e
+    /*00e5*/ .byte 0x61, 0x63, 0x74, 0x69, 0x6f, 0x6e, 0x00
+
+    // .strtab[19] = b'k68\x00' 
+    /*00ec*/ .byte 0x6b, 0x36, 0x38, 0x00
+
+
+// --------------------- .symtab                          --------------------------
+	.section  ".symtab", 0, SHT_SYMTAB
+	// all symbols in .symtab sections will be kept
+	// but the symbol size may be changed accordingly
+	.__section_name         0x13 	// offset in .shstrtab
+	.__section_type         SHT_SYMTAB
+	.__section_flags        0x0
+	.__section_addr         0x0
+	.__section_offset       0x220 	// maybe updated by assembler
+	.__section_size         0xd8 	// maybe updated by assembler
+	.__section_link         2
+	.__section_info         0x8
+	.__section_entsize      24
+	.align                8 	// equivalent to set sh_addralign
+    // Symbol[0] "": Container({'st_name': 0, 'st_info': Container({'bind': 'STB_LOCAL', 'type': 'STT_NOTYPE'}), 'st_other': Container({'local': 0, 'visibility': 'STV_DEFAULT'}), 'st_shndx': 'SHN_UNDEF', 'st_value': 0, 'st_size': 0})
+    /*0000*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    /*0008*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    /*0010*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+
+    // Symbol[1] ".text.k68": Container({'st_name': 50, 'st_info': Container({'bind': 'STB_LOCAL', 'type': 'STT_SECTION'}), 'st_other': Container({'local': 0, 'visibility': 'STV_DEFAULT'}), 'st_shndx': 12, 'st_value': 0, 'st_size': 0})
+    /*0018*/ .byte 0x32, 0x00, 0x00, 0x00, 0x03, 0x00, 0x0c, 0x00
+    /*0020*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    /*0028*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+
+    // Symbol[2] ".nv.constant3": Container({'st_name': 88, 'st_info': Container({'bind': 'STB_LOCAL', 'type': 'STT_SECTION'}), 'st_other': Container({'local': 0, 'visibility': 'STV_DEFAULT'}), 'st_shndx': 10, 'st_value': 0, 'st_size': 0})
+    /*0030*/ .byte 0x58, 0x00, 0x00, 0x00, 0x03, 0x00, 0x0a, 0x00
+    /*0038*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    /*0040*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+
+    // Symbol[3] "IV": Container({'st_name': 102, 'st_info': Container({'bind': 'STB_LOCAL', 'type': 'STT_OBJECT'}), 'st_other': Container({'local': 0, 'visibility': 'STV_DEFAULT'}), 'st_shndx': 10, 'st_value': 0, 'st_size': 32})
+    /*0048*/ .byte 0x66, 0x00, 0x00, 0x00, 0x01, 0x00, 0x0a, 0x00
+    /*0050*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    /*0058*/ .byte 0x20, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+
+    // Symbol[4] ".nv.constant0.k68": Container({'st_name': 127, 'st_info': Container({'bind': 'STB_LOCAL', 'type': 'STT_SECTION'}), 'st_other': Container({'local': 0, 'visibility': 'STV_DEFAULT'}), 'st_shndx': 11, 'st_value': 0, 'st_size': 0})
+    /*0060*/ .byte 0x7f, 0x00, 0x00, 0x00, 0x03, 0x00, 0x0b, 0x00
+    /*0068*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    /*0070*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+
+    // Symbol[5] ".debug_frame": Container({'st_name': 145, 'st_info': Container({'bind': 'STB_LOCAL', 'type': 'STT_SECTION'}), 'st_other': Container({'local': 0, 'visibility': 'STV_DEFAULT'}), 'st_shndx': 4, 'st_value': 0, 'st_size': 0})
+    /*0078*/ .byte 0x91, 0x00, 0x00, 0x00, 0x03, 0x00, 0x04, 0x00
+    /*0080*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    /*0088*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+
+    // Symbol[6] ".nv.callgraph": Container({'st_name': 193, 'st_info': Container({'bind': 'STB_LOCAL', 'type': 'STT_SECTION'}), 'st_other': Container({'local': 0, 'visibility': 'STV_DEFAULT'}), 'st_shndx': 7, 'st_value': 0, 'st_size': 0})
+    /*0090*/ .byte 0xc1, 0x00, 0x00, 0x00, 0x03, 0x00, 0x07, 0x00
+    /*0098*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    /*00a0*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+
+    // Symbol[7] ".nv.rel.action": Container({'st_name': 221, 'st_info': Container({'bind': 'STB_LOCAL', 'type': 'STT_SECTION'}), 'st_other': Container({'local': 0, 'visibility': 'STV_DEFAULT'}), 'st_shndx': 8, 'st_value': 0, 'st_size': 0})
+    /*00a8*/ .byte 0xdd, 0x00, 0x00, 0x00, 0x03, 0x00, 0x08, 0x00
+    /*00b0*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    /*00b8*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+
+    // Symbol[8] "k68": Container({'st_name': 236, 'st_info': Container({'bind': 'STB_GLOBAL', 'type': 'STT_FUNC'}), 'st_other': Container({'local': 0, 'visibility': 'STV_DEFAULT'}), 'st_shndx': 12, 'st_value': 0, 'st_size': 20992})
+    /*00c0*/ .byte 0xec, 0x00, 0x00, 0x00, 0x12, 0x10, 0x0c, 0x00
+    /*00c8*/ .byte 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+    /*00d0*/ .byte 0x00, 0x52, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+
+
+// --------------------- .debug_frame                     --------------------------
+	.section	.debug_frame,"",@progbits
+	.__section_name         0x8e 	// offset in .shstrtab
+	.__section_type         SHT_PROGBITS
+	.__section_flags        0x0
+	.__section_addr         0x0
+	.__section_offset       0x2f8 	// maybe updated by assembler
+	.__section_size         0x70 	// maybe updated by assembler
+	.__section_link         0
+	.__section_info         0x0
+	.__section_entsize      0
+	.align                1 	// equivalent to set sh_addralign
+  .debug_frame:
+          /*0000*/ 	.byte	0xff, 0xff, 0xff, 0xff, 0x24, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff
+          /*0010*/ 	.byte	0xff, 0xff, 0xff, 0xff, 0x03, 0x00, 0x04, 0x7c, 0xff, 0xff, 0xff, 0xff, 0x0f, 0x0c, 0x81, 0x80
+          /*0020*/ 	.byte	0x80, 0x28, 0x00, 0x08, 0xff, 0x81, 0x80, 0x28, 0x08, 0x81, 0x80, 0x80, 0x28, 0x00, 0x00, 0x00
+          /*0030*/ 	.byte	0xff, 0xff, 0xff, 0xff, 0x34, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+          /*0040*/ 	.byte	0x00, 0x00, 0x00, 0x00
+          /*0044*/ 	.dword	k68
+          /*004c*/ 	.byte	0x00, 0x52, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x04, 0x04, 0x00, 0x00, 0x00, 0x04, 0xbc, 0x02
+          /*005c*/ 	.byte	0x00, 0x00, 0x0c, 0x81, 0x80, 0x80, 0x28, 0x00, 0x04, 0x94, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00
+          /*006c*/ 	.byte	0x00, 0x00, 0x00, 0x00
+  
+  
+// --------------------- .nv.info                         --------------------------
+	.section	.nv.info,"",@"SHT_CUDA_INFO"
+	.__section_name         0x29 	// offset in .shstrtab
+	.__section_type         1879048192
+	.__section_flags        0x0
+	.__section_addr         0x0
+	.__section_offset       0x368 	// maybe updated by assembler
+	.__section_size         0x24 	// maybe updated by assembler
+	.__section_link         3
+	.__section_info         0x0
+	.__section_entsize      0
+	.align                4 	// equivalent to set sh_addralign
+  	.align	4
+  
+  
+  	//----- nvinfo : EIATTR_REGCOUNT
+  	.align		4
+          /*0000*/ 	.byte	0x04, 0x2f
+          /*0002*/ 	.short	(.L_2 - .L_1)
+  	.align		4
+  .L_1:
+          /*0004*/ 	.word	index@(k68)
+          /*0008*/ 	.word	0x000000ff
+  
+  
+  	//----- nvinfo : EIATTR_FRAME_SIZE
+  	.align		4
+  .L_2:
+          /*000c*/ 	.byte	0x04, 0x11
+          /*000e*/ 	.short	(.L_4 - .L_3)
+  	.align		4
+  .L_3:
+          /*0010*/ 	.word	index@(k68)
+          /*0014*/ 	.word	0x00000000
+  
+  
+  	//----- nvinfo : EIATTR_MIN_STACK_SIZE
+  	.align		4
+  .L_4:
+          /*0018*/ 	.byte	0x04, 0x12
+          /*001a*/ 	.short	(.L_6 - .L_5)
+  	.align		4
+  .L_5:
+          /*001c*/ 	.word	index@(k68)
+          /*0020*/ 	.word	0x00000000
+  .L_6:
+  
+  
+// --------------------- .nv.info.k68                     --------------------------
+	.section	.nv.info.k68,"",@"SHT_CUDA_INFO"
+	.__section_name         0x3c 	// offset in .shstrtab
+	.__section_type         1879048192
+	.__section_flags        0x40
+	.__section_addr         0x0
+	.__section_offset       0x38c 	// maybe updated by assembler
+	.__section_size         0x150 	// maybe updated by assembler
+	.__section_link         3
+	.__section_info         0xc
+	.__section_entsize      0
+	.align                4 	// equivalent to set sh_addralign
+  	.sectionflags	@""
+  	.align	4
+  
+  
+  	//----- nvinfo : EIATTR_CUDA_API_VERSION
+  	.align		4
+          /*0000*/ 	.byte	0x04, 0x37
+          /*0002*/ 	.short	(.L_8 - .L_7)
+  .L_7:
+          /*0004*/ 	.word	0x00000081
+  
+  
+  	//----- nvinfo : EIATTR_UNKNOWN
+  	.align		4
+  .L_8:
+          /*0008*/ 	.byte	0x01, 0x35
+  	.zero		2
+  
+  
+  	//----- nvinfo : EIATTR_PARAM_CBANK
+  	.align		4
+          /*000c*/ 	.byte	0x04, 0x0a
+          /*000e*/ 	.short	(.L_10 - .L_9)
+  	.align		4
+  .L_9:
+          /*0010*/ 	.word	index@(.nv.constant0.k68)
+          /*0014*/ 	.short	0x0160
+          /*0016*/ 	.short	0x0060
+  
+  
+  	//----- nvinfo : EIATTR_CBANK_PARAM_SIZE
+  	.align		4
+  .L_10:
+          /*0018*/ 	.byte	0x03, 0x19
+          /*001a*/ 	.short	0x0060
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+          /*001c*/ 	.byte	0x04, 0x17
+          /*001e*/ 	.short	(.L_12 - .L_11)
+  .L_11:
+          /*0020*/ 	.word	0x00000000
+          /*0024*/ 	.short	0x000d
+          /*0026*/ 	.short	0x005c
+          /*0028*/ 	.byte	0x00, 0xf0, 0x11, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_12:
+          /*002c*/ 	.byte	0x04, 0x17
+          /*002e*/ 	.short	(.L_14 - .L_13)
+  .L_13:
+          /*0030*/ 	.word	0x00000000
+          /*0034*/ 	.short	0x000c
+          /*0036*/ 	.short	0x0058
+          /*0038*/ 	.byte	0x00, 0xf0, 0x11, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_14:
+          /*003c*/ 	.byte	0x04, 0x17
+          /*003e*/ 	.short	(.L_16 - .L_15)
+  .L_15:
+          /*0040*/ 	.word	0x00000000
+          /*0044*/ 	.short	0x000b
+          /*0046*/ 	.short	0x0054
+          /*0048*/ 	.byte	0x00, 0xf0, 0x11, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_16:
+          /*004c*/ 	.byte	0x04, 0x17
+          /*004e*/ 	.short	(.L_18 - .L_17)
+  .L_17:
+          /*0050*/ 	.word	0x00000000
+          /*0054*/ 	.short	0x000a
+          /*0056*/ 	.short	0x0050
+          /*0058*/ 	.byte	0x00, 0xf0, 0x11, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_18:
+          /*005c*/ 	.byte	0x04, 0x17
+          /*005e*/ 	.short	(.L_20 - .L_19)
+  .L_19:
+          /*0060*/ 	.word	0x00000000
+          /*0064*/ 	.short	0x0009
+          /*0066*/ 	.short	0x0048
+          /*0068*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_20:
+          /*006c*/ 	.byte	0x04, 0x17
+          /*006e*/ 	.short	(.L_22 - .L_21)
+  .L_21:
+          /*0070*/ 	.word	0x00000000
+          /*0074*/ 	.short	0x0008
+          /*0076*/ 	.short	0x0040
+          /*0078*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_22:
+          /*007c*/ 	.byte	0x04, 0x17
+          /*007e*/ 	.short	(.L_24 - .L_23)
+  .L_23:
+          /*0080*/ 	.word	0x00000000
+          /*0084*/ 	.short	0x0007
+          /*0086*/ 	.short	0x0038
+          /*0088*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_24:
+          /*008c*/ 	.byte	0x04, 0x17
+          /*008e*/ 	.short	(.L_26 - .L_25)
+  .L_25:
+          /*0090*/ 	.word	0x00000000
+          /*0094*/ 	.short	0x0006
+          /*0096*/ 	.short	0x0030
+          /*0098*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_26:
+          /*009c*/ 	.byte	0x04, 0x17
+          /*009e*/ 	.short	(.L_28 - .L_27)
+  .L_27:
+          /*00a0*/ 	.word	0x00000000
+          /*00a4*/ 	.short	0x0005
+          /*00a6*/ 	.short	0x0028
+          /*00a8*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_28:
+          /*00ac*/ 	.byte	0x04, 0x17
+          /*00ae*/ 	.short	(.L_30 - .L_29)
+  .L_29:
+          /*00b0*/ 	.word	0x00000000
+          /*00b4*/ 	.short	0x0004
+          /*00b6*/ 	.short	0x0020
+          /*00b8*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_30:
+          /*00bc*/ 	.byte	0x04, 0x17
+          /*00be*/ 	.short	(.L_32 - .L_31)
+  .L_31:
+          /*00c0*/ 	.word	0x00000000
+          /*00c4*/ 	.short	0x0003
+          /*00c6*/ 	.short	0x0018
+          /*00c8*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_32:
+          /*00cc*/ 	.byte	0x04, 0x17
+          /*00ce*/ 	.short	(.L_34 - .L_33)
+  .L_33:
+          /*00d0*/ 	.word	0x00000000
+          /*00d4*/ 	.short	0x0002
+          /*00d6*/ 	.short	0x0010
+          /*00d8*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_34:
+          /*00dc*/ 	.byte	0x04, 0x17
+          /*00de*/ 	.short	(.L_36 - .L_35)
+  .L_35:
+          /*00e0*/ 	.word	0x00000000
+          /*00e4*/ 	.short	0x0001
+          /*00e6*/ 	.short	0x0008
+          /*00e8*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_KPARAM_INFO
+  	.align		4
+  .L_36:
+          /*00ec*/ 	.byte	0x04, 0x17
+          /*00ee*/ 	.short	(.L_38 - .L_37)
+  .L_37:
+          /*00f0*/ 	.word	0x00000000
+          /*00f4*/ 	.short	0x0000
+          /*00f6*/ 	.short	0x0000
+          /*00f8*/ 	.byte	0x00, 0xf0, 0x21, 0x00
+  
+  
+  	//----- nvinfo : EIATTR_MAXREG_COUNT
+  	.align		4
+  .L_38:
+          /*00fc*/ 	.byte	0x03, 0x1b
+          /*00fe*/ 	.short	0x00ff
+  
+  
+  	//----- nvinfo : EIATTR_INT_WARP_WIDE_INSTR_OFFSETS
+  	.align		4
+          /*0100*/ 	.byte	0x04, 0x31
+          /*0102*/ 	.short	(.L_40 - .L_39)
+  
+  
+  	//   ....[0]....
+  .L_39:
+          /*0104*/ 	.word	.L_x_11@srel
+  
+  
+  	//   ....[1]....
+          /*0108*/ 	.word	.L_x_12@srel
+  
+  
+  	//----- nvinfo : EIATTR_EXIT_INSTR_OFFSETS
+  	.align		4
+  .L_40:
+          /*010c*/ 	.byte	0x04, 0x1c
+          /*010e*/ 	.short	(.L_42 - .L_41)
+  
+  
+  	//   ....[0]....
+  .L_41:
+          /*0110*/ 	.word	.L_x_13@srel
+  
+  
+  	//   ....[1]....
+          /*0114*/ 	.word	.L_x_14@srel
+  
+  
+  	//   ....[2]....
+          /*0118*/ 	.word	.L_x_15@srel
+  
+  
+  	//   ....[3]....
+          /*011c*/ 	.word	.L_x_16@srel
+  
+  
+  	//   ....[4]....
+          /*0120*/ 	.word	.L_x_17@srel
+  
+  
+  	//   ....[5]....
+          /*0124*/ 	.word	.L_x_18@srel
+  
+  
+  	//   ....[6]....
+          /*0128*/ 	.word	.L_x_19@srel
+  
+  
+  	//   ....[7]....
+          /*012c*/ 	.word	.L_x_20@srel
+  
+  
+  	//   ....[8]....
+          /*0130*/ 	.word	.L_x_21@srel
+  
+  
+  	//   ....[9]....
+          /*0134*/ 	.word	.L_x_22@srel
+  
+  
+  	//----- nvinfo : EIATTR_MAX_THREADS
+  	.align		4
+  .L_42:
+          /*0138*/ 	.byte	0x04, 0x05
+          /*013a*/ 	.short	(.L_44 - .L_43)
+  .L_43:
+          /*013c*/ 	.word	0x00000100
+          /*0140*/ 	.word	0x00000001
+          /*0144*/ 	.word	0x00000001
+  
+  
+  	//----- nvinfo : EIATTR_CRS_STACK_SIZE
+  	.align		4
+  .L_44:
+          /*0148*/ 	.byte	0x04, 0x1e
+          /*014a*/ 	.short	(.L_46 - .L_45)
+  .L_45:
+          /*014c*/ 	.word	0x00000000
+  .L_46:
+  
+  
+// --------------------- .nv.callgraph                    --------------------------
+	.section	.nv.callgraph,"",@"SHT_CUDA_CALLGRAPH"
+	.__section_name         0xbe 	// offset in .shstrtab
+	.__section_type         1879048193
+	.__section_flags        0x0
+	.__section_addr         0x0
+	.__section_offset       0x4dc 	// maybe updated by assembler
+	.__section_size         0x20 	// maybe updated by assembler
+	.__section_link         3
+	.__section_info         0x0
+	.__section_entsize      8
+	.align                4 	// equivalent to set sh_addralign
+  	.align	4
+  	.sectionentsize	8
+  	.align		4
+          /*0000*/ 	.word	0x00000000
+  	.align		4
+          /*0004*/ 	.word	0xffffffff
+  	.align		4
+          /*0008*/ 	.word	0x00000000
+  	.align		4
+          /*000c*/ 	.word	0xfffffffe
+  	.align		4
+          /*0010*/ 	.word	0x00000000
+  	.align		4
+          /*0014*/ 	.word	0xfffffffd
+  	.align		4
+          /*0018*/ 	.word	0x00000000
+  	.align		4
+          /*001c*/ 	.word	0xfffffffc
+  
+  
+// --------------------- .nv.rel.action                   --------------------------
+	.section	.nv.rel.action,"",@"SHT_CUDA_RELOCINFO"
+	.__section_name         0xda 	// offset in .shstrtab
+	.__section_type         1879048203
+	.__section_flags        0x0
+	.__section_addr         0x0
+	.__section_offset       0x500 	// maybe updated by assembler
+	.__section_size         0x10 	// maybe updated by assembler
+	.__section_link         0
+	.__section_info         0x0
+	.__section_entsize      8
+	.align                8 	// equivalent to set sh_addralign
+  	.align	8
+  	.sectionentsize	8
+          /*0000*/ 	.byte	0x73, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x11, 0x25, 0x00, 0x05, 0x36
+  
+  
+// --------------------- .rel.debug_frame                 --------------------------
+	.section  ".rel.debug_frame", 64, SHT_REL
+	// all relocation sections will be dynamically generated by assembler 
+	// but most of the section header will be kept as is.
+	.__section_name         0x9b 	// offset in .shstrtab
+	.__section_type         SHT_REL
+	.__section_flags        0x40
+	.__section_addr         0x0
+	.__section_offset       0x510 	// maybe updated by assembler
+	.__section_size         0x10 	// maybe updated by assembler
+	.__section_link         3
+	.__section_info         0x4
+	.__section_entsize      16
+	.align                8 	// equivalent to set sh_addralign
+    // Relocation[0] : k68, Container({'r_offset': 68, 'r_info': 34359738370, 'r_info_sym': 8, 'r_info_type': 2})
+
+// --------------------- .nv.constant3                    --------------------------
+	.section	.nv.constant3,"a",@progbits
+	.__section_name         0x58 	// offset in .shstrtab
+	.__section_type         SHT_PROGBITS
+	.__section_flags        0x2
+	.__section_addr         0x0
+	.__section_offset       0x520 	// maybe updated by assembler
+	.__section_size         0x20 	// maybe updated by assembler
+	.__section_link         0
+	.__section_info         0x0
+	.__section_entsize      0
+	.align                4 	// equivalent to set sh_addralign
+  	.align	4
+  .nv.constant3:
+  	.type		IV,@object
+  	.size		IV,(.L_0 - IV)
+  IV:
+          /*0000*/ 	.byte	0x67, 0xe6, 0x09, 0x6a, 0x85, 0xae, 0x67, 0xbb, 0x72, 0xf3, 0x6e, 0x3c, 0x3a, 0xf5, 0x4f, 0xa5
+          /*0010*/ 	.byte	0x7f, 0x52, 0x0e, 0x51, 0x8c, 0x68, 0x05, 0x9b, 0xab, 0xd9, 0x83, 0x1f, 0x19, 0xcd, 0xe0, 0x5b
+  .L_0:
+  
+  
+// --------------------- .nv.constant0.k68                --------------------------
+	.section	.nv.constant0.k68,"a",@progbits
+	.__section_name         0x66 	// offset in .shstrtab
+	.__section_type         SHT_PROGBITS
+	.__section_flags        0x42
+	.__section_addr         0x0
+	.__section_offset       0x540 	// maybe updated by assembler
+	.__section_size         0x1c0 	// maybe updated by assembler
+	.__section_link         0
+	.__section_info         0xc
+	.__section_entsize      0
+	.align                4 	// equivalent to set sh_addralign
+  	.sectionflags	@""
+  	.align	4
+  .nv.constant0.k68:
+  	.zero		448
+  
+  
+// --------------------- .text.k68                        --------------------------
+	.section	.text.k68,"ax",@progbits
+	.__section_name         0x32 	// offset in .shstrtab
+	.__section_type         SHT_PROGBITS
+	.__section_flags        0x100006
+	.__section_addr         0x0
+	.__section_offset       0x700 	// maybe updated by assembler
+	.__section_size         0x5200 	// maybe updated by assembler
+	.__section_link         3
+	.__section_info         0xff000008
+	.__section_entsize      0
+	.align                128 	// equivalent to set sh_addralign
+  	.sectionflags	@"SHF_BARRIERS=1"
+  	.sectioninfo	@"SHI_REGISTERS=255"
+  	.align	128
+          .global         k68
+          .type           k68,@function
+          .size           k68,(.L_x_23 - k68)
+          .other          k68,@"STO_CUDA_ENTRY STV_DEFAULT"
+  k68:
+  .text.k68:
+      [B------:R-:W-:-:S02]         /*0000*/                   IMAD.MOV.U32 R1, RZ, RZ, c[0x0][0x28] ;
+      [B------:R-:W-:-:S01]         /*0010*/                   IMAD.MOV.U32 R0, RZ, RZ, c[0x0][0x1b4] ;
+      [B------:R-:W1:-:S01]         /*0020*/                   S2UR UR4, SR_CTAID.X ;
+      [B------:R-:W2:-:S01]         /*0030*/                   S2R R4, SR_TID.X ;
+      [B------:R-:W-:-:S02]         /*0040*/                   ULDC.64 UR6, c[0x0][0x118] ;
+      [B------:R-:W-:Y:S04]         /*0050*/                   SHF.R.S32.HI R0, RZ, 0x7, R0 ;
+      [B------:R-:W3:-:S01]         /*0060*/                   I2F.U32.RP R5, R0 ;
+      [B------:R-:W-:-:S01]         /*0070*/                   IMAD.MOV R7, RZ, RZ, -R0 ;
+      [B------:R-:W-:Y:S06]         /*0080*/                   ISETP.NE.U32.AND P2, PT, R0, RZ, PT ;
+      [B---3--:R-:W3:-:S01]         /*0090*/                   MUFU.RCP R5, R5 ;
+      [B--2---:R-:W-:Y:S05]         /*00a0*/                   IMAD.SHL.U32 R248, R4, 0x10, RZ ;
+      [B------:R-:W-:-:S02]         /*00b0*/                   SHF.R.S32.HI R249, RZ, 0x1f, R248 ;
+      [B------:R-:W-:-:S02]         /*00c0*/                   IADD3 R6, R248.reuse, 0x2000, RZ ;
+      [B------:R-:W-:-:S02]         /*00d0*/                   IADD3 R10, R248.reuse, 0x4000, RZ ;
+      [B------:R-:W-:-:S02]         /*00e0*/                   IADD3 R8, R248.reuse, 0x3000, RZ ;
+      [B------:R-:W-:-:S02]         /*00f0*/                   IADD3 R14, R248, 0x5000, RZ ;
+      [B---3--:R-:W-:Y:S02]         /*0100*/                   IADD3 R2, R5, 0xffffffe, RZ ;
+      [B------:R-:W-:-:S02]         /*0110*/                   IADD3 R16, R248.reuse, 0x6000, RZ ;
+      [B------:R2:W3:-:S01]         /*0120*/                   F2I.FTZ.U32.TRUNC.NTZ R3, R2 ;
+      [B------:R-:W-:-:S02]         /*0130*/                   IADD3 R18, R248.reuse, 0x7000, RZ ;
+      [B------:R-:W-:-:S02]         /*0140*/                   IADD3 R20, R248.reuse, 0x8000, RZ ;
+      [B------:R-:W-:-:S02]         /*0150*/                   IADD3 R22, R248.reuse, 0x9000, RZ ;
+      [B------:R-:W-:-:S01]         /*0160*/                   IADD3 R24, R248.reuse, 0xa000, RZ ;
+      [B--2---:R-:W-:-:S01]         /*0170*/                   IMAD.MOV.U32 R2, RZ, RZ, RZ ;
+      [B------:R-:W-:Y:S02]         /*0180*/                   IADD3 R26, R248, 0xb000, RZ ;
+      [B------:R-:W-:-:S02]         /*0190*/                   SHF.R.S32.HI R11, RZ, 0x1f, R10 ;
+      [B------:R-:W-:-:S01]         /*01a0*/                   SHF.R.S32.HI R9, RZ, 0x1f, R8 ;
+      [B---3--:R-:W-:-:S01]         /*01b0*/                   IMAD R7, R7, R3, RZ ;
+      [B------:R-:W-:-:S02]         /*01c0*/                   SHF.R.S32.HI R15, RZ, 0x1f, R14 ;
+      [B------:R-:W-:-:S01]         /*01d0*/                   SHF.R.S32.HI R17, RZ, 0x1f, R16 ;
+      [B------:R-:W-:-:S01]         /*01e0*/                   IMAD.HI.U32 R3, R3, R7, R2 ;
+      [B------:R-:W-:-:S02]         /*01f0*/                   IADD3 R2, R248, 0x1000, RZ ;
+      [B------:R-:W-:Y:S02]         /*0200*/                   SHF.R.S32.HI R7, RZ, 0x1f, R6 ;
+      [B------:R-:W-:-:S01]         /*0210*/                   SHF.R.S32.HI R19, RZ, 0x1f, R18 ;
+      [B-1----:R-:W-:-:S01]         /*0220*/                   IMAD.HI.U32 R29, R3, UR4, RZ ;
+      [B------:R-:W-:-:S02]         /*0230*/                   SHF.R.S32.HI R21, RZ, 0x1f, R20 ;
+      [B------:R-:W-:-:S01]         /*0240*/                   SHF.R.S32.HI R23, RZ, 0x1f, R22 ;
+      [B------:R-:W-:-:S01]         /*0250*/                   IMAD.MOV R3, RZ, RZ, -R29 ;
+      [B------:R-:W-:-:S02]         /*0260*/                   SHF.R.S32.HI R25, RZ, 0x1f, R24 ;
+      [B------:R-:W-:-:S01]         /*0270*/                   SHF.R.S32.HI R27, RZ, 0x1f, R26 ;
+      [B------:R-:W-:Y:S05]         /*0280*/                   IMAD R3, R0, R3, UR4 ;
+      [B------:R-:W-:Y:S13]         /*0290*/                   ISETP.GE.U32.AND P0, PT, R3, R0, PT ;
+      [B------:R-:W-:-:S01]         /*02a0*/               @P0 IMAD.IADD R3, R3, 0x1, -R0 ;
+      [B------:R-:W-:Y:S04]         /*02b0*/               @P0 IADD3 R29, R29, 0x1, RZ ;
+      [B------:R-:W-:-:S02]         /*02c0*/                   ISETP.GE.U32.AND P1, PT, R3, R0, PT ;
+      [B------:R-:W-:Y:S11]         /*02d0*/                   SHF.R.S32.HI R3, RZ, 0x1f, R2 ;
+      [B------:R-:W-:-:S02]         /*02e0*/               @P1 IADD3 R29, R29, 0x1, RZ ;
+      [B------:R-:W-:Y:S05]         /*02f0*/              @!P2 LOP3.LUT R29, RZ, R0, RZ, 0x33, !PT ;
+      [B------:R-:W-:Y:S04]         /*0300*/                   IMAD.WIDE R30, R29, 0xc000, R248 ;
+      [B------:R-:W-:-:S01]         /*0310*/                   IMAD.WIDE R32, R29, 0xc000, R2 ;
+      [B------:R-:W-:Y:S03]         /*0320*/                   IADD3 R28, P0, R30, c[0x0][0x168], RZ ;
+      [B------:R-:W-:-:S01]         /*0330*/                   IMAD.WIDE R12, R29, 0xc000, R10 ;
+      [B------:R-:W-:Y:S03]         /*0340*/                   IADD3 R30, P1, R32, c[0x0][0x168], RZ ;
+      [B------:R-:W-:Y:S04]         /*0350*/                   IMAD.WIDE R34, R29, 0xc000, R6 ;
+      [B------:R-:W-:-:S01]         /*0360*/                   IMAD.WIDE R10, R29, 0xc000, R8 ;
+      [B------:R-:W-:Y:S03]         /*0370*/                   IADD3 R32, P2, R34, c[0x0][0x168], RZ ;
+      [B------:R-:W-:Y:S04]         /*0380*/                   IMAD.WIDE R14, R29, 0xc000, R14 ;
+      [B------:R-:W-:Y:S04]         /*0390*/                   IMAD.WIDE R16, R29, 0xc000, R16 ;
+      [B------:R-:W-:-:S01]         /*03a0*/                   IMAD.WIDE R18, R29.reuse, 0xc000, R18 ;
+      [B------:R-:W-:-:S02]         /*03b0*/                   SHF.R.S32.HI R245, RZ, 0x5, R4 ;
+      [B------:R-:W-:-:S01]         /*03c0*/                   IADD3 R16, P3, R16, c[0x0][0x168], RZ ;
+      [B------:R-:W-:-:S01]         /*03d0*/                   IMAD.WIDE R20, R29, 0xc000, R20 ;
+      [B------:R-:W-:-:S02]         /*03e0*/                   LOP3.LUT R247, R4, 0x1f, RZ, 0xc0, !PT ;
+      [B------:R-:W-:-:S01]         /*03f0*/                   IADD3.X R17, R17, c[0x0][0x16c], RZ, P3, !PT ;
+      [B------:R-:W-:Y:S04]         /*0400*/                   IMAD.WIDE R22, R29, 0xc000, R22 ;
+      [B------:R-:W-:Y:S04]         /*0410*/                   IMAD.WIDE R24, R29, 0xc000, R24 ;
+      [B------:R-:W-:-:S01]         /*0420*/                   IMAD.WIDE R26, R29, 0xc000, R26 ;
+      [B------:R-:W-:Y:S03]         /*0430*/                   IADD3 R24, P3, R24, c[0x0][0x168], RZ ;
+      [B------:R-:W-:-:S01]         /*0440*/                   IMAD.MOV R5, RZ, RZ, -R29 ;
+      [B------:R-:W-:-:S02]         /*0450*/                   IADD3.X R29, R31, c[0x0][0x16c], RZ, P0, !PT ;
+      [B------:R-:W-:-:S01]         /*0460*/                   IADD3 R34, P0, R10, c[0x0][0x168], RZ ;
+      [B------:R-:W-:-:S01]         /*0470*/                   IMAD R5, R0, R5, UR4 ;
+      [B------:R-:W-:-:S01]         /*0480*/                   IADD3.X R31, R33, c[0x0][0x16c], RZ, P1, !PT ;
+      [B------:R-:W-:-:S01]         /*0490*/                   IMAD.SHL.U32 R0, R4, 0x4, RZ ;
+      [B------:R-:W-:-:S01]         /*04a0*/                   IADD3.X R33, R35, c[0x0][0x16c], RZ, P2, !PT ;
+      [B------:R-:W-:-:S01]         /*04b0*/                   IMAD.WIDE R2, R5, 0x4000, R2 ;
+      [B------:R-:W-:-:S02]         /*04c0*/                   IADD3.X R35, R11, c[0x0][0x16c], RZ, P0, !PT ;
+      [B------:R-:W-:-:S01]         /*04d0*/                   IADD3 R18, P0, R18, c[0x0][0x168], RZ ;
+      [B------:R-:W-:-:S01]         /*04e0*/                   IMAD.WIDE R10, R5, 0x4000, R248 ;
+      [B------:R-:W-:Y:S02]         /*04f0*/                   LOP3.LUT R0, R0, 0x7c, RZ, 0xc0, !PT ;
+      [B------:R-:W-:-:S01]         /*0500*/                   IADD3.X R19, R19, c[0x0][0x16c], RZ, P0, !PT ;
+      [B------:R-:W-:-:S01]         /*0510*/                   IMAD.WIDE R6, R5.reuse, 0x4000, R6 ;
+      [B------:R-:W-:-:S02]         /*0520*/                   IADD3 R26, P0, R26, c[0x0][0x168], RZ ;
+      [B------:R-:W-:-:S01]         /*0530*/                   IADD3 R12, P1, R12, c[0x0][0x168], RZ ;
+      [B------:R-:W-:-:S01]         /*0540*/                   IMAD.WIDE R8, R5, 0x4000, R8 ;
+      [B------:R-:W-:-:S02]         /*0550*/                   IADD3.X R27, R27, c[0x0][0x16c], RZ, P0, !PT ;
+      [B------:R-:W-:-:S02]         /*0560*/                   IADD3 R10, P0, R10, c[0x0][0x160], RZ ;
+      [B------:R-:W-:Y:S02]         /*0570*/                   IADD3 R14, P2, R14, c[0x0][0x168], RZ ;
+      [B------:R-:W-:-:S02]         /*0580*/                   IADD3.X R11, R11, c[0x0][0x164], RZ, P0, !PT ;
+      [B------:R-:W-:-:S02]         /*0590*/                   IADD3.X R13, R13, c[0x0][0x16c], RZ, P1, !PT ;
+      [B------:R-:W-:-:S01]         /*05a0*/                   IADD3 R20, P1, R20, c[0x0][0x168], RZ ;
+      [B------:R1:W-:-:S01]         /*05b0*/                   LDGSTS.E.BYPASS.128 [R248], desc[UR6][R10.64] ;
+      [B------:R-:W-:-:S02]         /*05c0*/                   IADD3.X R15, R15, c[0x0][0x16c], RZ, P2, !PT ;
+      [B------:R-:W-:-:S02]         /*05d0*/                   IADD3 R22, P2, R22, c[0x0][0x168], RZ ;
+      [B------:R-:W-:Y:S02]         /*05e0*/                   IADD3.X R21, R21, c[0x0][0x16c], RZ, P1, !PT ;
+      [B------:R-:W-:-:S02]         /*05f0*/                   IADD3 R2, P1, R2, c[0x0][0x160], RZ ;
+      [B------:R-:W-:-:S02]         /*0600*/                   IADD3.X R23, R23, c[0x0][0x16c], RZ, P2, !PT ;
+      [B------:R-:W-:-:S02]         /*0610*/                   IADD3.X R25, R25, c[0x0][0x16c], RZ, P3, !PT ;
+      [B-1----:R-:W-:-:S02]         /*0620*/                   IADD3 R10, P0, R0, c[0x0][0x170], RZ ;
+      [B------:R-:W-:-:S02]         /*0630*/                   IADD3 R6, P2, R6, c[0x0][0x160], RZ ;
+      [B------:R-:W-:-:S01]         /*0640*/                   IADD3 R8, P3, R8, c[0x0][0x160], RZ ;
+      [B------:R-:W-:-:S01]         /*0650*/                   IMAD.X R11, RZ, RZ, c[0x0][0x174], P0 ;
+      [B------:R-:W-:Y:S02]         /*0660*/                   IADD3.X R3, R3, c[0x0][0x164], RZ, P1, !PT ;
+      [B------:R-:W-:-:S02]         /*0670*/                   IADD3.X R7, R7, c[0x0][0x164], RZ, P2, !PT ;
+      [B------:R-:W-:-:S01]         /*0680*/                   IADD3.X R9, R9, c[0x0][0x164], RZ, P3, !PT ;
+      [B------:R1:W-:-:S04]         /*0690*/                   LDGSTS.E.BYPASS.128 [R248+0x1000], desc[UR6][R2.64] ;
+      [B------:R2:W-:-:S04]         /*06a0*/                   LDGSTS.E.BYPASS.128 [R248+0x2000], desc[UR6][R6.64] ;
+      [B------:R3:W-:-:S04]         /*06b0*/                   LDGSTS.E.BYPASS.128 [R248+0x3000], desc[UR6][R8.64] ;
+      [B------:R4:W-:-:S04]         /*06c0*/                   LDGSTS.E.BYPASS.128 [R248+0x4000], desc[UR6][R28.64] ;
+      [B------:R4:W-:-:S04]         /*06d0*/                   LDGSTS.E.BYPASS.128 [R248+0x5000], desc[UR6][R30.64] ;
+      [B------:R4:W-:-:S04]         /*06e0*/                   LDGSTS.E.BYPASS.128 [R248+0x6000], desc[UR6][R32.64] ;
+      [B------:R4:W-:-:S04]         /*06f0*/                   LDGSTS.E.BYPASS.128 [R248+0x7000], desc[UR6][R34.64] ;
+      [B------:R5:W-:-:S04]         /*0700*/                   LDGSTS.E.BYPASS.128 [R248+0x8000], desc[UR6][R12.64] ;
+      [B------:R5:W-:-:S04]         /*0710*/                   LDGSTS.E.BYPASS.128 [R248+0x9000], desc[UR6][R14.64] ;
+      [B------:R1:W-:-:S04]         /*0720*/                   LDGSTS.E.BYPASS.128 [R248+0xa000], desc[UR6][R16.64] ;
+      [B------:R1:W-:-:S04]         /*0730*/                   LDGSTS.E.BYPASS.128 [R248+0xb000], desc[UR6][R18.64] ;
+      [B------:R1:W-:-:S04]         /*0740*/                   LDGSTS.E.BYPASS.128 [R248+0xc000], desc[UR6][R20.64] ;
+      [B------:R1:W-:-:S04]         /*0750*/                   LDGSTS.E.BYPASS.128 [R248+0xd000], desc[UR6][R22.64] ;
+      [B------:R4:W-:-:S04]         /*0760*/                   LDGSTS.E.BYPASS.128 [R248+0xe000], desc[UR6][R24.64] ;
+      [B------:R4:W-:-:S04]         /*0770*/                   LDGSTS.E.BYPASS.128 [R248+0xf000], desc[UR6][R26.64] ;
+      [B------:R-:W0:-:S04]         /*0780*/                   LDGDEPBAR ;
+      [B------:R-:W3:-:S01]         /*0790*/                   LDG.E.CONSTANT R11, desc[UR6][R10.64] ;
+      [B------:R-:W-:Y:S04]         /*07a0*/                   LOP3.LUT P0, RZ, R5, R245, RZ, 0xfc, !PT ;
+      [B------:R-:W-:Y:S13]         /*07b0*/                   ISETP.GT.U32.OR P0, PT, R247, 0x3, P0 ;
+      [B-1----:R-:W-:-:S01]         /*07c0*/              @!P0 LEA R2, P1, R247, c[0x0][0x180], 0x1 ;
+      [B------:R-:W-:Y:S04]         /*07d0*/                   DEPBAR.LE SB0, 0x0 ;
+      [B------:R-:W-:Y:S05]         /*07e0*/              @!P0 IMAD.X R3, RZ, RZ, c[0x0][0x184], P1 ;
+      [B------:R-:W4:-:S04]         /*07f0*/              @!P0 LDG.E.U8.CONSTANT R0, desc[UR6][R2.64] ;
+      [B------:R-:W4:-:S04]         /*0800*/              @!P0 LDG.E.U8.CONSTANT R17, desc[UR6][R2.64+0x1] ;
+      [B------:R-:W-:-:S01]         /*0810*/                   BAR.SYNC.DEFER_BLOCKING 0x0 ;
+      [B--2---:R-:W-:Y:S05]         /*0820*/                   LEA R6, P1, R247, c[0x0][0x178], 0x2 ;
+      [B------:R-:W-:Y:S05]         /*0830*/                   IMAD.X R7, RZ, RZ, c[0x0][0x17c], P1 ;
+      [B------:R-:W2:-:S01]         /*0840*/                   LDG.E.CONSTANT R19, desc[UR6][R6.64] ;
+      [B------:R-:W-:-:S02]         /*0850*/                   IMAD.SHL.U32 R246, R245.reuse, 0x10, RZ ;
+      [B------:R-:W-:-:S02]         /*0860*/                   IMAD.SHL.U32 R245, R245, 0x200, RZ ;
+      [B------:R-:W-:-:S01]         /*0870*/                   IMAD.SHL.U32 R244, R247, 0x10, RZ ;
+      [B---3--:R-:W-:-:S02]         /*0880*/                   SHF.R.U32.HI R5, RZ, 0x10, R11.reuse ;
+      [B------:R-:W-:-:S02]         /*0890*/                   LOP3.LUT R11, R246, 0xffff, R11, 0x78, !PT ;
+      [B------:R-:W-:Y:S04]         /*08a0*/                   LOP3.LUT R5, R5, R246, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S04]         /*08b0*/                   LDSM.16.MT88.4 R8, [R11] ;
+      [B-----5:R2:W1:-:S01]         /*08c0*/                   LDSM.16.MT88.4 R12, [R5] ;
+      [B----4-:R-:W-:-:S02]         /*08d0*/              @!P0 PRMT R3, R17, 0x7604, R0 ;
+      [B--2---:R-:W-:-:S02]         /*08e0*/                   SHF.R.U32.HI R5, RZ, 0x10, R19.reuse ;
+      [B------:R-:W-:-:S02]         /*08f0*/                   LOP3.LUT R2, R246, 0xffff, R19, 0x78, !PT ;
+      [B-1----:R-:W-:Y:S02]         /*0900*/                   IADD3 R8, -R12, 0x3f3f3f3f, R8 ;
+      [B------:R-:W-:-:S02]         /*0910*/                   IADD3 R9, -R13, 0x3f3f3f3f, R9 ;
+      [B------:R-:W-:-:S02]         /*0920*/                   IADD3 R10, -R14, 0x3f3f3f3f, R10 ;
+      [B------:R-:W-:-:S02]         /*0930*/                   PRMT R12, R8, 0x6420, R9 ;
+      [B------:R-:W-:-:S02]         /*0940*/                   IADD3 R11, -R15, 0x3f3f3f3f, R11 ;
+      [B------:R-:W-:-:S01]         /*0950*/              @!P0 LEA.HI R0, R12.reuse, R17, RZ, 0x18 ;
+      [B------:R-:W-:-:S01]         /*0960*/              @!P0 IMAD.IADD R3, R12, 0x1, R3 ;
+      [B------:R-:W-:Y:S02]         /*0970*/              @!P0 SHF.R.U32.HI R7, RZ, 0x10, R12 ;
+      [B------:R-:W-:-:S02]         /*0980*/                   PRMT R13, R8, 0x7531, R9 ;
+      [B------:R-:W-:-:S02]         /*0990*/              @!P0 PRMT R0, R3, 0x40, R0 ;
+      [B------:R-:W-:-:S02]         /*09a0*/              @!P0 SHF.R.U32.HI R3, RZ, 0x18, R12 ;
+      [B------:R-:W-:-:S02]         /*09b0*/              @!P0 PRMT R0, R0, 0x410, R7 ;
+      [B------:R-:W-:-:S02]         /*09c0*/                   PRMT R14, R10, 0x6420, R11 ;
+      [B------:R-:W-:-:S01]         /*09d0*/              @!P0 PRMT R12, R0, 0x4210, R3 ;
+      [B------:R-:W-:-:S01]         /*09e0*/                   IMAD.MOV.U32 R3, RZ, RZ, c[0x0][0x1bc] ;
+      [B------:R-:W-:Y:S02]         /*09f0*/                   PRMT R15, R10, 0x7531, R11 ;
+      [B------:R-:W-:-:S02]         /*0a00*/                   LOP3.LUT R0, R245, R244, RZ, 0xfc, !PT ;
+      [B------:R-:W-:-:S02]         /*0a10*/                   LOP3.LUT R5, R5, R246, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*0a20*/                   ISETP.GE.AND P0, PT, R3, 0x20, PT ;
+      [B------:R-:W-:-:S04]         /*0a30*/                   STS.128 [R0+0x10000], R12 ;
+      [B------:R-:W-:-:S04]         /*0a40*/                   LDSM.16.MT88.4 R8, [R2+0x4000] ;
+      [B------:R-:W1:-:S02]         /*0a50*/                   LDSM.16.MT88.4 R20, [R5+0x4000] ;
+      [B-1----:R-:W-:Y:S02]         /*0a60*/                   IADD3 R8, -R20, 0x3f3f3f3f, R8 ;
+      [B------:R-:W-:-:S02]         /*0a70*/                   IADD3 R9, -R21, 0x3f3f3f3f, R9 ;
+      [B------:R-:W-:-:S02]         /*0a80*/                   IADD3 R10, -R22, 0x3f3f3f3f, R10 ;
+      [B------:R-:W-:-:S02]         /*0a90*/                   IADD3 R11, -R23, 0x3f3f3f3f, R11 ;
+      [B------:R-:W-:-:S02]         /*0aa0*/                   PRMT R6, R8.reuse, 0x6420, R9.reuse ;
+      [B------:R-:W-:-:S02]         /*0ab0*/                   PRMT R0, R8, 0x7531, R9 ;
+      [B------:R-:W-:Y:S02]         /*0ac0*/                   PRMT R7, R10, 0x6420, R11 ;
+      [B------:R-:W-:-:S01]         /*0ad0*/                   PRMT R1, R10, 0x7531, R11 ;
+      [B------:R-:W-:-:S06]         /*0ae0*/                   BAR.SYNC.DEFER_BLOCKING 0x0 ;
+      [B------:R-:W-:-:S05]         /*0af0*/              @!P0 BRA `(.L_x_0) ;
+      [B------:R1:W2:-:S01]         /*0b00*/                   LDS.128 R168, [R247.X16+0x10000] ;
+      [B------:R-:W-:-:S01]         /*0b10*/                   IMAD.MOV.U32 R249, RZ, RZ, R19 ;
+      [B------:R-:W-:-:S01]         /*0b20*/                   NOP ;
+      [B------:R-:W-:-:S01]         /*0b30*/                   CS2R R242, SRZ ;
+      [B------:R1:W3:-:S01]         /*0b40*/                   LDS.128 R172, [R247.X16+0x10200] ;
+      [B------:R-:W-:-:S01]         /*0b50*/                   IMAD.MOV.U32 R5, RZ, RZ, RZ ;
+      [B------:R-:W-:-:S01]         /*0b60*/                   CS2R R10, SRZ ;
+      [B------:R-:W-:-:S01]         /*0b70*/                   IMAD.MOV.U32 R2, RZ, RZ, RZ ;
+      [B------:R1:W4:-:S01]         /*0b80*/                   LDS.128 R176, [R247.X16+0x10400] ;
+      [B------:R-:W-:-:S01]         /*0b90*/                   IMAD.MOV.U32 R3, RZ, RZ, RZ ;
+      [B------:R-:W-:-:S01]         /*0ba0*/                   CS2R R8, SRZ ;
+      [B------:R-:W-:-:S01]         /*0bb0*/                   CS2R R38, SRZ ;
+      [B------:R1:W1:-:S01]         /*0bc0*/                   LDS.128 R180, [R247.X16+0x10600] ;
+      [B------:R-:W-:-:S01]         /*0bd0*/                   CS2R R36, SRZ ;
+      [B------:R-:W-:-:S01]         /*0be0*/                   CS2R R18, SRZ ;
+      [B------:R-:W-:-:S01]         /*0bf0*/                   CS2R R16, SRZ ;
+      [B------:R1:W1:-:S01]         /*0c00*/                   LDS.128 R184, [R247.X16+0x10800] ;
+      [B------:R-:W-:-:S01]         /*0c10*/                   CS2R R22, SRZ ;
+      [B------:R-:W-:-:S01]         /*0c20*/                   CS2R R20, SRZ ;
+      [B------:R-:W-:-:S01]         /*0c30*/                   CS2R R26, SRZ ;
+      [B------:R1:W1:-:S01]         /*0c40*/                   LDS.128 R188, [R247.X16+0x10a00] ;
+      [B------:R-:W-:-:S01]         /*0c50*/                   CS2R R24, SRZ ;
+      [B------:R-:W-:-:S01]         /*0c60*/                   CS2R R30, SRZ ;
+      [B------:R-:W-:-:S01]         /*0c70*/                   CS2R R28, SRZ ;
+      [B------:R1:W1:-:S01]         /*0c80*/                   LDS.128 R192, [R247.X16+0x10c00] ;
+      [B------:R-:W-:-:S01]         /*0c90*/                   CS2R R34, SRZ ;
+      [B------:R-:W-:-:S01]         /*0ca0*/                   CS2R R32, SRZ ;
+      [B------:R-:W-:-:S01]         /*0cb0*/                   CS2R R62, SRZ ;
+      [B------:R1:W1:-:S01]         /*0cc0*/                   LDS.128 R196, [R247.X16+0x10e00] ;
+      [B------:R-:W-:-:S01]         /*0cd0*/                   CS2R R60, SRZ ;
+      [B------:R-:W-:-:S01]         /*0ce0*/                   CS2R R42, SRZ ;
+      [B------:R-:W-:-:S01]         /*0cf0*/                   CS2R R40, SRZ ;
+      [B------:R-:W-:-:S01]         /*0d00*/                   CS2R R46, SRZ ;
+      [B------:R-:W-:-:S01]         /*0d10*/                   CS2R R44, SRZ ;
+      [B------:R-:W-:-:S01]         /*0d20*/                   CS2R R50, SRZ ;
+      [B------:R-:W-:-:S01]         /*0d30*/                   CS2R R48, SRZ ;
+      [B------:R-:W-:-:S01]         /*0d40*/                   CS2R R54, SRZ ;
+      [B------:R-:W-:-:S01]         /*0d50*/                   CS2R R52, SRZ ;
+      [B------:R-:W-:-:S01]         /*0d60*/                   CS2R R58, SRZ ;
+      [B------:R-:W-:-:S01]         /*0d70*/                   CS2R R56, SRZ ;
+      [B------:R-:W-:-:S01]         /*0d80*/                   CS2R R86, SRZ ;
+      [B------:R-:W-:-:S01]         /*0d90*/                   CS2R R84, SRZ ;
+      [B------:R-:W-:-:S01]         /*0da0*/                   CS2R R66, SRZ ;
+      [B------:R-:W-:-:S01]         /*0db0*/                   CS2R R64, SRZ ;
+      [B------:R-:W-:-:S01]         /*0dc0*/                   CS2R R70, SRZ ;
+      [B------:R-:W-:-:S01]         /*0dd0*/                   CS2R R68, SRZ ;
+      [B------:R-:W-:-:S01]         /*0de0*/                   CS2R R74, SRZ ;
+      [B------:R-:W-:-:S01]         /*0df0*/                   CS2R R72, SRZ ;
+      [B------:R-:W-:-:S01]         /*0e00*/                   CS2R R78, SRZ ;
+      [B------:R-:W-:-:S01]         /*0e10*/                   CS2R R76, SRZ ;
+      [B------:R-:W-:-:S01]         /*0e20*/                   CS2R R82, SRZ ;
+      [B------:R-:W-:-:S01]         /*0e30*/                   CS2R R80, SRZ ;
+      [B------:R-:W-:-:S01]         /*0e40*/                   CS2R R110, SRZ ;
+      [B------:R-:W-:-:S01]         /*0e50*/                   CS2R R108, SRZ ;
+      [B------:R-:W-:-:S01]         /*0e60*/                   CS2R R90, SRZ ;
+      [B------:R-:W-:-:S01]         /*0e70*/                   CS2R R88, SRZ ;
+      [B------:R-:W-:-:S01]         /*0e80*/                   CS2R R94, SRZ ;
+      [B------:R-:W-:-:S01]         /*0e90*/                   CS2R R92, SRZ ;
+      [B------:R-:W-:-:S01]         /*0ea0*/                   CS2R R98, SRZ ;
+      [B------:R-:W-:-:S01]         /*0eb0*/                   CS2R R96, SRZ ;
+      [B------:R-:W-:-:S01]         /*0ec0*/                   CS2R R102, SRZ ;
+      [B------:R-:W-:-:S01]         /*0ed0*/                   CS2R R100, SRZ ;
+      [B------:R-:W-:-:S01]         /*0ee0*/                   CS2R R106, SRZ ;
+      [B------:R-:W-:-:S01]         /*0ef0*/                   CS2R R104, SRZ ;
+      [B------:R-:W-:-:S01]         /*0f00*/                   CS2R R134, SRZ ;
+      [B------:R-:W-:-:S01]         /*0f10*/                   CS2R R132, SRZ ;
+      [B------:R-:W-:-:S01]         /*0f20*/                   CS2R R114, SRZ ;
+      [B------:R-:W-:-:S01]         /*0f30*/                   CS2R R112, SRZ ;
+      [B------:R-:W-:-:S01]         /*0f40*/                   CS2R R118, SRZ ;
+      [B------:R-:W-:-:S01]         /*0f50*/                   CS2R R116, SRZ ;
+      [B------:R-:W-:-:S01]         /*0f60*/                   CS2R R122, SRZ ;
+      [B------:R-:W-:-:S01]         /*0f70*/                   CS2R R120, SRZ ;
+      [B------:R-:W-:-:S01]         /*0f80*/                   CS2R R126, SRZ ;
+      [B------:R-:W-:-:S01]         /*0f90*/                   CS2R R124, SRZ ;
+      [B------:R-:W-:-:S01]         /*0fa0*/                   CS2R R130, SRZ ;
+      [B------:R-:W-:-:S01]         /*0fb0*/                   CS2R R128, SRZ ;
+      [B------:R-:W-:-:S01]         /*0fc0*/                   CS2R R230, SRZ ;
+      [B------:R-:W-:-:S01]         /*0fd0*/                   CS2R R228, SRZ ;
+      [B------:R-:W-:-:S01]         /*0fe0*/                   CS2R R138, SRZ ;
+      [B------:R-:W-:-:S01]         /*0ff0*/                   CS2R R136, SRZ ;
+      [B------:R-:W-:-:S01]         /*1000*/                   CS2R R142, SRZ ;
+      [B------:R-:W-:-:S01]         /*1010*/                   CS2R R140, SRZ ;
+      [B------:R-:W-:-:S01]         /*1020*/                   CS2R R146, SRZ ;
+      [B------:R-:W-:-:S01]         /*1030*/                   CS2R R144, SRZ ;
+      [B------:R-:W-:-:S01]         /*1040*/                   CS2R R150, SRZ ;
+      [B------:R-:W-:-:S01]         /*1050*/                   CS2R R148, SRZ ;
+      [B------:R-:W-:-:S01]         /*1060*/                   CS2R R152, SRZ ;
+      [B------:R-:W-:-:S01]         /*1070*/                   CS2R R154, SRZ ;
+      [B------:R-:W-:-:S01]         /*1080*/                   CS2R R156, SRZ ;
+      [B------:R-:W-:-:S01]         /*1090*/                   CS2R R158, SRZ ;
+      [B------:R-:W-:-:S01]         /*10a0*/                   CS2R R160, SRZ ;
+      [B------:R-:W-:-:S01]         /*10b0*/                   CS2R R162, SRZ ;
+      [B------:R-:W-:-:S01]         /*10c0*/                   CS2R R164, SRZ ;
+      [B------:R-:W-:-:S01]         /*10d0*/                   CS2R R166, SRZ ;
+      [B------:R-:W-:-:S01]         /*10e0*/                   CS2R R12, SRZ ;
+      [B------:R-:W-:-:S01]         /*10f0*/                   CS2R R14, SRZ ;
+      [B------:R-:W-:-:S01]         /*1100*/                   CS2R R204, SRZ ;
+      [B------:R-:W-:-:S01]         /*1110*/                   CS2R R206, SRZ ;
+      [B------:R-:W-:-:S01]         /*1120*/                   CS2R R208, SRZ ;
+      [B------:R-:W-:-:S01]         /*1130*/                   CS2R R210, SRZ ;
+      [B------:R-:W-:-:S01]         /*1140*/                   CS2R R212, SRZ ;
+      [B------:R-:W-:-:S01]         /*1150*/                   CS2R R214, SRZ ;
+      [B------:R-:W-:-:S01]         /*1160*/                   CS2R R216, SRZ ;
+      [B------:R-:W-:-:S01]         /*1170*/                   CS2R R218, SRZ ;
+      [B------:R-:W-:-:S01]         /*1180*/                   CS2R R220, SRZ ;
+      [B------:R-:W-:-:S01]         /*1190*/                   CS2R R222, SRZ ;
+      [B------:R-:W-:-:S01]         /*11a0*/                   CS2R R200, SRZ ;
+      [B------:R-:W-:-:S01]         /*11b0*/                   CS2R R202, SRZ ;
+      [B------:R-:W-:-:S01]         /*11c0*/                   CS2R R224, SRZ ;
+      [B------:R-:W-:-:S01]         /*11d0*/                   CS2R R226, SRZ ;
+      [B-1234-:R-:W-:Y:S02]         /*11e0*/                   UMOV UR4, URZ ;
+  .L_x_7:
+      [B------:R-:W-:-:S01]         /*11f0*/                   IMMA.16832.S8.S8 R148, R168.ROW, R6.COL, R148 ;
+      [B------:R-:W-:Y:S07]         /*1200*/                   LOP3.LUT R252, R246, 0xffff, R249, 0x78, !PT ;
+      [B-1----:R-:W-:-:S08]         /*1210*/                   IMMA.16832.S8.S8 R52, R184.ROW, R6.reuse.COL, R52 ;
+      [B------:R-:W-:-:S08]         /*1220*/                   IMMA.16832.S8.S8 R124, R172.ROW, R6.reuse.COL, R124 ;
+      [B------:R-:W-:-:S08]         /*1230*/                   IMMA.16832.S8.S8 R100, R176.ROW, R6.reuse.COL, R100 ;
+      [B------:R-:W-:-:S08]         /*1240*/                   IMMA.16832.S8.S8 R76, R180.ROW, R6.reuse.COL, R76 ;
+      [B------:R-:W-:-:S08]         /*1250*/                   IMMA.16832.S8.S8 R28, R188.ROW, R6.reuse.COL, R28 ;
+      [B------:R-:W-:-:S08]         /*1260*/                   IMMA.16832.S8.S8 R152, R192.ROW, R6.reuse.COL, R152 ;
+      [B------:R-:W-:-:S07]         /*1270*/                   IMMA.16832.S8.S8 R208, R196.ROW, R6.COL, R208 ;
+      [B------:R-:W-:-:S01]         /*1280*/                   LOP3.LUT R6, R3, 0x60, RZ, 0xc0, !PT ;
+      [B------:R-:W-:-:S03]         /*1290*/                   IMMA.16832.S8.S8 R144, R168.ROW, R0.COL, R144 ;
+      [B------:R-:W1:-:S02]         /*12a0*/                   LDSM.16.MT88.4 R232, [R252+0x8000] ;
+      [B------:R-:W-:Y:S05]         /*12b0*/                   ISETP.NE.AND P0, PT, R6, 0x60, PT ;
+      [B------:R-:W-:-:S08]         /*12c0*/                   IMMA.16832.S8.S8 R120, R172.ROW, R0.reuse.COL, R120 ;
+      [B------:R-:W-:-:S01]         /*12d0*/              @!P0 LOP3.LUT R6, R148, R149, R150, 0x96, !PT ;
+      [B------:R-:W-:-:S01]         /*12e0*/                   IMMA.16832.S8.S8 R96, R176.ROW, R0.COL, R96 ;
+      [B------:R-:W-:Y:S02]         /*12f0*/              @!P0 LOP3.LUT R7, R52, R53, R54, 0x96, !PT ;
+      [B------:R-:W-:Y:S04]         /*1300*/              @!P0 LOP3.LUT R6, R2, R6, R151, 0x96, !PT ;
+      [B------:R-:W-:-:S01]         /*1310*/              @!P0 LOP3.LUT R2, R6, R7, R55, 0x96, !PT ;
+      [B------:R-:W-:-:S01]         /*1320*/                   IMMA.16832.S8.S8 R72, R180.ROW, R0.reuse.COL, R72 ;
+      [B------:R-:W-:-:S02]         /*1330*/                   SHF.R.U32.HI R7, RZ, 0x10, R249 ;
+      [B------:R-:W-:-:S02]         /*1340*/              @!P0 LOP3.LUT R6, R124, R125, R126, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1350*/                   LOP3.LUT R240, R7, R246, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*1360*/              @!P0 LOP3.LUT R6, R5, R6, R127, 0x96, !PT ;
+      [B------:R-:W-:-:S01]         /*1370*/                   IMMA.16832.S8.S8 R48, R184.ROW, R0.COL, R48 ;
+      [B------:R-:W-:-:S01]         /*1380*/              @!P0 LOP3.LUT R7, R28, R29, R30, 0x96, !PT ;
+      [B--2---:R-:W-:-:S03]         /*1390*/                   LDSM.16.MT88.4 R236, [R240+0x8000] ;
+      [B------:R-:W-:Y:S02]         /*13a0*/              @!P0 LOP3.LUT R5, R6, R7, R31, 0x96, !PT ;
+      [B------:R-:W-:-:S01]         /*13b0*/              @!P0 LOP3.LUT R6, R100, R101, R102, 0x96, !PT ;
+      [B------:R-:W-:-:S01]         /*13c0*/                   IMMA.16832.S8.S8 R24, R188.ROW, R0.COL, R24 ;
+      [B------:R-:W-:-:S02]         /*13d0*/              @!P0 LOP3.LUT R7, R152, R153, R154, 0x96, !PT ;
+      [B------:R-:W-:Y:S04]         /*13e0*/              @!P0 LOP3.LUT R6, R242, R6, R103, 0x96, !PT ;
+      [B------:R-:W-:-:S01]         /*13f0*/              @!P0 LOP3.LUT R242, R6, R7, R155, 0x96, !PT ;
+      [B------:R-:W-:-:S01]         /*1400*/                   IMMA.16832.S8.S8 R156, R192.ROW, R0.COL, R156 ;
+      [B------:R-:W-:-:S02]         /*1410*/                   IMAD.MOV.U32 R6, RZ, RZ, R3 ;
+      [B------:R-:W-:Y:S03]         /*1420*/                   IMAD.MOV.U32 R7, RZ, RZ, 0x4 ;
+      [B------:R-:W-:-:S02]         /*1430*/                   LOP3.LUT R6, R6, 0xffffffe0, R247, 0xe2, !PT ;
+      [B------:R-:W-:-:S01]         /*1440*/                   IMMA.16832.S8.S8 R212, R196.ROW, R0.COL, R212 ;
+      [B------:R-:W-:Y:S04]         /*1450*/                   IMAD.WIDE R250, R6, R7, c[0x0][0x170] ;
+      [B------:R-:W-:-:S02]         /*1460*/                   IMAD.WIDE R6, R6, R7, c[0x0][0x178] ;
+      [B------:R2:W5:-:S04]         /*1470*/                   LDG.E.CONSTANT R250, desc[UR6][R250.64+0x80] ;
+      [B------:R3:W5:-:S01]         /*1480*/                   LDG.E.CONSTANT R249, desc[UR6][R6.64+0x80] ;
+      [B-1----:R-:W-:-:S02]         /*1490*/                   IADD3 R241, -R238, 0x3f3f3f3f, R234 ;
+      [B------:R-:W-:-:S02]         /*14a0*/              @!P0 LOP3.LUT R234, R76, R77, R78, 0x96, !PT ;
+      [B--2---:R-:W-:Y:S02]         /*14b0*/                   IADD3 R251, -R239, 0x3f3f3f3f, R235 ;
+      [B------:R-:W-:-:S02]         /*14c0*/                   IADD3 R232, -R236, 0x3f3f3f3f, R232 ;
+      [B------:R-:W-:-:S02]         /*14d0*/                   IADD3 R233, -R237, 0x3f3f3f3f, R233 ;
+      [B------:R-:W-:-:S02]         /*14e0*/              @!P0 LOP3.LUT R234, R243, R234, R79, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*14f0*/              @!P0 LOP3.LUT R235, R208, R209, R210, 0x96, !PT ;
+      [B---3--:R-:W-:-:S02]         /*1500*/                   PRMT R6, R232, 0x6420, R233 ;
+      [B------:R-:W-:Y:S02]         /*1510*/              @!P0 LOP3.LUT R243, R234, R235, R211, 0x96, !PT ;
+      [B------:R-:W-:-:S01]         /*1520*/                   PRMT R7, R241, 0x6420, R251 ;
+      [B------:R-:W-:Y:S02]         /*1530*/                   PRMT R0, R232, 0x7531, R233 ;
+      [B------:R-:W-:-:S01]         /*1540*/                   PRMT R1, R241, 0x7531, R251 ;
+      [B------:R-:W-:-:S06]         /*1550*/               @P0 BRA `(.L_x_1) ;
+      [B------:R-:W-:-:S02]         /*1560*/                   LOP3.LUT R234, R144, R145, R146, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1570*/                   LOP3.LUT R236, R72, R73, R74, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1580*/                   LOP3.LUT R2, R2, R234, R147, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1590*/                   LOP3.LUT R234, R120, R121, R122, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*15a0*/                   LOP3.LUT R236, R243, R236, R75, 0x96, !PT ;
+      [B------:R-:W-:Y:S02]         /*15b0*/                   LOP3.LUT R234, R5, R234, R123, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*15c0*/                   LOP3.LUT R5, R96, R97, R98, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*15d0*/                   LOP3.LUT R243, R212, R213, R214, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*15e0*/                   LOP3.LUT R242, R242, R5, R99, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*15f0*/                   LOP3.LUT R5, R48, R49, R50, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1600*/                   LOP3.LUT R243, R236, R243, R215, 0x96, !PT ;
+      [B------:R-:W-:Y:S02]         /*1610*/                   LOP3.LUT R2, R2, R5, R51, 0x96, !PT ;
+      [B------:R-:W-:Y:S04]         /*1620*/                   LOP3.LUT R5, R24, R25, R26, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1630*/                   LOP3.LUT R5, R234, R5, R27, 0x96, !PT ;
+      [B------:R-:W-:Y:S04]         /*1640*/                   LOP3.LUT R234, R156, R157, R158, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1650*/                   LOP3.LUT R242, R242, R234, R159, 0x96, !PT ;
+  .L_x_1:
+      [B------:R-:W-:-:S01]         /*1660*/                   IMMA.16832.S8.S8 R140, R168.ROW, R6.reuse.COL, R140 ;
+      [B------:R1:W2:-:S07]         /*1670*/                   LDSM.16.MT88.4 R236, [R240+0xc000] ;
+      [B------:R1:W3:-:S01]         /*1680*/                   LDSM.16.MT88.4 R232, [R252+0xc000] ;
+      [B------:R-:W-:-:S08]         /*1690*/                   IMMA.16832.S8.S8 R116, R172.ROW, R6.reuse.COL, R116 ;
+      [B------:R-:W-:-:S08]         /*16a0*/                   IMMA.16832.S8.S8 R92, R176.ROW, R6.reuse.COL, R92 ;
+      [B------:R-:W-:-:S08]         /*16b0*/                   IMMA.16832.S8.S8 R68, R180.ROW, R6.reuse.COL, R68 ;
+      [B------:R-:W-:-:S08]         /*16c0*/                   IMMA.16832.S8.S8 R44, R184.ROW, R6.reuse.COL, R44 ;
+      [B------:R-:W-:-:S08]         /*16d0*/                   IMMA.16832.S8.S8 R20, R188.ROW, R6.reuse.COL, R20 ;
+      [B------:R-:W-:-:S08]         /*16e0*/                   IMMA.16832.S8.S8 R160, R192.ROW, R6.reuse.COL, R160 ;
+      [B------:R-:W-:-:S07]         /*16f0*/                   IMMA.16832.S8.S8 R216, R196.ROW, R6.COL, R216 ;
+      [B------:R-:W-:-:S05]         /*1700*/               @P0 BRA `(.L_x_2) ;
+      [B-12---:R-:W-:-:S02]         /*1710*/                   LOP3.LUT R240, R140, R141, R142, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1720*/                   LOP3.LUT R252, R68, R69, R70, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1730*/                   LOP3.LUT R2, R2, R240, R143, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1740*/                   LOP3.LUT R240, R116, R117, R118, 0x96, !PT ;
+      [B------:R-:W-:Y:S02]         /*1750*/                   LOP3.LUT R252, R243, R252, R71, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1760*/                   LOP3.LUT R240, R5, R240, R119, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1770*/                   LOP3.LUT R5, R92, R93, R94, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1780*/                   LOP3.LUT R243, R216, R217, R218, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1790*/                   LOP3.LUT R242, R242, R5, R95, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*17a0*/                   LOP3.LUT R5, R44, R45, R46, 0x96, !PT ;
+      [B------:R-:W-:Y:S02]         /*17b0*/                   LOP3.LUT R243, R252, R243, R219, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*17c0*/                   LOP3.LUT R2, R2, R5, R47, 0x96, !PT ;
+      [B------:R-:W-:Y:S04]         /*17d0*/                   LOP3.LUT R5, R20, R21, R22, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*17e0*/                   LOP3.LUT R5, R240, R5, R23, 0x96, !PT ;
+      [B------:R-:W-:Y:S04]         /*17f0*/                   LOP3.LUT R240, R160, R161, R162, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1800*/                   LOP3.LUT R242, R242, R240, R163, 0x96, !PT ;
+  .L_x_2:
+      [B--23--:R-:W-:-:S01]         /*1810*/                   IADD3 R232, -R236, 0x3f3f3f3f, R232 ;
+      [B------:R-:W-:-:S01]         /*1820*/                   IMMA.16832.S8.S8 R136, R168.ROW, R0.reuse.COL, R136 ;
+      [B------:R-:W-:-:S02]         /*1830*/                   IADD3 R233, -R237, 0x3f3f3f3f, R233 ;
+      [B------:R-:W-:-:S02]         /*1840*/                   IADD3 R234, -R238, 0x3f3f3f3f, R234 ;
+      [B-1----:R-:W-:-:S02]         /*1850*/                   PRMT R240, R232, 0x6420, R233 ;
+      [B------:R-:W-:-:S01]         /*1860*/                   IADD3 R235, -R239, 0x3f3f3f3f, R235 ;
+      [B------:R-:W-:-:S03]         /*1870*/                   IMMA.16832.S8.S8 R112, R172.ROW, R0.COL, R112 ;
+      [B------:R-:W-:Y:S05]         /*1880*/                   PRMT R241, R234, 0x6420, R235 ;
+      [B------:R-:W-:-:S08]         /*1890*/                   IMMA.16832.S8.S8 R88, R176.ROW, R0.reuse.COL, R88 ;
+      [B------:R-:W-:-:S08]         /*18a0*/                   IMMA.16832.S8.S8 R64, R180.ROW, R0.reuse.COL, R64 ;
+      [B------:R-:W-:-:S08]         /*18b0*/                   IMMA.16832.S8.S8 R40, R184.ROW, R0.reuse.COL, R40 ;
+      [B------:R-:W-:-:S08]         /*18c0*/                   IMMA.16832.S8.S8 R16, R188.ROW, R0.reuse.COL, R16 ;
+      [B------:R-:W-:-:S08]         /*18d0*/                   IMMA.16832.S8.S8 R164, R192.ROW, R0.reuse.COL, R164 ;
+      [B------:R-:W-:-:S07]         /*18e0*/                   IMMA.16832.S8.S8 R220, R196.ROW, R0.COL, R220 ;
+      [B------:R-:W-:Y:S02]         /*18f0*/                   PRMT R6, R232, 0x7531, R233 ;
+      [B-----5:R-:W-:-:S02]         /*1900*/                   SHF.R.U32.HI R233, RZ, 0x10, R250.reuse ;
+      [B------:R-:W-:-:S02]         /*1910*/                   PRMT R7, R234, 0x7531, R235 ;
+      [B------:R-:W-:-:S02]         /*1920*/                   LOP3.LUT R250, R246, 0xffff, R250, 0x78, !PT ;
+      [B------:R-:W-:-:S01]         /*1930*/                   LOP3.LUT R236, R233, R246, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S05]         /*1940*/               @P0 BRA `(.L_x_3) ;
+      [B------:R-:W-:-:S02]         /*1950*/                   LOP3.LUT R232, R136, R137, R138, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1960*/                   LOP3.LUT R234, R64, R65, R66, 0x96, !PT ;
+      [B------:R-:W-:Y:S02]         /*1970*/                   LOP3.LUT R2, R2, R232, R139, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1980*/                   LOP3.LUT R232, R112, R113, R114, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1990*/                   LOP3.LUT R234, R243, R234, R67, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*19a0*/                   LOP3.LUT R232, R5, R232, R115, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*19b0*/                   LOP3.LUT R5, R88, R89, R90, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*19c0*/                   LOP3.LUT R243, R220, R221, R222, 0x96, !PT ;
+      [B------:R-:W-:Y:S02]         /*19d0*/                   LOP3.LUT R242, R242, R5, R91, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*19e0*/                   LOP3.LUT R5, R40, R41, R42, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*19f0*/                   LOP3.LUT R243, R234, R243, R223, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1a00*/                   LOP3.LUT R2, R2, R5, R43, 0x96, !PT ;
+      [B------:R-:W-:Y:S04]         /*1a10*/                   LOP3.LUT R5, R16, R17, R18, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1a20*/                   LOP3.LUT R5, R232, R5, R19, 0x96, !PT ;
+      [B------:R-:W-:Y:S04]         /*1a30*/                   LOP3.LUT R232, R164, R165, R166, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1a40*/                   LOP3.LUT R242, R242, R232, R167, 0x96, !PT ;
+  .L_x_3:
+      [B------:R-:W-:-:S01]         /*1a50*/                   LDSM.16.MT88.4 R232, [R250] ;
+      [B------:R-:W-:-:S01]         /*1a60*/                   ULOP3.LUT UR4, UR4, 0x1000, URZ, 0x3c, !UPT ;
+      [B------:R-:W-:-:S02]         /*1a70*/                   IMMA.16832.S8.S8 R228, R168.ROW, R240.reuse.COL, R228 ;
+      [B------:R-:W1:-:S06]         /*1a80*/                   LDSM.16.MT88.4 R236, [R236] ;
+      [B------:R-:W-:-:S08]         /*1a90*/                   IMMA.16832.S8.S8 R132, R172.ROW, R240.reuse.COL, R132 ;
+      [B------:R-:W-:-:S08]         /*1aa0*/                   IMMA.16832.S8.S8 R108, R176.ROW, R240.reuse.COL, R108 ;
+      [B------:R-:W-:-:S08]         /*1ab0*/                   IMMA.16832.S8.S8 R84, R180.ROW, R240.reuse.COL, R84 ;
+      [B------:R-:W-:-:S08]         /*1ac0*/                   IMMA.16832.S8.S8 R60, R184.ROW, R240.reuse.COL, R60 ;
+      [B------:R-:W-:-:S01]         /*1ad0*/                   IMMA.16832.S8.S8 R36, R188.ROW, R240.COL, R36 ;
+      [B-1----:R-:W-:Y:S02]         /*1ae0*/                   IADD3 R232, -R236, 0x3f3f3f3f, R232 ;
+      [B------:R-:W-:-:S02]         /*1af0*/                   IADD3 R237, -R237, 0x3f3f3f3f, R233 ;
+      [B------:R-:W-:-:S02]         /*1b00*/                   IADD3 R234, -R238, 0x3f3f3f3f, R234 ;
+      [B------:R-:W-:-:S01]         /*1b10*/                   IADD3 R239, -R239, 0x3f3f3f3f, R235 ;
+      [B------:R-:W-:-:S01]         /*1b20*/                   IMMA.16832.S8.S8 R12, R192.ROW, R240.COL, R12 ;
+      [B------:R-:W-:-:S02]         /*1b30*/                   PRMT R233, R232, 0x7531, R237 ;
+      [B------:R-:W-:-:S02]         /*1b40*/                   PRMT R235, R234, 0x7531, R239 ;
+      [B------:R-:W-:Y:S02]         /*1b50*/                   PRMT R232, R232, 0x6420, R237 ;
+      [B------:R-:W-:-:S01]         /*1b60*/                   PRMT R234, R234, 0x6420, R239 ;
+      [B------:R-:W-:-:S01]         /*1b70*/                   IMMA.16832.S8.S8 R200, R196.ROW, R240.COL, R200 ;
+      [B------:R-:W-:-:S02]         /*1b80*/                   LOP3.LUT R237, R245, 0x1f0, R248, 0xf8, !PT ;
+      [B------:R-:W-:Y:S03]         /*1b90*/                   SHF.R.U32.HI R239, RZ, 0x10, R249 ;
+      [B------:R1:W-:-:S01]         /*1ba0*/                   STS.128 [R237+UR4+0x10000], R232 ;
+      [B------:R-:W-:Y:S06]         /*1bb0*/                   LOP3.LUT R239, R239, R246, RZ, 0x3c, !PT ;
+      [B------:R-:W2:-:S01]         /*1bc0*/                   LDSM.16.MT88.4 R236, [R239+0x4000] ;
+      [B-1----:R-:W-:Y:S06]         /*1bd0*/                   LOP3.LUT R232, R246, 0xffff, R249, 0x78, !PT ;
+      [B------:R-:W1:-:S01]         /*1be0*/                   LDSM.16.MT88.4 R232, [R232+0x4000] ;
+      [B------:R-:W-:-:S05]         /*1bf0*/               @P0 BRA `(.L_x_4) ;
+      [B------:R-:W-:-:S02]         /*1c00*/                   LOP3.LUT R240, R228, R229, R230, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1c10*/                   LOP3.LUT R250, R84, R85, R86, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1c20*/                   LOP3.LUT R2, R2, R240, R231, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1c30*/                   LOP3.LUT R240, R132, R133, R134, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1c40*/                   LOP3.LUT R250, R243, R250, R87, 0x96, !PT ;
+      [B------:R-:W-:Y:S02]         /*1c50*/                   LOP3.LUT R240, R5, R240, R135, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1c60*/                   LOP3.LUT R5, R108, R109, R110, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1c70*/                   LOP3.LUT R243, R200, R201, R202, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1c80*/                   LOP3.LUT R242, R242, R5, R111, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1c90*/                   LOP3.LUT R5, R60, R61, R62, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1ca0*/                   LOP3.LUT R243, R250, R243, R203, 0x96, !PT ;
+      [B------:R-:W-:Y:S02]         /*1cb0*/                   LOP3.LUT R2, R2, R5, R63, 0x96, !PT ;
+      [B------:R-:W-:Y:S04]         /*1cc0*/                   LOP3.LUT R5, R36, R37, R38, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1cd0*/                   LOP3.LUT R5, R240, R5, R39, 0x96, !PT ;
+      [B------:R-:W-:Y:S04]         /*1ce0*/                   LOP3.LUT R240, R12, R13, R14, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1cf0*/                   LOP3.LUT R242, R242, R240, R15, 0x96, !PT ;
+  .L_x_4:
+      [B------:R-:W-:-:S01]         /*1d00*/                   BAR.SYNC.DEFER_BLOCKING 0x0 ;
+      [B-12---:R-:W-:-:S01]         /*1d10*/                   IADD3 R232, -R236, 0x3f3f3f3f, R232 ;
+      [B------:R-:W-:-:S01]         /*1d20*/                   IMMA.16832.S8.S8 R128, R168.ROW, R6.COL, R128 ;
+      [B------:R-:W-:-:S02]         /*1d30*/                   IADD3 R233, -R237, 0x3f3f3f3f, R233 ;
+      [B------:R-:W-:-:S02]         /*1d40*/                   IADD3 R234, -R238, 0x3f3f3f3f, R234 ;
+      [B------:R-:W-:Y:S03]         /*1d50*/                   IADD3 R235, -R239, 0x3f3f3f3f, R235 ;
+      [B------:R-:W-:-:S08]         /*1d60*/                   IMMA.16832.S8.S8 R104, R172.ROW, R6.reuse.COL, R104 ;
+      [B------:R-:W-:-:S01]         /*1d70*/                   IMMA.16832.S8.S8 R80, R176.ROW, R6.reuse.COL, R80 ;
+      [B------:R1:W2:-:S07]         /*1d80*/                   LDS.128 R168, [R244+UR4+0x10000] ;
+      [B------:R-:W-:-:S01]         /*1d90*/                   IMMA.16832.S8.S8 R56, R180.ROW, R6.reuse.COL, R56 ;
+      [B------:R1:W3:-:S04]         /*1da0*/                   LDS.128 R172, [R244+UR4+0x10200] ;
+      [B------:R1:W4:-:S03]         /*1db0*/                   LDS.128 R176, [R244+UR4+0x10400] ;
+      [B------:R-:W-:-:S01]         /*1dc0*/                   IMMA.16832.S8.S8 R32, R184.ROW, R6.reuse.COL, R32 ;
+      [B------:R1:W1:-:S04]         /*1dd0*/                   LDS.128 R180, [R244+UR4+0x10600] ;
+      [B------:R1:W1:-:S03]         /*1de0*/                   LDS.128 R184, [R244+UR4+0x10800] ;
+      [B------:R-:W-:-:S01]         /*1df0*/                   IMMA.16832.S8.S8 R8, R188.ROW, R6.reuse.COL, R8 ;
+      [B------:R1:W1:-:S07]         /*1e00*/                   LDS.128 R188, [R244+UR4+0x10a00] ;
+      [B------:R-:W-:-:S01]         /*1e10*/                   IMMA.16832.S8.S8 R204, R192.ROW, R6.reuse.COL, R204 ;
+      [B------:R1:W1:-:S07]         /*1e20*/                   LDS.128 R192, [R244+UR4+0x10c00] ;
+      [B------:R-:W-:-:S01]         /*1e30*/                   IMMA.16832.S8.S8 R224, R196.ROW, R6.COL, R224 ;
+      [B------:R1:W1:-:S06]         /*1e40*/                   LDS.128 R196, [R244+UR4+0x10e00] ;
+      [B------:R-:W-:Y:S02]         /*1e50*/                   PRMT R6, R232, 0x6420, R233 ;
+      [B------:R-:W-:-:S02]         /*1e60*/                   PRMT R0, R232, 0x7531, R233 ;
+      [B------:R-:W-:-:S02]         /*1e70*/                   PRMT R7, R234.reuse, 0x6420, R235.reuse ;
+      [B------:R-:W-:-:S01]         /*1e80*/                   PRMT R1, R234, 0x7531, R235 ;
+      [B------:R-:W-:-:S05]         /*1e90*/               @P0 BRA `(.L_x_5) ;
+      [B--234-:R-:W-:-:S02]         /*1ea0*/                   LOP3.LUT R234, R128, R129, R130, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1eb0*/                   LOP3.LUT R236, R56, R57, R58, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1ec0*/                   LOP3.LUT R2, R2, R234, R131, 0x96, !PT ;
+      [B------:R-:W-:Y:S02]         /*1ed0*/                   LOP3.LUT R234, R104, R105, R106, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1ee0*/                   LOP3.LUT R236, R243, R236, R59, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1ef0*/                   LOP3.LUT R234, R5, R234, R107, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1f00*/                   LOP3.LUT R5, R80, R81, R82, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1f10*/                   LOP3.LUT R243, R224, R225, R226, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1f20*/                   LOP3.LUT R242, R242, R5, R83, 0x96, !PT ;
+      [B------:R-:W-:Y:S02]         /*1f30*/                   LOP3.LUT R5, R32, R33, R34, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1f40*/                   LOP3.LUT R243, R236, R243, R227, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1f50*/                   LOP3.LUT R2, R2, R5, R35, 0x96, !PT ;
+      [B------:R-:W-:Y:S04]         /*1f60*/                   LOP3.LUT R5, R8, R9, R10, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1f70*/                   LOP3.LUT R5, R234, R5, R11, 0x96, !PT ;
+      [B------:R-:W-:Y:S04]         /*1f80*/                   LOP3.LUT R234, R204, R205, R206, 0x96, !PT ;
+      [B------:R-:W-:-:S02]         /*1f90*/                   LOP3.LUT R242, R242, R234, R207, 0x96, !PT ;
+  .L_x_5:
+      [B--234-:R-:W-:-:S05]         /*1fa0*/               @P0 BRA `(.L_x_6) ;
+      [B------:R-:W-:-:S02]         /*1fb0*/                   SHF.R.U32.HI R234, RZ, 0x5, R4 ;
+      [B------:R-:W-:-:S02]         /*1fc0*/                   ISETP.GE.U32.AND P0, PT, R3, 0x800, PT ;
+      [B------:R-:W-:-:S01]         /*1fd0*/                   LOP3.LUT R2, R242, R5, R2, 0x96, !PT ;
+      [B------:R-:W-:-:S01]         /*1fe0*/                   IMAD.SHL.U32 R235, R234, 0x10, RZ ;
+      [B------:R-:W-:-:S01]         /*1ff0*/                   SHF.R.U32.HI R234, RZ, 0x7, R3 ;
+      [B------:R-:W-:Y:S03]         /*2000*/                   IMAD.MOV.U32 R5, RZ, RZ, RZ ;
+      [B------:R-:W-:Y:S05]         /*2010*/                   LOP3.LUT R234, R235, 0xfffffff0, R234, 0xe2, !PT ;
+      [B------:R-:W-:Y:S05]         /*2020*/                   IMAD.SHL.U32 R234, R234, 0x20, RZ ;
+      [B------:R-:W-:Y:S05]         /*2030*/                   LOP3.LUT R234, R234, 0xffffffe0, R247, 0xe2, !PT ;
+      [B------:R-:W-:-:S01]         /*2040*/                   IMAD.SHL.U32 R237, R234, 0x4, RZ ;
+      [B------:R-:W-:-:S01]         /*2050*/                   LOP3.LUT R234, R243, R2, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2060*/                   IMAD.MOV.U32 R2, RZ, RZ, RZ ;
+      [B------:R-:W-:-:S02]         /*2070*/                   CS2R R242, SRZ ;
+      [B------:R-:W2:-:S02]         /*2080*/               @P0 LDS R235, [R237+0x12000] ;
+      [B--2---:R-:W-:Y:S04]         /*2090*/               @P0 SHF.L.W.U32.HI R235, R235, 0xd, R235 ;
+      [B------:R-:W-:Y:S05]         /*20a0*/               @P0 LOP3.LUT R234, R235, R234, RZ, 0x3c, !PT ;
+      [B------:R2:W-:-:S02]         /*20b0*/                   STS [R237+0x12000], R234 ;
+  .L_x_6:
+      [B------:R-:W-:Y:S04]         /*20c0*/                   IADD3 R3, R3, 0x20, RZ ;
+      [B------:R-:W-:Y:S13]         /*20d0*/                   ISETP.GE.AND P0, PT, R3, c[0x0][0x1bc], PT ;
+      [B------:R-:W-:-:S01]         /*20e0*/               @P0 CALL.REL.NOINC `(.L_x_0) ;
+      [B------:R-:W-:-:S05]         /*20f0*/                   BRA `(.L_x_7) ;
+  .L_x_0:
+      [B------:R-:W-:-:S02]         /*2100*/                   IMAD.MOV.U32 R8, RZ, RZ, c[0x0][0x190] ;
+      [B------:R-:W-:Y:S05]         /*2110*/                   IMAD.MOV.U32 R9, RZ, RZ, c[0x0][0x194] ;
+      [B------:R3:W4:-:S04]         /*2120*/                   LDG.E.CONSTANT R34, desc[UR6][R8.64+0x1c] ;
+      [B------:R3:W4:-:S04]         /*2130*/                   LDG.E.CONSTANT R15, desc[UR6][R8.64+0xc] ;
+      [B------:R3:W5:-:S04]         /*2140*/                   LDG.E.CONSTANT R23, desc[UR6][R8.64+0x10] ;
+      [B------:R3:W5:-:S04]         /*2150*/                   LDG.E.CONSTANT R22, desc[UR6][R8.64] ;
+      [B--2---:R3:W2:-:S04]         /*2160*/                   LDG.E.CONSTANT R30, desc[UR6][R8.64+0x18] ;
+      [B------:R3:W2:-:S04]         /*2170*/                   LDG.E.CONSTANT R26, desc[UR6][R8.64+0x8] ;
+      [B------:R3:W2:-:S04]         /*2180*/                   LDG.E.CONSTANT R27, desc[UR6][R8.64+0x14] ;
+      [B------:R3:W2:-:S01]         /*2190*/                   LDG.E.CONSTANT R24, desc[UR6][R8.64+0x4] ;
+      [B------:R-:W-:Y:S05]         /*21a0*/                   SHF.R.U32.HI R4, RZ, 0x5, R4 ;
+      [B------:R-:W-:Y:S05]         /*21b0*/                   IMAD.SHL.U32 R0, R4, 0x200, RZ ;
+      [B------:R-:W-:Y:S05]         /*21c0*/                   LOP3.LUT R21, R0, 0xfffffe00, R247, 0xe2, !PT ;
+      [B------:R-:W4:-:S04]         /*21d0*/                   LDS R11, [R21.X4+0x12300] ;
+      [B------:R-:W5:-:S04]         /*21e0*/                   LDS R10, [R21.X4+0x12000] ;
+      [B------:R-:W2:-:S04]         /*21f0*/                   LDS R5, [R21.X4+0x12200] ;
+      [B------:R-:W1:-:S04]         /*2200*/                   LDS R6, [R21.X4+0x12100] ;
+      [B------:R-:W1:-:S04]         /*2210*/                   LDS R7, [R21.X4+0x12380] ;
+      [B------:R-:W1:-:S04]         /*2220*/                   LDS R12, [R21.X4+0x12080] ;
+      [B---3--:R-:W3:-:S04]         /*2230*/                   LDS R8, [R21.X4+0x12180] ;
+      [B------:R-:W1:-:S04]         /*2240*/                   LDS R13, [R21.X4+0x12280] ;
+      [B------:R-:W-:-:S04]         /*2250*/                   LDS R18, [R21.X4+0x12700] ;
+      [B------:R-:W-:-:S04]         /*2260*/                   LDS R14, [R21.X4+0x12400] ;
+      [B------:R-:W-:-:S04]         /*2270*/                   LDS R9, [R21.X4+0x12480] ;
+      [B------:R-:W-:-:S04]         /*2280*/                   LDS R16, [R21.X4+0x12500] ;
+      [B------:R-:W-:-:S04]         /*2290*/                   LDS R19, [R21.X4+0x12580] ;
+      [B------:R-:W-:-:S04]         /*22a0*/                   LDS R17, [R21.X4+0x12680] ;
+      [B------:R-:W-:-:S01]         /*22b0*/                   LDS R20, [R21.X4+0x12780] ;
+      [B----4-:R-:W-:Y:S03]         /*22c0*/                   IADD3 R36, R11, R34, R15 ;
+      [B------:R4:W3:-:S02]         /*22d0*/                   LDS R15, [R21.X4+0x12600] ;
+      [B------:R-:W-:Y:S05]         /*22e0*/                   IMAD.U32 R25, R36, 0x10000, RZ ;
+      [B------:R-:W-:-:S02]         /*22f0*/                   LOP3.LUT R31, R25, 0x1b0000, RZ, 0x3c, !PT ;
+      [B-----5:R-:W-:-:S02]         /*2300*/                   IADD3 R25, R10, R23, R22 ;
+      [B--2---:R-:W-:-:S02]         /*2310*/                   IADD3 R32, R5, R30, R26 ;
+      [B------:R-:W-:-:S02]         /*2320*/                   LEA.HI R31, R36, R31, RZ, 0x10 ;
+      [B------:R-:W-:-:S01]         /*2330*/                   SHF.L.W.U32.HI R22, R25, 0x10, R25 ;
+      [B------:R-:W-:-:S01]         /*2340*/                   IMAD.U32 R28, R32, 0x10000, RZ ;
+      [B-1----:R-:W-:Y:S02]         /*2350*/                   IADD3 R29, R6, R27, R24 ;
+      [B------:R-:W-:-:S02]         /*2360*/                   IADD3 R37, R31, c[0x3][0xc], RZ ;
+      [B------:R-:W-:-:S02]         /*2370*/                   SHF.L.W.U32.HI R26, R29, 0x10, R29 ;
+      [B------:R-:W-:-:S02]         /*2380*/                   IADD3 R24, R22, c[0x3][0x0], RZ ;
+      [B----4-:R-:W-:-:S02]         /*2390*/                   LOP3.LUT R21, R28, 0x400000, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*23a0*/                   IADD3 R28, R26, c[0x3][0x4], RZ ;
+      [B------:R-:W-:Y:S02]         /*23b0*/                   LOP3.LUT R34, R34, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*23c0*/                   LOP3.LUT R23, R23, R24, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*23d0*/                   LEA.HI R33, R32, R21, RZ, 0x10 ;
+      [B------:R-:W-:-:S02]         /*23e0*/                   LOP3.LUT R27, R27, R28, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*23f0*/                   SHF.L.W.U32.HI R34, R34, 0x14, R34 ;
+      [B------:R-:W-:-:S02]         /*2400*/                   SHF.L.W.U32.HI R23, R23, 0x14, R23 ;
+      [B------:R-:W-:Y:S02]         /*2410*/                   IADD3 R35, R33, c[0x3][0x8], RZ ;
+      [B------:R-:W-:-:S02]         /*2420*/                   SHF.L.W.U32.HI R27, R27, 0x14, R27 ;
+      [B------:R-:W-:-:S02]         /*2430*/                   IADD3 R36, R7, R34, R36 ;
+      [B------:R-:W-:-:S02]         /*2440*/                   IADD3 R25, R12, R23, R25 ;
+      [B------:R-:W-:-:S02]         /*2450*/                   LOP3.LUT R30, R30, R35, RZ, 0x3c, !PT ;
+      [B---3--:R-:W-:-:S02]         /*2460*/                   IADD3 R29, R8, R27, R29 ;
+      [B------:R-:W-:Y:S02]         /*2470*/                   LOP3.LUT R31, R31, R36, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2480*/                   LOP3.LUT R22, R22, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2490*/                   SHF.L.W.U32.HI R30, R30, 0x14, R30 ;
+      [B------:R-:W-:-:S02]         /*24a0*/                   LOP3.LUT R26, R26, R29, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*24b0*/                   SHF.L.W.U32.HI R38, R31, 0x18, R31 ;
+      [B------:R-:W-:-:S02]         /*24c0*/                   SHF.L.W.U32.HI R21, R22, 0x18, R22 ;
+      [B------:R-:W-:-:S01]         /*24d0*/                   IADD3 R32, R13, R30, R32 ;
+      [B------:R-:W-:-:S01]         /*24e0*/                   IMAD.IADD R37, R37, 0x1, R38 ;
+      [B------:R-:W-:-:S01]         /*24f0*/                   SHF.L.W.U32.HI R31, R26, 0x18, R26 ;
+      [B------:R-:W-:-:S01]         /*2500*/                   IMAD.IADD R24, R24, 0x1, R21 ;
+      [B------:R-:W-:Y:S02]         /*2510*/                   LOP3.LUT R33, R33, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2520*/                   LOP3.LUT R34, R34, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2530*/                   IMAD.IADD R28, R28, 0x1, R31 ;
+      [B------:R-:W-:-:S02]         /*2540*/                   LOP3.LUT R23, R23, R24, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2550*/                   SHF.L.W.U32.HI R22, R33, 0x18, R33 ;
+      [B------:R-:W-:-:S02]         /*2560*/                   LOP3.LUT R27, R27, R28, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2570*/                   SHF.L.W.U32.HI R34, R34, 0x19, R34 ;
+      [B------:R-:W-:-:S01]         /*2580*/                   IMAD.IADD R35, R35, 0x1, R22 ;
+      [B------:R-:W-:Y:S02]         /*2590*/                   SHF.L.W.U32.HI R23, R23, 0x19, R23 ;
+      [B------:R-:W-:-:S02]         /*25a0*/                   SHF.L.W.U32.HI R27, R27, 0x19, R27 ;
+      [B------:R-:W-:-:S02]         /*25b0*/                   IADD3 R32, R15, R34, R32 ;
+      [B------:R-:W-:-:S02]         /*25c0*/                   IADD3 R39, R18, R23, R36 ;
+      [B------:R-:W-:-:S02]         /*25d0*/                   LOP3.LUT R30, R30, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*25e0*/                   IADD3 R25, R14, R27, R25 ;
+      [B------:R-:W-:Y:S02]         /*25f0*/                   LOP3.LUT R31, R31, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2600*/                   LOP3.LUT R22, R22, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2610*/                   SHF.L.W.U32.HI R30, R30, 0x19, R30 ;
+      [B------:R-:W-:-:S02]         /*2620*/                   LOP3.LUT R38, R38, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2630*/                   SHF.L.W.U32.HI R31, R31, 0x10, R31 ;
+      [B------:R-:W-:-:S02]         /*2640*/                   SHF.L.W.U32.HI R41, R22, 0x10, R22 ;
+      [B------:R-:W-:-:S01]         /*2650*/                   IADD3 R26, R16, R30, R29 ;
+      [B------:R-:W-:-:S01]         /*2660*/                   IMAD.IADD R33, R24, 0x1, R31 ;
+      [B------:R-:W-:-:S01]         /*2670*/                   SHF.L.W.U32.HI R38, R38, 0x10, R38 ;
+      [B------:R-:W-:-:S01]         /*2680*/                   IMAD.IADD R40, R28, 0x1, R41 ;
+      [B------:R-:W-:Y:S02]         /*2690*/                   LOP3.LUT R21, R21, R26, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*26a0*/                   LOP3.LUT R34, R34, R33, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*26b0*/                   IMAD.IADD R22, R35, 0x1, R38 ;
+      [B------:R-:W-:-:S02]         /*26c0*/                   LOP3.LUT R23, R23, R40, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*26d0*/                   SHF.L.W.U32.HI R28, R21, 0x10, R21 ;
+      [B------:R-:W-:-:S02]         /*26e0*/                   LOP3.LUT R27, R27, R22, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*26f0*/                   SHF.L.W.U32.HI R34, R34, 0x14, R34 ;
+      [B------:R-:W-:-:S01]         /*2700*/                   IMAD.IADD R37, R37, 0x1, R28 ;
+      [B------:R-:W-:Y:S02]         /*2710*/                   SHF.L.W.U32.HI R35, R23, 0x14, R23 ;
+      [B------:R-:W-:-:S02]         /*2720*/                   SHF.L.W.U32.HI R24, R27, 0x14, R27 ;
+      [B------:R-:W-:-:S02]         /*2730*/                   IADD3 R32, R17, R34, R32 ;
+      [B------:R-:W-:-:S02]         /*2740*/                   IADD3 R42, R20, R35, R39 ;
+      [B------:R-:W-:-:S02]         /*2750*/                   LOP3.LUT R30, R30, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2760*/                   IADD3 R25, R9, R24, R25 ;
+      [B------:R-:W-:Y:S02]         /*2770*/                   LOP3.LUT R31, R31, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2780*/                   LOP3.LUT R41, R41, R42, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2790*/                   SHF.L.W.U32.HI R30, R30, 0x14, R30 ;
+      [B------:R-:W-:-:S02]         /*27a0*/                   LOP3.LUT R38, R38, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*27b0*/                   SHF.L.W.U32.HI R36, R31, 0x18, R31 ;
+      [B------:R-:W-:-:S02]         /*27c0*/                   SHF.L.W.U32.HI R41, R41, 0x18, R41 ;
+      [B------:R-:W-:-:S01]         /*27d0*/                   IADD3 R29, R19, R30, R26 ;
+      [B------:R-:W-:-:S01]         /*27e0*/                   IMAD.IADD R33, R33, 0x1, R36 ;
+      [B------:R-:W-:-:S01]         /*27f0*/                   SHF.L.W.U32.HI R21, R38, 0x18, R38 ;
+      [B------:R-:W-:-:S01]         /*2800*/                   IMAD.IADD R40, R40, 0x1, R41 ;
+      [B------:R-:W-:Y:S02]         /*2810*/                   LOP3.LUT R28, R28, R29, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2820*/                   LOP3.LUT R34, R34, R33, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2830*/                   IMAD.IADD R23, R22, 0x1, R21 ;
+      [B------:R-:W-:-:S02]         /*2840*/                   LOP3.LUT R35, R35, R40, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2850*/                   SHF.L.W.U32.HI R28, R28, 0x18, R28 ;
+      [B------:R-:W-:-:S02]         /*2860*/                   LOP3.LUT R24, R24, R23, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2870*/                   SHF.L.W.U32.HI R34, R34, 0x19, R34 ;
+      [B------:R-:W-:-:S01]         /*2880*/                   IMAD.IADD R37, R37, 0x1, R28 ;
+      [B------:R-:W-:Y:S02]         /*2890*/                   SHF.L.W.U32.HI R35, R35, 0x19, R35 ;
+      [B------:R-:W-:-:S02]         /*28a0*/                   SHF.L.W.U32.HI R27, R24, 0x19, R24 ;
+      [B------:R-:W-:-:S02]         /*28b0*/                   IADD3 R42, R5, R34, R42 ;
+      [B------:R-:W-:-:S02]         /*28c0*/                   IADD3 R25, R6, R35, R25 ;
+      [B------:R-:W-:-:S02]         /*28d0*/                   LOP3.LUT R30, R30, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*28e0*/                   IADD3 R29, R8, R27, R29 ;
+      [B------:R-:W-:Y:S02]         /*28f0*/                   LOP3.LUT R21, R21, R42, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2900*/                   LOP3.LUT R28, R28, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2910*/                   SHF.L.W.U32.HI R30, R30, 0x19, R30 ;
+      [B------:R-:W-:-:S02]         /*2920*/                   LOP3.LUT R36, R36, R29, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2930*/                   SHF.L.W.U32.HI R38, R21, 0x10, R21 ;
+      [B------:R-:W-:-:S02]         /*2940*/                   SHF.L.W.U32.HI R28, R28, 0x10, R28 ;
+      [B------:R-:W-:-:S01]         /*2950*/                   IADD3 R32, R7, R30, R32 ;
+      [B------:R-:W-:-:S01]         /*2960*/                   IMAD.IADD R37, R37, 0x1, R38 ;
+      [B------:R-:W-:-:S01]         /*2970*/                   SHF.L.W.U32.HI R21, R36, 0x10, R36 ;
+      [B------:R-:W-:-:S01]         /*2980*/                   IMAD.IADD R22, R33, 0x1, R28 ;
+      [B------:R-:W-:Y:S02]         /*2990*/                   LOP3.LUT R41, R41, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*29a0*/                   LOP3.LUT R24, R34, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*29b0*/                   IMAD.IADD R40, R40, 0x1, R21 ;
+      [B------:R-:W-:-:S02]         /*29c0*/                   LOP3.LUT R35, R35, R22, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*29d0*/                   SHF.L.W.U32.HI R34, R41, 0x10, R41 ;
+      [B------:R-:W-:-:S02]         /*29e0*/                   LOP3.LUT R27, R27, R40, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*29f0*/                   SHF.L.W.U32.HI R36, R24, 0x14, R24 ;
+      [B------:R-:W-:-:S01]         /*2a00*/                   IMAD.IADD R31, R23, 0x1, R34 ;
+      [B------:R-:W-:Y:S02]         /*2a10*/                   SHF.L.W.U32.HI R24, R35, 0x14, R35 ;
+      [B------:R-:W-:-:S02]         /*2a20*/                   SHF.L.W.U32.HI R27, R27, 0x14, R27 ;
+      [B------:R-:W-:-:S02]         /*2a30*/                   IADD3 R35, R17, R36, R42 ;
+      [B------:R-:W-:-:S02]         /*2a40*/                   IADD3 R25, R11, R24, R25 ;
+      [B------:R-:W-:-:S02]         /*2a50*/                   LOP3.LUT R30, R30, R31, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2a60*/                   IADD3 R26, R16, R27, R29 ;
+      [B------:R-:W-:Y:S02]         /*2a70*/                   LOP3.LUT R38, R38, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2a80*/                   LOP3.LUT R28, R28, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2a90*/                   SHF.L.W.U32.HI R33, R30, 0x14, R30 ;
+      [B------:R-:W-:-:S02]         /*2aa0*/                   LOP3.LUT R23, R21, R26, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2ab0*/                   SHF.L.W.U32.HI R38, R38, 0x18, R38 ;
+      [B------:R-:W-:-:S02]         /*2ac0*/                   SHF.L.W.U32.HI R21, R28, 0x18, R28 ;
+      [B------:R-:W-:-:S01]         /*2ad0*/                   IADD3 R32, R10, R33, R32 ;
+      [B------:R-:W-:-:S01]         /*2ae0*/                   IMAD.IADD R37, R37, 0x1, R38 ;
+      [B------:R-:W-:-:S01]         /*2af0*/                   SHF.L.W.U32.HI R29, R23, 0x18, R23 ;
+      [B------:R-:W-:-:S01]         /*2b00*/                   IMAD.IADD R23, R22, 0x1, R21 ;
+      [B------:R-:W-:Y:S02]         /*2b10*/                   LOP3.LUT R34, R34, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2b20*/                   LOP3.LUT R36, R36, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2b30*/                   IMAD.IADD R40, R40, 0x1, R29 ;
+      [B------:R-:W-:-:S02]         /*2b40*/                   LOP3.LUT R24, R24, R23, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2b50*/                   SHF.L.W.U32.HI R34, R34, 0x18, R34 ;
+      [B------:R-:W-:-:S02]         /*2b60*/                   LOP3.LUT R22, R27, R40, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2b70*/                   SHF.L.W.U32.HI R36, R36, 0x19, R36 ;
+      [B------:R-:W-:-:S01]         /*2b80*/                   SHF.L.W.U32.HI R27, R24, 0x19, R24 ;
+      [B------:R-:W-:-:S01]         /*2b90*/                   IMAD.IADD R24, R31, 0x1, R34 ;
+      [B------:R-:W-:Y:S02]         /*2ba0*/                   IADD3 R32, R9, R36, R32 ;
+      [B------:R-:W-:-:S02]         /*2bb0*/                   SHF.L.W.U32.HI R22, R22, 0x19, R22 ;
+      [B------:R-:W-:-:S02]         /*2bc0*/                   IADD3 R39, R20, R27, R35 ;
+      [B------:R-:W-:-:S02]         /*2bd0*/                   LOP3.LUT R33, R33, R24, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2be0*/                   LOP3.LUT R29, R29, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2bf0*/                   IADD3 R25, R12, R22, R25 ;
+      [B------:R-:W-:Y:S02]         /*2c00*/                   LOP3.LUT R28, R34, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2c10*/                   SHF.L.W.U32.HI R33, R33, 0x19, R33 ;
+      [B------:R-:W-:-:S02]         /*2c20*/                   SHF.L.W.U32.HI R34, R29, 0x10, R29 ;
+      [B------:R-:W-:-:S02]         /*2c30*/                   LOP3.LUT R38, R38, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2c40*/                   SHF.L.W.U32.HI R41, R28, 0x10, R28 ;
+      [B------:R-:W-:-:S01]         /*2c50*/                   IADD3 R26, R15, R33, R26 ;
+      [B------:R-:W-:-:S01]         /*2c60*/                   IMAD.IADD R31, R23, 0x1, R34 ;
+      [B------:R-:W-:-:S01]         /*2c70*/                   SHF.L.W.U32.HI R29, R38, 0x10, R38 ;
+      [B------:R-:W-:-:S01]         /*2c80*/                   IMAD.IADD R40, R40, 0x1, R41 ;
+      [B------:R-:W-:Y:S02]         /*2c90*/                   LOP3.LUT R23, R21, R26, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2ca0*/                   LOP3.LUT R36, R36, R31, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2cb0*/                   IMAD.IADD R21, R24, 0x1, R29 ;
+      [B------:R-:W-:-:S02]         /*2cc0*/                   LOP3.LUT R27, R27, R40, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2cd0*/                   SHF.L.W.U32.HI R28, R23, 0x10, R23 ;
+      [B------:R-:W-:-:S02]         /*2ce0*/                   SHF.L.W.U32.HI R23, R36, 0x14, R36 ;
+      [B------:R-:W-:-:S01]         /*2cf0*/                   LOP3.LUT R22, R22, R21, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2d00*/                   IMAD.IADD R30, R37, 0x1, R28 ;
+      [B------:R-:W-:Y:S02]         /*2d10*/                   SHF.L.W.U32.HI R36, R27, 0x14, R27 ;
+      [B------:R-:W-:-:S02]         /*2d20*/                   IADD3 R35, R18, R23, R32 ;
+      [B------:R-:W-:-:S02]         /*2d30*/                   SHF.L.W.U32.HI R22, R22, 0x14, R22 ;
+      [B------:R-:W-:-:S02]         /*2d40*/                   IADD3 R32, R14, R36, R39 ;
+      [B------:R-:W-:-:S02]         /*2d50*/                   LOP3.LUT R33, R33, R30, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2d60*/                   LOP3.LUT R34, R34, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*2d70*/                   IADD3 R25, R19, R22, R25 ;
+      [B------:R-:W-:-:S02]         /*2d80*/                   LOP3.LUT R41, R41, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2d90*/                   SHF.L.W.U32.HI R33, R33, 0x14, R33 ;
+      [B------:R-:W-:-:S02]         /*2da0*/                   SHF.L.W.U32.HI R34, R34, 0x18, R34 ;
+      [B------:R-:W-:-:S02]         /*2db0*/                   LOP3.LUT R29, R29, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2dc0*/                   SHF.L.W.U32.HI R41, R41, 0x18, R41 ;
+      [B------:R-:W-:-:S01]         /*2dd0*/                   IADD3 R27, R13, R33, R26 ;
+      [B------:R-:W-:-:S01]         /*2de0*/                   IMAD.IADD R26, R31, 0x1, R34 ;
+      [B------:R-:W-:-:S01]         /*2df0*/                   SHF.L.W.U32.HI R24, R29, 0x18, R29 ;
+      [B------:R-:W-:-:S01]         /*2e00*/                   IMAD.IADD R31, R40, 0x1, R41 ;
+      [B------:R-:W-:Y:S02]         /*2e10*/                   LOP3.LUT R28, R28, R27, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2e20*/                   LOP3.LUT R23, R23, R26, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2e30*/                   IMAD.IADD R21, R21, 0x1, R24 ;
+      [B------:R-:W-:-:S02]         /*2e40*/                   LOP3.LUT R36, R36, R31, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2e50*/                   SHF.L.W.U32.HI R29, R28, 0x18, R28 ;
+      [B------:R-:W-:-:S02]         /*2e60*/                   SHF.L.W.U32.HI R28, R23, 0x19, R23 ;
+      [B------:R-:W-:-:S01]         /*2e70*/                   LOP3.LUT R22, R22, R21, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2e80*/                   IMAD.IADD R30, R30, 0x1, R29 ;
+      [B------:R-:W-:Y:S02]         /*2e90*/                   SHF.L.W.U32.HI R36, R36, 0x19, R36 ;
+      [B------:R-:W-:-:S02]         /*2ea0*/                   IADD3 R37, R7, R28, R32 ;
+      [B------:R-:W-:-:S02]         /*2eb0*/                   SHF.L.W.U32.HI R23, R22, 0x19, R22 ;
+      [B------:R-:W-:-:S02]         /*2ec0*/                   IADD3 R32, R8, R36, R25 ;
+      [B------:R-:W-:-:S02]         /*2ed0*/                   LOP3.LUT R33, R33, R30, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2ee0*/                   LOP3.LUT R24, R24, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*2ef0*/                   IADD3 R27, R16, R23, R27 ;
+      [B------:R-:W-:-:S02]         /*2f00*/                   LOP3.LUT R29, R29, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2f10*/                   SHF.L.W.U32.HI R22, R33, 0x19, R33 ;
+      [B------:R-:W-:-:S02]         /*2f20*/                   SHF.L.W.U32.HI R33, R24, 0x10, R24 ;
+      [B------:R-:W-:-:S02]         /*2f30*/                   LOP3.LUT R34, R34, R27, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2f40*/                   SHF.L.W.U32.HI R29, R29, 0x10, R29 ;
+      [B------:R-:W-:-:S01]         /*2f50*/                   IMAD.IADD R39, R30, 0x1, R33 ;
+      [B------:R-:W-:Y:S02]         /*2f60*/                   IADD3 R35, R17, R22, R35 ;
+      [B------:R-:W-:-:S01]         /*2f70*/                   SHF.L.W.U32.HI R34, R34, 0x10, R34 ;
+      [B------:R-:W-:-:S01]         /*2f80*/                   IMAD.IADD R25, R26, 0x1, R29 ;
+      [B------:R-:W-:-:S02]         /*2f90*/                   LOP3.LUT R41, R41, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2fa0*/                   LOP3.LUT R26, R28, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*2fb0*/                   IMAD.IADD R24, R31, 0x1, R34 ;
+      [B------:R-:W-:-:S02]         /*2fc0*/                   LOP3.LUT R36, R36, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*2fd0*/                   SHF.L.W.U32.HI R28, R41, 0x10, R41 ;
+      [B------:R-:W-:Y:S02]         /*2fe0*/                   SHF.L.W.U32.HI R38, R26, 0x14, R26 ;
+      [B------:R-:W-:-:S02]         /*2ff0*/                   LOP3.LUT R23, R23, R24, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3000*/                   SHF.L.W.U32.HI R36, R36, 0x14, R36 ;
+      [B------:R-:W-:-:S01]         /*3010*/                   IMAD.IADD R31, R21, 0x1, R28 ;
+      [B------:R-:W-:-:S02]         /*3020*/                   IADD3 R40, R18, R38, R37 ;
+      [B------:R-:W-:-:S02]         /*3030*/                   SHF.L.W.U32.HI R26, R23, 0x14, R23 ;
+      [B------:R-:W-:-:S02]         /*3040*/                   IADD3 R32, R5, R36, R32 ;
+      [B------:R-:W-:Y:S02]         /*3050*/                   LOP3.LUT R22, R22, R31, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3060*/                   LOP3.LUT R33, R33, R40, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3070*/                   IADD3 R27, R15, R26, R27 ;
+      [B------:R-:W-:-:S02]         /*3080*/                   LOP3.LUT R29, R29, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3090*/                   SHF.L.W.U32.HI R30, R22, 0x14, R22 ;
+      [B------:R-:W-:-:S02]         /*30a0*/                   SHF.L.W.U32.HI R42, R33, 0x18, R33 ;
+      [B------:R-:W-:Y:S02]         /*30b0*/                   LOP3.LUT R34, R34, R27, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*30c0*/                   SHF.L.W.U32.HI R22, R29, 0x18, R29 ;
+      [B------:R-:W-:-:S01]         /*30d0*/                   IMAD.IADD R39, R39, 0x1, R42 ;
+      [B------:R-:W-:-:S02]         /*30e0*/                   IADD3 R35, R6, R30, R35 ;
+      [B------:R-:W-:-:S01]         /*30f0*/                   SHF.L.W.U32.HI R23, R34, 0x18, R34 ;
+      [B------:R-:W-:-:S01]         /*3100*/                   IMAD.IADD R25, R25, 0x1, R22 ;
+      [B------:R-:W-:-:S02]         /*3110*/                   LOP3.LUT R28, R28, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3120*/                   LOP3.LUT R38, R38, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3130*/                   IMAD.IADD R29, R24, 0x1, R23 ;
+      [B------:R-:W-:Y:S02]         /*3140*/                   LOP3.LUT R36, R36, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3150*/                   SHF.L.W.U32.HI R28, R28, 0x18, R28 ;
+      [B------:R-:W-:-:S02]         /*3160*/                   SHF.L.W.U32.HI R38, R38, 0x19, R38 ;
+      [B------:R-:W-:-:S02]         /*3170*/                   LOP3.LUT R26, R26, R29, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3180*/                   SHF.L.W.U32.HI R21, R36, 0x19, R36 ;
+      [B------:R-:W-:-:S01]         /*3190*/                   IMAD.IADD R31, R31, 0x1, R28 ;
+      [B------:R-:W-:-:S02]         /*31a0*/                   IADD3 R35, R19, R38, R35 ;
+      [B------:R-:W-:Y:S02]         /*31b0*/                   SHF.L.W.U32.HI R26, R26, 0x19, R26 ;
+      [B------:R-:W-:-:S02]         /*31c0*/                   IADD3 R33, R14, R21, R40 ;
+      [B------:R-:W-:-:S02]         /*31d0*/                   LOP3.LUT R30, R30, R31, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*31e0*/                   LOP3.LUT R23, R23, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*31f0*/                   IADD3 R32, R11, R26, R32 ;
+      [B------:R-:W-:-:S02]         /*3200*/                   LOP3.LUT R28, R28, R33, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*3210*/                   SHF.L.W.U32.HI R30, R30, 0x19, R30 ;
+      [B------:R-:W-:-:S02]         /*3220*/                   SHF.L.W.U32.HI R24, R23, 0x10, R23 ;
+      [B------:R-:W-:-:S02]         /*3230*/                   LOP3.LUT R42, R42, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3240*/                   SHF.L.W.U32.HI R28, R28, 0x10, R28 ;
+      [B------:R-:W-:-:S01]         /*3250*/                   IMAD.IADD R25, R25, 0x1, R24 ;
+      [B------:R-:W-:-:S02]         /*3260*/                   IADD3 R27, R9, R30, R27 ;
+      [B------:R-:W-:-:S01]         /*3270*/                   SHF.L.W.U32.HI R42, R42, 0x10, R42 ;
+      [B------:R-:W-:-:S01]         /*3280*/                   IMAD.IADD R34, R29, 0x1, R28 ;
+      [B------:R-:W-:Y:S02]         /*3290*/                   LOP3.LUT R22, R22, R27, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*32a0*/                   LOP3.LUT R38, R38, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*32b0*/                   IMAD.IADD R31, R31, 0x1, R42 ;
+      [B------:R-:W-:-:S02]         /*32c0*/                   LOP3.LUT R21, R21, R34, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*32d0*/                   SHF.L.W.U32.HI R22, R22, 0x10, R22 ;
+      [B------:R-:W-:-:S02]         /*32e0*/                   SHF.L.W.U32.HI R38, R38, 0x14, R38 ;
+      [B------:R-:W-:-:S02]         /*32f0*/                   LOP3.LUT R26, R26, R31, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3300*/                   SHF.L.W.U32.HI R23, R21, 0x14, R21 ;
+      [B------:R-:W-:-:S01]         /*3310*/                   IMAD.IADD R39, R39, 0x1, R22 ;
+      [B------:R-:W-:Y:S02]         /*3320*/                   IADD3 R35, R20, R38, R35 ;
+      [B------:R-:W-:-:S02]         /*3330*/                   SHF.L.W.U32.HI R26, R26, 0x14, R26 ;
+      [B------:R-:W-:-:S02]         /*3340*/                   IADD3 R33, R12, R23, R33 ;
+      [B------:R-:W-:-:S02]         /*3350*/                   LOP3.LUT R30, R30, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3360*/                   LOP3.LUT R24, R24, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3370*/                   IADD3 R21, R13, R26, R32 ;
+      [B------:R-:W-:Y:S02]         /*3380*/                   LOP3.LUT R28, R28, R33, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3390*/                   SHF.L.W.U32.HI R30, R30, 0x14, R30 ;
+      [B------:R-:W-:-:S02]         /*33a0*/                   SHF.L.W.U32.HI R24, R24, 0x18, R24 ;
+      [B------:R-:W-:-:S02]         /*33b0*/                   LOP3.LUT R42, R42, R21, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*33c0*/                   SHF.L.W.U32.HI R29, R28, 0x18, R28 ;
+      [B------:R-:W-:-:S01]         /*33d0*/                   IMAD.IADD R25, R25, 0x1, R24 ;
+      [B------:R-:W-:-:S02]         /*33e0*/                   IADD3 R27, R10, R30, R27 ;
+      [B------:R-:W-:-:S01]         /*33f0*/                   SHF.L.W.U32.HI R42, R42, 0x18, R42 ;
+      [B------:R-:W-:-:S01]         /*3400*/                   IMAD.IADD R34, R34, 0x1, R29 ;
+      [B------:R-:W-:Y:S02]         /*3410*/                   LOP3.LUT R22, R22, R27, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3420*/                   LOP3.LUT R38, R38, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3430*/                   IMAD.IADD R31, R31, 0x1, R42 ;
+      [B------:R-:W-:-:S02]         /*3440*/                   LOP3.LUT R23, R23, R34, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3450*/                   SHF.L.W.U32.HI R22, R22, 0x18, R22 ;
+      [B------:R-:W-:-:S02]         /*3460*/                   SHF.L.W.U32.HI R38, R38, 0x19, R38 ;
+      [B------:R-:W-:-:S02]         /*3470*/                   LOP3.LUT R26, R26, R31, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3480*/                   SHF.L.W.U32.HI R23, R23, 0x19, R23 ;
+      [B------:R-:W-:-:S01]         /*3490*/                   IMAD.IADD R39, R39, 0x1, R22 ;
+      [B------:R-:W-:Y:S02]         /*34a0*/                   IADD3 R37, R17, R38, R33 ;
+      [B------:R-:W-:-:S02]         /*34b0*/                   SHF.L.W.U32.HI R26, R26, 0x19, R26 ;
+      [B------:R-:W-:-:S02]         /*34c0*/                   IADD3 R28, R16, R23, R21 ;
+      [B------:R-:W-:-:S02]         /*34d0*/                   LOP3.LUT R30, R30, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*34e0*/                   LOP3.LUT R42, R42, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*34f0*/                   IADD3 R27, R15, R26, R27 ;
+      [B------:R-:W-:Y:S02]         /*3500*/                   LOP3.LUT R22, R22, R28, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3510*/                   SHF.L.W.U32.HI R21, R30, 0x19, R30 ;
+      [B------:R-:W-:-:S02]         /*3520*/                   SHF.L.W.U32.HI R42, R42, 0x10, R42 ;
+      [B------:R-:W-:-:S02]         /*3530*/                   LOP3.LUT R24, R24, R27, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3540*/                   SHF.L.W.U32.HI R22, R22, 0x10, R22 ;
+      [B------:R-:W-:-:S01]         /*3550*/                   IMAD.IADD R39, R39, 0x1, R42 ;
+      [B------:R-:W-:-:S02]         /*3560*/                   IADD3 R35, R18, R21, R35 ;
+      [B------:R-:W-:-:S01]         /*3570*/                   SHF.L.W.U32.HI R33, R24, 0x10, R24 ;
+      [B------:R-:W-:-:S01]         /*3580*/                   IMAD.IADD R24, R25, 0x1, R22 ;
+      [B------:R-:W-:Y:S02]         /*3590*/                   LOP3.LUT R29, R29, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*35a0*/                   LOP3.LUT R38, R38, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*35b0*/                   IMAD.IADD R25, R34, 0x1, R33 ;
+      [B------:R-:W-:-:S02]         /*35c0*/                   LOP3.LUT R23, R23, R24, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*35d0*/                   SHF.L.W.U32.HI R32, R29, 0x10, R29 ;
+      [B------:R-:W-:-:S02]         /*35e0*/                   SHF.L.W.U32.HI R38, R38, 0x14, R38 ;
+      [B------:R-:W-:-:S02]         /*35f0*/                   LOP3.LUT R26, R26, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3600*/                   SHF.L.W.U32.HI R23, R23, 0x14, R23 ;
+      [B------:R-:W-:-:S01]         /*3610*/                   IMAD.IADD R34, R31, 0x1, R32 ;
+      [B------:R-:W-:Y:S02]         /*3620*/                   IADD3 R37, R20, R38, R37 ;
+      [B------:R-:W-:-:S02]         /*3630*/                   SHF.L.W.U32.HI R26, R26, 0x14, R26 ;
+      [B------:R-:W-:-:S02]         /*3640*/                   IADD3 R28, R7, R23, R28 ;
+      [B------:R-:W-:-:S02]         /*3650*/                   LOP3.LUT R21, R21, R34, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3660*/                   LOP3.LUT R42, R42, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3670*/                   IADD3 R30, R9, R26, R27 ;
+      [B------:R-:W-:Y:S02]         /*3680*/                   LOP3.LUT R22, R22, R28, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3690*/                   SHF.L.W.U32.HI R27, R21, 0x14, R21 ;
+      [B------:R-:W-:-:S02]         /*36a0*/                   SHF.L.W.U32.HI R42, R42, 0x18, R42 ;
+      [B------:R-:W-:-:S02]         /*36b0*/                   LOP3.LUT R33, R33, R30, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*36c0*/                   SHF.L.W.U32.HI R21, R22, 0x18, R22 ;
+      [B------:R-:W-:-:S01]         /*36d0*/                   IMAD.IADD R39, R39, 0x1, R42 ;
+      [B------:R-:W-:-:S02]         /*36e0*/                   IADD3 R35, R8, R27, R35 ;
+      [B------:R-:W-:-:S01]         /*36f0*/                   SHF.L.W.U32.HI R22, R33, 0x18, R33 ;
+      [B------:R-:W-:-:S01]         /*3700*/                   IMAD.IADD R24, R24, 0x1, R21 ;
+      [B------:R-:W-:Y:S02]         /*3710*/                   LOP3.LUT R32, R32, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3720*/                   LOP3.LUT R38, R38, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3730*/                   IMAD.IADD R25, R25, 0x1, R22 ;
+      [B------:R-:W-:-:S02]         /*3740*/                   LOP3.LUT R23, R23, R24, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3750*/                   SHF.L.W.U32.HI R29, R32, 0x18, R32 ;
+      [B------:R-:W-:-:S02]         /*3760*/                   SHF.L.W.U32.HI R38, R38, 0x19, R38 ;
+      [B------:R-:W-:-:S02]         /*3770*/                   LOP3.LUT R26, R26, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3780*/                   SHF.L.W.U32.HI R23, R23, 0x19, R23 ;
+      [B------:R-:W-:-:S01]         /*3790*/                   IMAD.IADD R34, R34, 0x1, R29 ;
+      [B------:R-:W-:Y:S02]         /*37a0*/                   IADD3 R35, R13, R38, R35 ;
+      [B------:R-:W-:-:S02]         /*37b0*/                   SHF.L.W.U32.HI R26, R26, 0x19, R26 ;
+      [B------:R-:W-:-:S02]         /*37c0*/                   IADD3 R36, R12, R23, R37 ;
+      [B------:R-:W-:-:S02]         /*37d0*/                   LOP3.LUT R27, R27, R34, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*37e0*/                   LOP3.LUT R22, R22, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*37f0*/                   IADD3 R31, R5, R26, R28 ;
+      [B------:R-:W-:Y:S02]         /*3800*/                   LOP3.LUT R29, R29, R36, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3810*/                   SHF.L.W.U32.HI R27, R27, 0x19, R27 ;
+      [B------:R-:W-:-:S02]         /*3820*/                   SHF.L.W.U32.HI R33, R22, 0x10, R22 ;
+      [B------:R-:W-:-:S02]         /*3830*/                   LOP3.LUT R42, R42, R31, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3840*/                   SHF.L.W.U32.HI R40, R29, 0x10, R29 ;
+      [B------:R-:W-:-:S01]         /*3850*/                   IMAD.IADD R37, R24, 0x1, R33 ;
+      [B------:R-:W-:-:S02]         /*3860*/                   IADD3 R30, R19, R27, R30 ;
+      [B------:R-:W-:-:S01]         /*3870*/                   SHF.L.W.U32.HI R29, R42, 0x10, R42 ;
+      [B------:R-:W-:-:S01]         /*3880*/                   IMAD.IADD R42, R25, 0x1, R40 ;
+      [B------:R-:W-:Y:S02]         /*3890*/                   LOP3.LUT R22, R21, R30, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*38a0*/                   LOP3.LUT R38, R38, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*38b0*/                   IMAD.IADD R21, R34, 0x1, R29 ;
+      [B------:R-:W-:-:S02]         /*38c0*/                   LOP3.LUT R23, R23, R42, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*38d0*/                   SHF.L.W.U32.HI R28, R22, 0x10, R22 ;
+      [B------:R-:W-:-:S02]         /*38e0*/                   SHF.L.W.U32.HI R38, R38, 0x14, R38 ;
+      [B------:R-:W-:-:S02]         /*38f0*/                   LOP3.LUT R26, R26, R21, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3900*/                   SHF.L.W.U32.HI R25, R23, 0x14, R23 ;
+      [B------:R-:W-:-:S01]         /*3910*/                   IMAD.IADD R32, R39, 0x1, R28 ;
+      [B------:R-:W-:Y:S02]         /*3920*/                   IADD3 R34, R14, R38, R35 ;
+      [B------:R-:W-:-:S02]         /*3930*/                   SHF.L.W.U32.HI R26, R26, 0x14, R26 ;
+      [B------:R-:W-:-:S02]         /*3940*/                   IADD3 R35, R11, R25, R36 ;
+      [B------:R-:W-:-:S02]         /*3950*/                   LOP3.LUT R27, R27, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3960*/                   LOP3.LUT R33, R33, R34, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3970*/                   IADD3 R22, R10, R26, R31 ;
+      [B------:R-:W-:Y:S02]         /*3980*/                   LOP3.LUT R40, R40, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3990*/                   SHF.L.W.U32.HI R27, R27, 0x14, R27 ;
+      [B------:R-:W-:-:S02]         /*39a0*/                   SHF.L.W.U32.HI R36, R33, 0x18, R33 ;
+      [B------:R-:W-:-:S02]         /*39b0*/                   LOP3.LUT R29, R29, R22, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*39c0*/                   SHF.L.W.U32.HI R31, R40, 0x18, R40 ;
+      [B------:R-:W-:-:S01]         /*39d0*/                   IMAD.IADD R37, R37, 0x1, R36 ;
+      [B------:R-:W-:-:S02]         /*39e0*/                   IADD3 R23, R6, R27, R30 ;
+      [B------:R-:W-:-:S01]         /*39f0*/                   SHF.L.W.U32.HI R24, R29, 0x18, R29 ;
+      [B------:R-:W-:-:S01]         /*3a00*/                   IMAD.IADD R42, R42, 0x1, R31 ;
+      [B------:R-:W-:Y:S02]         /*3a10*/                   LOP3.LUT R28, R28, R23, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3a20*/                   LOP3.LUT R38, R38, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3a30*/                   IMAD.IADD R21, R21, 0x1, R24 ;
+      [B------:R-:W-:-:S02]         /*3a40*/                   LOP3.LUT R30, R25, R42, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3a50*/                   SHF.L.W.U32.HI R25, R28, 0x18, R28 ;
+      [B------:R-:W-:-:S02]         /*3a60*/                   SHF.L.W.U32.HI R29, R38, 0x19, R38 ;
+      [B------:R-:W-:-:S01]         /*3a70*/                   LOP3.LUT R26, R26, R21, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3a80*/                   IMAD.IADD R32, R32, 0x1, R25 ;
+      [B------:R-:W-:Y:S02]         /*3a90*/                   SHF.L.W.U32.HI R30, R30, 0x19, R30 ;
+      [B------:R-:W-:-:S02]         /*3aa0*/                   IADD3 R35, R18, R29, R35 ;
+      [B------:R-:W-:-:S02]         /*3ab0*/                   SHF.L.W.U32.HI R26, R26, 0x19, R26 ;
+      [B------:R-:W-:-:S02]         /*3ac0*/                   IADD3 R22, R15, R30, R22 ;
+      [B------:R-:W-:-:S02]         /*3ad0*/                   LOP3.LUT R27, R27, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3ae0*/                   LOP3.LUT R24, R24, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*3af0*/                   IADD3 R23, R9, R26, R23 ;
+      [B------:R-:W-:-:S02]         /*3b00*/                   LOP3.LUT R25, R25, R22, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3b10*/                   SHF.L.W.U32.HI R27, R27, 0x19, R27 ;
+      [B------:R-:W-:-:S02]         /*3b20*/                   SHF.L.W.U32.HI R33, R24, 0x10, R24 ;
+      [B------:R-:W-:-:S01]         /*3b30*/                   LOP3.LUT R36, R36, R23, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3b40*/                   IMAD.MOV.U32 R2, RZ, RZ, c[0x0][0x198] ;
+      [B------:R-:W-:-:S01]         /*3b50*/                   SHF.L.W.U32.HI R24, R25, 0x10, R25 ;
+      [B------:R-:W-:-:S01]         /*3b60*/                   IMAD.MOV.U32 R3, RZ, RZ, c[0x0][0x19c] ;
+      [B------:R-:W-:-:S01]         /*3b70*/                   IADD3 R34, R20, R27, R34 ;
+      [B------:R-:W-:-:S01]         /*3b80*/                   IMAD.IADD R40, R32, 0x1, R33 ;
+      [B------:R-:W-:-:S01]         /*3b90*/                   SHF.L.W.U32.HI R25, R36, 0x10, R36 ;
+      [B------:R-:W-:-:S01]         /*3ba0*/                   IMAD.IADD R37, R37, 0x1, R24 ;
+      [B------:R-:W2:-:S01]         /*3bb0*/                   LDG.E.CONSTANT R0, desc[UR6][R2.64+0x1c] ;
+      [B------:R-:W-:Y:S02]         /*3bc0*/                   LOP3.LUT R28, R31, R34, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3bd0*/                   IMAD.IADD R31, R42, 0x1, R25 ;
+      [B------:R-:W-:-:S02]         /*3be0*/                   LOP3.LUT R29, R29, R40, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3bf0*/                   LOP3.LUT R30, R30, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3c00*/                   SHF.L.W.U32.HI R36, R28, 0x10, R28 ;
+      [B------:R-:W-:-:S02]         /*3c10*/                   SHF.L.W.U32.HI R29, R29, 0x14, R29 ;
+      [B------:R-:W-:-:S01]         /*3c20*/                   LOP3.LUT R26, R26, R31, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3c30*/                   IMAD.IADD R38, R21, 0x1, R36 ;
+      [B------:R-:W-:Y:S02]         /*3c40*/                   SHF.L.W.U32.HI R30, R30, 0x14, R30 ;
+      [B------:R-:W-:-:S02]         /*3c50*/                   IADD3 R42, R14, R29, R35 ;
+      [B------:R-:W-:-:S02]         /*3c60*/                   SHF.L.W.U32.HI R26, R26, 0x14, R26 ;
+      [B------:R-:W-:-:S02]         /*3c70*/                   IADD3 R22, R17, R30, R22 ;
+      [B------:R-:W-:-:S02]         /*3c80*/                   LOP3.LUT R27, R27, R38, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3c90*/                   LOP3.LUT R33, R33, R42, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*3ca0*/                   IADD3 R28, R19, R26, R23 ;
+      [B------:R-:W-:-:S02]         /*3cb0*/                   LOP3.LUT R24, R24, R22, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3cc0*/                   SHF.L.W.U32.HI R27, R27, 0x14, R27 ;
+      [B------:R-:W-:-:S02]         /*3cd0*/                   SHF.L.W.U32.HI R33, R33, 0x18, R33 ;
+      [B------:R-:W-:-:S02]         /*3ce0*/                   LOP3.LUT R25, R25, R28, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3cf0*/                   SHF.L.W.U32.HI R24, R24, 0x18, R24 ;
+      [B------:R-:W-:-:S01]         /*3d00*/                   IMAD.IADD R40, R40, 0x1, R33 ;
+      [B------:R-:W-:Y:S02]         /*3d10*/                   IADD3 R21, R16, R27, R34 ;
+      [B------:R-:W-:-:S01]         /*3d20*/                   SHF.L.W.U32.HI R32, R25, 0x18, R25 ;
+      [B------:R-:W-:-:S01]         /*3d30*/                   IMAD.IADD R37, R37, 0x1, R24 ;
+      [B------:R-:W-:-:S02]         /*3d40*/                   LOP3.LUT R36, R36, R21, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3d50*/                   LOP3.LUT R29, R29, R40, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3d60*/                   IMAD.IADD R31, R31, 0x1, R32 ;
+      [B------:R-:W-:-:S02]         /*3d70*/                   LOP3.LUT R30, R30, R37, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3d80*/                   SHF.L.W.U32.HI R23, R36, 0x18, R36 ;
+      [B------:R-:W-:Y:S02]         /*3d90*/                   SHF.L.W.U32.HI R29, R29, 0x19, R29 ;
+      [B------:R-:W-:-:S01]         /*3da0*/                   LOP3.LUT R26, R26, R31, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3db0*/                   IMAD.IADD R38, R38, 0x1, R23 ;
+      [B------:R-:W-:-:S02]         /*3dc0*/                   SHF.L.W.U32.HI R30, R30, 0x19, R30 ;
+      [B------:R-:W-:-:S02]         /*3dd0*/                   IADD3 R35, R10, R29, R21 ;
+      [B------:R-:W-:-:S02]         /*3de0*/                   SHF.L.W.U32.HI R26, R26, 0x19, R26 ;
+      [B------:R-:W-:-:S02]         /*3df0*/                   IADD3 R42, R11, R30, R42 ;
+      [B------:R-:W-:Y:S02]         /*3e00*/                   LOP3.LUT R27, R27, R38, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3e10*/                   LOP3.LUT R32, R32, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3e20*/                   IADD3 R22, R7, R26, R22 ;
+      [B------:R-:W-:-:S02]         /*3e30*/                   LOP3.LUT R23, R23, R42, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3e40*/                   SHF.L.W.U32.HI R27, R27, 0x19, R27 ;
+      [B------:R-:W-:-:S02]         /*3e50*/                   SHF.L.W.U32.HI R32, R32, 0x10, R32 ;
+      [B------:R-:W-:Y:S02]         /*3e60*/                   LOP3.LUT R33, R33, R22, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3e70*/                   SHF.L.W.U32.HI R34, R23, 0x10, R23 ;
+      [B------:R-:W-:-:S01]         /*3e80*/                   IADD3 R25, R13, R27, R28 ;
+      [B------:R-:W-:-:S01]         /*3e90*/                   IMAD.IADD R28, R37, 0x1, R32 ;
+      [B------:R-:W-:-:S01]         /*3ea0*/                   SHF.L.W.U32.HI R33, R33, 0x10, R33 ;
+      [B------:R-:W-:-:S01]         /*3eb0*/                   IMAD.IADD R39, R31, 0x1, R34 ;
+      [B------:R-:W-:-:S02]         /*3ec0*/                   LOP3.LUT R24, R24, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3ed0*/                   LOP3.LUT R23, R29, R28, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3ee0*/                   IMAD.IADD R21, R38, 0x1, R33 ;
+      [B------:R-:W-:Y:S02]         /*3ef0*/                   LOP3.LUT R30, R30, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3f00*/                   SHF.L.W.U32.HI R29, R24, 0x10, R24 ;
+      [B------:R-:W-:-:S02]         /*3f10*/                   SHF.L.W.U32.HI R31, R23, 0x14, R23 ;
+      [B------:R-:W-:-:S01]         /*3f20*/                   LOP3.LUT R26, R26, R21, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3f30*/                   IMAD.IADD R40, R40, 0x1, R29 ;
+      [B------:R-:W-:-:S02]         /*3f40*/                   SHF.L.W.U32.HI R36, R30, 0x14, R30 ;
+      [B------:R-:W-:-:S02]         /*3f50*/                   IADD3 R35, R12, R31, R35 ;
+      [B------:R-:W-:Y:S02]         /*3f60*/                   SHF.L.W.U32.HI R23, R26, 0x14, R26 ;
+      [B------:R-:W-:-:S02]         /*3f70*/                   IADD3 R41, R5, R36, R42 ;
+      [B------:R-:W-:-:S02]         /*3f80*/                   LOP3.LUT R27, R27, R40, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3f90*/                   LOP3.LUT R32, R32, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*3fa0*/                   IADD3 R22, R6, R23, R22 ;
+      [B------:R-:W-:-:S02]         /*3fb0*/                   LOP3.LUT R34, R34, R41, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*3fc0*/                   SHF.L.W.U32.HI R27, R27, 0x14, R27 ;
+      [B------:R-:W-:-:S02]         /*3fd0*/                   SHF.L.W.U32.HI R37, R32, 0x18, R32 ;
+      [B------:R-:W-:-:S02]         /*3fe0*/                   LOP3.LUT R33, R33, R22, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*3ff0*/                   SHF.L.W.U32.HI R34, R34, 0x18, R34 ;
+      [B------:R-:W-:-:S01]         /*4000*/                   IMAD.IADD R32, R28, 0x1, R37 ;
+      [B------:R-:W-:-:S02]         /*4010*/                   IADD3 R30, R8, R27, R25 ;
+      [B------:R-:W-:-:S01]         /*4020*/                   SHF.L.W.U32.HI R24, R33, 0x18, R33 ;
+      [B------:R-:W-:-:S01]         /*4030*/                   IMAD.IADD R39, R39, 0x1, R34 ;
+      [B------:R-:W-:Y:S02]         /*4040*/                   LOP3.LUT R29, R29, R30, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4050*/                   LOP3.LUT R31, R31, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4060*/                   IMAD.IADD R26, R21, 0x1, R24 ;
+      [B------:R-:W-:-:S02]         /*4070*/                   LOP3.LUT R36, R36, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4080*/                   SHF.L.W.U32.HI R29, R29, 0x18, R29 ;
+      [B------:R-:W-:-:S02]         /*4090*/                   SHF.L.W.U32.HI R31, R31, 0x19, R31 ;
+      [B------:R-:W-:-:S01]         /*40a0*/                   LOP3.LUT R23, R23, R26, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*40b0*/                   IMAD.IADD R40, R40, 0x1, R29 ;
+      [B------:R-:W-:Y:S02]         /*40c0*/                   SHF.L.W.U32.HI R36, R36, 0x19, R36 ;
+      [B------:R-:W-:-:S02]         /*40d0*/                   IADD3 R41, R20, R31, R41 ;
+      [B------:R-:W-:-:S02]         /*40e0*/                   SHF.L.W.U32.HI R28, R23, 0x19, R23 ;
+      [B------:R-:W-:-:S02]         /*40f0*/                   IADD3 R22, R9, R36, R22 ;
+      [B------:R-:W-:-:S02]         /*4100*/                   LOP3.LUT R27, R27, R40, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4110*/                   LOP3.LUT R24, R24, R41, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*4120*/                   IADD3 R30, R19, R28, R30 ;
+      [B------:R-:W-:-:S02]         /*4130*/                   LOP3.LUT R29, R29, R22, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4140*/                   SHF.L.W.U32.HI R27, R27, 0x19, R27 ;
+      [B------:R-:W-:-:S02]         /*4150*/                   SHF.L.W.U32.HI R33, R24, 0x10, R24 ;
+      [B------:R-:W-:-:S02]         /*4160*/                   LOP3.LUT R37, R37, R30, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4170*/                   SHF.L.W.U32.HI R29, R29, 0x10, R29 ;
+      [B------:R-:W-:-:S01]         /*4180*/                   IMAD.IADD R40, R40, 0x1, R33 ;
+      [B------:R-:W-:Y:S02]         /*4190*/                   IADD3 R35, R14, R27, R35 ;
+      [B------:R-:W-:-:S01]         /*41a0*/                   SHF.L.W.U32.HI R24, R37, 0x10, R37 ;
+      [B------:R-:W-:-:S01]         /*41b0*/                   IMAD.IADD R21, R32, 0x1, R29 ;
+      [B------:R-:W-:-:S02]         /*41c0*/                   LOP3.LUT R34, R34, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*41d0*/                   LOP3.LUT R23, R31, R40, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*41e0*/                   IMAD.IADD R39, R39, 0x1, R24 ;
+      [B------:R-:W-:-:S02]         /*41f0*/                   LOP3.LUT R36, R36, R21, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4200*/                   SHF.L.W.U32.HI R31, R34, 0x10, R34 ;
+      [B------:R-:W-:Y:S02]         /*4210*/                   SHF.L.W.U32.HI R37, R23, 0x14, R23 ;
+      [B------:R-:W-:-:S01]         /*4220*/                   LOP3.LUT R28, R28, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4230*/                   IMAD.IADD R32, R26, 0x1, R31 ;
+      [B------:R-:W-:-:S02]         /*4240*/                   SHF.L.W.U32.HI R23, R36, 0x14, R36 ;
+      [B------:R-:W-:-:S02]         /*4250*/                   IADD3 R36, R12, R37, R41 ;
+      [B------:R-:W-:-:S02]         /*4260*/                   SHF.L.W.U32.HI R28, R28, 0x14, R28 ;
+      [B------:R-:W-:-:S02]         /*4270*/                   IADD3 R22, R18, R23, R22 ;
+      [B------:R-:W-:Y:S02]         /*4280*/                   LOP3.LUT R27, R27, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4290*/                   LOP3.LUT R33, R33, R36, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*42a0*/                   IADD3 R25, R13, R28, R30 ;
+      [B------:R-:W-:-:S02]         /*42b0*/                   LOP3.LUT R29, R29, R22, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*42c0*/                   SHF.L.W.U32.HI R34, R27, 0x14, R27 ;
+      [B------:R-:W-:-:S02]         /*42d0*/                   SHF.L.W.U32.HI R33, R33, 0x18, R33 ;
+      [B------:R-:W-:Y:S02]         /*42e0*/                   LOP3.LUT R26, R24, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*42f0*/                   SHF.L.W.U32.HI R24, R29, 0x18, R29 ;
+      [B------:R-:W-:-:S01]         /*4300*/                   IMAD.IADD R40, R40, 0x1, R33 ;
+      [B------:R-:W-:-:S02]         /*4310*/                   IADD3 R35, R15, R34, R35 ;
+      [B------:R-:W-:-:S01]         /*4320*/                   SHF.L.W.U32.HI R30, R26, 0x18, R26 ;
+      [B------:R-:W-:-:S01]         /*4330*/                   IMAD.IADD R26, R21, 0x1, R24 ;
+      [B------:R-:W-:-:S02]         /*4340*/                   LOP3.LUT R31, R31, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4350*/                   LOP3.LUT R37, R37, R40, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4360*/                   IMAD.IADD R39, R39, 0x1, R30 ;
+      [B------:R-:W-:Y:S02]         /*4370*/                   LOP3.LUT R23, R23, R26, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4380*/                   SHF.L.W.U32.HI R31, R31, 0x18, R31 ;
+      [B------:R-:W-:-:S02]         /*4390*/                   SHF.L.W.U32.HI R37, R37, 0x19, R37 ;
+      [B------:R-:W-:-:S02]         /*43a0*/                   LOP3.LUT R21, R28, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*43b0*/                   SHF.L.W.U32.HI R28, R23, 0x19, R23 ;
+      [B------:R-:W-:-:S01]         /*43c0*/                   IMAD.IADD R23, R32, 0x1, R31 ;
+      [B------:R-:W-:-:S02]         /*43d0*/                   IADD3 R35, R6, R37, R35 ;
+      [B------:R-:W-:Y:S02]         /*43e0*/                   IADD3 R38, R5, R28, R36 ;
+      [B------:R-:W-:-:S02]         /*43f0*/                   LOP3.LUT R34, R34, R23, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4400*/                   LOP3.LUT R30, R30, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4410*/                   SHF.L.W.U32.HI R21, R21, 0x19, R21 ;
+      [B------:R-:W-:-:S02]         /*4420*/                   LOP3.LUT R27, R31, R38, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4430*/                   SHF.L.W.U32.HI R34, R34, 0x19, R34 ;
+      [B------:R-:W-:Y:S02]         /*4440*/                   SHF.L.W.U32.HI R31, R30, 0x10, R30 ;
+      [B------:R-:W-:-:S02]         /*4450*/                   IADD3 R22, R17, R21, R22 ;
+      [B------:R-:W-:-:S01]         /*4460*/                   SHF.L.W.U32.HI R42, R27, 0x10, R27 ;
+      [B------:R-:W-:-:S01]         /*4470*/                   IMAD.IADD R32, R26, 0x1, R31 ;
+      [B------:R-:W-:-:S02]         /*4480*/                   IADD3 R25, R10, R34, R25 ;
+      [B------:R-:W-:-:S01]         /*4490*/                   LOP3.LUT R33, R33, R22, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*44a0*/                   IMAD.IADD R39, R39, 0x1, R42 ;
+      [B------:R-:W-:-:S02]         /*44b0*/                   LOP3.LUT R26, R24, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*44c0*/                   SHF.L.W.U32.HI R30, R33, 0x10, R33 ;
+      [B------:R-:W-:-:S02]         /*44d0*/                   LOP3.LUT R37, R37, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*44e0*/                   LOP3.LUT R28, R28, R39, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*44f0*/                   SHF.L.W.U32.HI R27, R26, 0x10, R26 ;
+      [B------:R-:W-:-:S01]         /*4500*/                   IMAD.IADD R24, R23, 0x1, R30 ;
+      [B------:R-:W-:-:S02]         /*4510*/                   SHF.L.W.U32.HI R26, R37, 0x14, R37 ;
+      [B------:R-:W-:-:S01]         /*4520*/                   SHF.L.W.U32.HI R33, R28, 0x14, R28 ;
+      [B------:R-:W-:-:S01]         /*4530*/                   IMAD.IADD R29, R40, 0x1, R27 ;
+      [B------:R-:W-:Y:S02]         /*4540*/                   IADD3 R36, R11, R26, R35 ;
+      [B------:R-:W-:-:S02]         /*4550*/                   LOP3.LUT R21, R21, R24, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4560*/                   IADD3 R35, R7, R33, R38 ;
+      [B------:R-:W-:-:S02]         /*4570*/                   LOP3.LUT R34, R34, R29, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4580*/                   LOP3.LUT R31, R31, R36, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4590*/                   SHF.L.W.U32.HI R21, R21, 0x14, R21 ;
+      [B------:R-:W-:Y:S02]         /*45a0*/                   LOP3.LUT R42, R42, R35, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*45b0*/                   SHF.L.W.U32.HI R34, R34, 0x14, R34 ;
+      [B------:R-:W-:-:S02]         /*45c0*/                   SHF.L.W.U32.HI R31, R31, 0x18, R31 ;
+      [B------:R-:W-:-:S02]         /*45d0*/                   IADD3 R22, R8, R21, R22 ;
+      [B------:R-:W-:-:S02]         /*45e0*/                   SHF.L.W.U32.HI R42, R42, 0x18, R42 ;
+      [B------:R-:W-:-:S01]         /*45f0*/                   IADD3 R28, R16, R34, R25 ;
+      [B------:R-:W-:-:S01]         /*4600*/                   IMAD.IADD R25, R32, 0x1, R31 ;
+      [B------:R-:W-:-:S01]         /*4610*/                   LOP3.LUT R30, R30, R22, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4620*/                   IMAD.IADD R32, R39, 0x1, R42 ;
+      [B------:R-:W-:Y:S02]         /*4630*/                   LOP3.LUT R27, R27, R28, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4640*/                   SHF.L.W.U32.HI R23, R30, 0x18, R30 ;
+      [B------:R-:W-:-:S02]         /*4650*/                   LOP3.LUT R26, R26, R25, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4660*/                   LOP3.LUT R33, R33, R32, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4670*/                   IMAD.IADD R24, R24, 0x1, R23 ;
+      [B------:R-:W-:-:S02]         /*4680*/                   SHF.L.W.U32.HI R30, R27, 0x18, R27 ;
+      [B------:R-:W-:-:S02]         /*4690*/                   SHF.L.W.U32.HI R27, R26, 0x19, R26 ;
+      [B------:R-:W-:-:S01]         /*46a0*/                   SHF.L.W.U32.HI R33, R33, 0x19, R33 ;
+      [B------:R-:W-:-:S01]         /*46b0*/                   IMAD.IADD R29, R29, 0x1, R30 ;
+      [B------:R-:W-:Y:S02]         /*46c0*/                   IADD3 R14, R14, R27, R35 ;
+      [B------:R-:W-:-:S02]         /*46d0*/                   LOP3.LUT R21, R21, R24, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*46e0*/                   IADD3 R19, R19, R33, R22 ;
+      [B------:R-:W-:-:S02]         /*46f0*/                   LOP3.LUT R23, R23, R14, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4700*/                   SHF.L.W.U32.HI R26, R21, 0x19, R21 ;
+      [B------:R-:W-:-:S02]         /*4710*/                   LOP3.LUT R34, R34, R29, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*4720*/                   LOP3.LUT R30, R30, R19, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4730*/                   SHF.L.W.U32.HI R22, R23, 0x10, R23 ;
+      [B------:R-:W-:-:S02]         /*4740*/                   IADD3 R28, R13, R26, R28 ;
+      [B------:R-:W-:-:S02]         /*4750*/                   SHF.L.W.U32.HI R13, R34, 0x19, R34 ;
+      [B------:R-:W-:-:S01]         /*4760*/                   SHF.L.W.U32.HI R30, R30, 0x10, R30 ;
+      [B------:R-:W-:-:S01]         /*4770*/                   IMAD.IADD R34, R29, 0x1, R22 ;
+      [B------:R-:W-:-:S02]         /*4780*/                   IADD3 R36, R12, R13, R36 ;
+      [B------:R-:W-:-:S01]         /*4790*/                   LOP3.LUT R31, R31, R28, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*47a0*/                   IMAD.IADD R12, R25, 0x1, R30 ;
+      [B------:R-:W-:Y:S02]         /*47b0*/                   LOP3.LUT R27, R27, R34, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*47c0*/                   SHF.L.W.U32.HI R31, R31, 0x10, R31 ;
+      [B------:R-:W-:-:S02]         /*47d0*/                   LOP3.LUT R33, R33, R12, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*47e0*/                   LOP3.LUT R42, R42, R36, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*47f0*/                   SHF.L.W.U32.HI R27, R27, 0x14, R27 ;
+      [B------:R-:W-:-:S01]         /*4800*/                   IMAD.IADD R21, R32, 0x1, R31 ;
+      [B------:R-:W-:-:S02]         /*4810*/                   SHF.L.W.U32.HI R33, R33, 0x14, R33 ;
+      [B------:R-:W-:Y:S02]         /*4820*/                   SHF.L.W.U32.HI R25, R42, 0x10, R42 ;
+      [B------:R-:W-:-:S02]         /*4830*/                   IADD3 R29, R11, R27, R14 ;
+      [B------:R-:W-:-:S01]         /*4840*/                   IADD3 R19, R20, R33, R19 ;
+      [B------:R-:W-:-:S01]         /*4850*/                   IMAD.IADD R24, R24, 0x1, R25 ;
+      [B------:R-:W-:-:S02]         /*4860*/                   LOP3.LUT R26, R26, R21, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4870*/                   LOP3.LUT R22, R22, R29, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4880*/                   LOP3.LUT R30, R30, R19, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*4890*/                   SHF.L.W.U32.HI R23, R26, 0x14, R26 ;
+      [B------:R-:W-:-:S02]         /*48a0*/                   SHF.L.W.U32.HI R35, R22, 0x18, R22 ;
+      [B------:R-:W-:-:S02]         /*48b0*/                   LOP3.LUT R13, R13, R24, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*48c0*/                   SHF.L.W.U32.HI R11, R30, 0x18, R30 ;
+      [B------:R-:W-:-:S01]         /*48d0*/                   IMAD.IADD R34, R34, 0x1, R35 ;
+      [B------:R-:W-:-:S02]         /*48e0*/                   IADD3 R28, R10, R23, R28 ;
+      [B------:R-:W-:-:S01]         /*48f0*/                   SHF.L.W.U32.HI R13, R13, 0x14, R13 ;
+      [B------:R-:W-:-:S01]         /*4900*/                   IMAD.IADD R12, R12, 0x1, R11 ;
+      [B------:R-:W-:Y:S02]         /*4910*/                   LOP3.LUT R31, R31, R28, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4920*/                   IADD3 R9, R9, R13, R36 ;
+      [B------:R-:W-:-:S02]         /*4930*/                   LOP3.LUT R27, R27, R34, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4940*/                   SHF.L.W.U32.HI R14, R31, 0x18, R31 ;
+      [B------:R-:W-:-:S02]         /*4950*/                   LOP3.LUT R33, R33, R12, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4960*/                   LOP3.LUT R25, R25, R9, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4970*/                   SHF.L.W.U32.HI R27, R27, 0x19, R27 ;
+      [B------:R-:W-:-:S01]         /*4980*/                   IMAD.IADD R20, R21, 0x1, R14 ;
+      [B------:R-:W-:Y:S02]         /*4990*/                   SHF.L.W.U32.HI R10, R33, 0x19, R33 ;
+      [B------:R-:W-:-:S02]         /*49a0*/                   SHF.L.W.U32.HI R25, R25, 0x18, R25 ;
+      [B------:R-:W-:-:S02]         /*49b0*/                   IADD3 R8, R8, R27, R9 ;
+      [B------:R-:W-:-:S01]         /*49c0*/                   IADD3 R22, R7, R10, R29 ;
+      [B------:R-:W-:-:S01]         /*49d0*/                   IMAD.IADD R24, R24, 0x1, R25 ;
+      [B------:R-:W-:-:S02]         /*49e0*/                   LOP3.LUT R23, R23, R20, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*49f0*/                   LOP3.LUT R14, R14, R8, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*4a00*/                   LOP3.LUT R25, R25, R22, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4a10*/                   SHF.L.W.U32.HI R23, R23, 0x19, R23 ;
+      [B------:R-:W-:-:S02]         /*4a20*/                   SHF.L.W.U32.HI R7, R14, 0x10, R14 ;
+      [B------:R-:W-:-:S02]         /*4a30*/                   LOP3.LUT R13, R13, R24, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4a40*/                   SHF.L.W.U32.HI R25, R25, 0x10, R25 ;
+      [B------:R-:W-:-:S01]         /*4a50*/                   IMAD.IADD R12, R12, 0x1, R7 ;
+      [B------:R-:W-:-:S02]         /*4a60*/                   IADD3 R18, R18, R23, R19 ;
+      [B------:R-:W-:-:S01]         /*4a70*/                   SHF.L.W.U32.HI R13, R13, 0x19, R13 ;
+      [B------:R-:W-:-:S01]         /*4a80*/                   IMAD.IADD R9, R20, 0x1, R25 ;
+      [B------:R-:W-:Y:S02]         /*4a90*/                   LOP3.LUT R35, R35, R18, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4aa0*/                   IADD3 R6, R6, R13, R28 ;
+      [B------:R-:W-:-:S02]         /*4ab0*/                   LOP3.LUT R27, R27, R12, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4ac0*/                   SHF.L.W.U32.HI R35, R35, 0x10, R35 ;
+      [B------:R-:W-:-:S02]         /*4ad0*/                   LOP3.LUT R10, R10, R9, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4ae0*/                   LOP3.LUT R11, R11, R6, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4af0*/                   SHF.L.W.U32.HI R27, R27, 0x14, R27 ;
+      [B------:R-:W-:-:S01]         /*4b00*/                   IMAD.IADD R24, R24, 0x1, R35 ;
+      [B------:R-:W-:Y:S02]         /*4b10*/                   SHF.L.W.U32.HI R10, R10, 0x14, R10 ;
+      [B------:R-:W-:-:S02]         /*4b20*/                   SHF.L.W.U32.HI R11, R11, 0x10, R11 ;
+      [B------:R-:W-:-:S02]         /*4b30*/                   IADD3 R5, R5, R27, R8 ;
+      [B------:R-:W-:-:S01]         /*4b40*/                   IADD3 R17, R17, R10, R22 ;
+      [B------:R-:W-:-:S01]         /*4b50*/                   IMAD.IADD R34, R34, 0x1, R11 ;
+      [B------:R-:W-:-:S02]         /*4b60*/                   LOP3.LUT R23, R23, R24, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4b70*/                   LOP3.LUT R7, R7, R5, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*4b80*/                   LOP3.LUT R25, R25, R17, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4b90*/                   SHF.L.W.U32.HI R23, R23, 0x14, R23 ;
+      [B------:R-:W-:-:S02]         /*4ba0*/                   SHF.L.W.U32.HI R7, R7, 0x18, R7 ;
+      [B------:R-:W-:-:S02]         /*4bb0*/                   LOP3.LUT R13, R13, R34, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4bc0*/                   SHF.L.W.U32.HI R8, R25, 0x18, R25 ;
+      [B------:R-:W-:-:S01]         /*4bd0*/                   IMAD.IADD R12, R12, 0x1, R7 ;
+      [B------:R-:W-:-:S02]         /*4be0*/                   IADD3 R16, R16, R23, R18 ;
+      [B------:R-:W-:-:S01]         /*4bf0*/                   SHF.L.W.U32.HI R13, R13, 0x14, R13 ;
+      [B------:R-:W-:-:S01]         /*4c00*/                   IMAD.IADD R9, R9, 0x1, R8 ;
+      [B------:R-:W-:Y:S02]         /*4c10*/                   LOP3.LUT R35, R35, R16, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4c20*/                   IADD3 R6, R15, R13, R6 ;
+      [B------:R-:W-:-:S02]         /*4c30*/                   LOP3.LUT R27, R27, R12, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4c40*/                   SHF.L.W.U32.HI R35, R35, 0x18, R35 ;
+      [B------:R-:W-:-:S02]         /*4c50*/                   LOP3.LUT R10, R10, R9, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4c60*/                   LOP3.LUT R11, R11, R6.reuse, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*4c70*/                   LOP3.LUT R9, R9, R6, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4c80*/                   SHF.L.W.U32.HI R6, R27, 0x19, R27 ;
+      [B------:R-:W-:-:S01]         /*4c90*/                   IMAD.IADD R24, R24, 0x1, R35 ;
+      [B------:R-:W-:-:S02]         /*4ca0*/                   SHF.L.W.U32.HI R11, R11, 0x18, R11 ;
+      [B------:R-:W-:Y:S04]         /*4cb0*/                   LOP3.LUT R35, R35, R6, RZ, 0x3c, !PT ;
+      [B--2---:R-:W-:-:S01]         /*4cc0*/                   ISETP.GE.U32.AND P0, PT, R35, R0, PT ;
+      [B------:R-:W-:-:S01]         /*4cd0*/                   IMAD.IADD R34, R34, 0x1, R11 ;
+      [B------:R-:W-:Y:S04]         /*4ce0*/                   LOP3.LUT R23, R23, R24, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4cf0*/                   LOP3.LUT R13, R13, R34, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4d00*/                   BSSY B0, `(.L_x_8) ;
+      [B------:R-:W-:-:S02]         /*4d10*/                   SHF.L.W.U32.HI R10, R10, 0x19, R10 ;
+      [B------:R-:W-:-:S02]         /*4d20*/                   SHF.L.W.U32.HI R23, R23, 0x19, R23 ;
+      [B------:R-:W-:-:S02]         /*4d30*/                   SHF.L.W.U32.HI R13, R13, 0x19, R13 ;
+      [B------:R-:W-:-:S02]         /*4d40*/                   LOP3.LUT R15, R24, R5, RZ, 0x3c, !PT ;
+      [B------:R-:W-:Y:S02]         /*4d50*/                   LOP3.LUT R5, R12, R16, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4d60*/                   LOP3.LUT R17, R34, R17, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4d70*/                   LOP3.LUT R11, R11, R10, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S02]         /*4d80*/                   LOP3.LUT R23, R7, R23, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S01]         /*4d90*/                   LOP3.LUT R13, R8, R13, RZ, 0x3c, !PT ;
+      [B------:R-:W-:-:S05]         /*4da0*/              @!P0 BRA `(.L_x_9) ;
+      [B------:R-:W-:Y:S13]         /*4db0*/                   ISETP.GT.U32.AND P0, PT, R35, R0, PT ;
+  .L_x_13:
+      [B------:R-:W-:-:S05]         /*4dc0*/               @P0 EXIT ;
+      [B------:R-:W2:-:S02]         /*4dd0*/                   LDG.E.CONSTANT R0, desc[UR6][R2.64+0x18] ;
+      [B--2---:R-:W-:Y:S13]         /*4de0*/                   ISETP.GE.U32.AND P0, PT, R13, R0, PT ;
+      [B------:R-:W-:-:S05]         /*4df0*/              @!P0 BRA `(.L_x_9) ;
+      [B------:R-:W-:Y:S13]         /*4e00*/                   ISETP.GT.U32.AND P0, PT, R13, R0, PT ;
+  .L_x_14:
+      [B------:R-:W-:-:S05]         /*4e10*/               @P0 EXIT ;
+      [B------:R-:W2:-:S02]         /*4e20*/                   LDG.E.CONSTANT R0, desc[UR6][R2.64+0x14] ;
+      [B--2---:R-:W-:Y:S13]         /*4e30*/                   ISETP.GE.U32.AND P0, PT, R23, R0, PT ;
+      [B------:R-:W-:-:S05]         /*4e40*/              @!P0 BRA `(.L_x_9) ;
+      [B------:R-:W-:Y:S13]         /*4e50*/                   ISETP.GT.U32.AND P0, PT, R23, R0, PT ;
+  .L_x_15:
+      [B------:R-:W-:-:S05]         /*4e60*/               @P0 EXIT ;
+      [B------:R-:W2:-:S02]         /*4e70*/                   LDG.E.CONSTANT R0, desc[UR6][R2.64+0x10] ;
+      [B--2---:R-:W-:Y:S13]         /*4e80*/                   ISETP.GE.U32.AND P0, PT, R11, R0, PT ;
+      [B------:R-:W-:-:S05]         /*4e90*/              @!P0 BRA `(.L_x_9) ;
+      [B------:R-:W-:Y:S13]         /*4ea0*/                   ISETP.GT.U32.AND P0, PT, R11, R0, PT ;
+  .L_x_16:
+      [B------:R-:W-:-:S05]         /*4eb0*/               @P0 EXIT ;
+      [B------:R-:W2:-:S02]         /*4ec0*/                   LDG.E.CONSTANT R0, desc[UR6][R2.64+0xc] ;
+      [B--2---:R-:W-:Y:S13]         /*4ed0*/                   ISETP.GE.U32.AND P0, PT, R17, R0, PT ;
+      [B------:R-:W-:-:S05]         /*4ee0*/              @!P0 BRA `(.L_x_9) ;
+      [B------:R-:W-:Y:S13]         /*4ef0*/                   ISETP.GT.U32.AND P0, PT, R17, R0, PT ;
+  .L_x_17:
+      [B------:R-:W-:-:S05]         /*4f00*/               @P0 EXIT ;
+      [B------:R-:W2:-:S02]         /*4f10*/                   LDG.E.CONSTANT R0, desc[UR6][R2.64+0x8] ;
+      [B--2---:R-:W-:Y:S13]         /*4f20*/                   ISETP.GE.U32.AND P0, PT, R15, R0, PT ;
+      [B------:R-:W-:-:S05]         /*4f30*/              @!P0 BRA `(.L_x_9) ;
+      [B------:R-:W-:Y:S13]         /*4f40*/                   ISETP.GT.U32.AND P0, PT, R15, R0, PT ;
+  .L_x_18:
+      [B------:R-:W-:-:S05]         /*4f50*/               @P0 EXIT ;
+      [B------:R-:W2:-:S02]         /*4f60*/                   LDG.E.CONSTANT R0, desc[UR6][R2.64+0x4] ;
+      [B--2---:R-:W-:Y:S13]         /*4f70*/                   ISETP.GE.U32.AND P0, PT, R9, R0, PT ;
+      [B------:R-:W-:-:S05]         /*4f80*/              @!P0 BRA `(.L_x_9) ;
+      [B------:R-:W-:Y:S13]         /*4f90*/                   ISETP.GT.U32.AND P0, PT, R9, R0, PT ;
+  .L_x_19:
+      [B------:R-:W-:-:S05]         /*4fa0*/               @P0 EXIT ;
+      [B------:R-:W2:-:S02]         /*4fb0*/                   LDG.E.CONSTANT R2, desc[UR6][R2.64] ;
+      [B--2---:R-:W-:Y:S13]         /*4fc0*/                   ISETP.GT.U32.AND P0, PT, R5, R2, PT ;
+  .L_x_20:
+      [B------:R-:W-:-:S05]         /*4fd0*/               @P0 EXIT ;
+  .L_x_9:
+      [B------:R-:W-:-:S05]         /*4fe0*/                   BSYNC B0 ;
+  .L_x_8:
+      [B------:R-:W1:-:S01]         /*4ff0*/                   S2R R3, SR_LANEID ;
+  .L_x_11:
+  .CUASM_OFFSET_LABEL.k68.EIATTR_INT_WARP_WIDE_INSTR_OFFSETS.#:
+      [B------:R-:W-:-:S01]         /*5000*/                   VOTEU.ANY UR4, UPT, PT ;
+      [B------:R-:W-:-:S01]         /*5010*/                   IMAD.MOV.U32 R2, RZ, RZ, c[0x0][0x1a0] ;
+      [B------:R-:W1:-:S08]         /*5020*/                   FLO.U32 R6, UR4 ;
+      [B------:R-:W2:-:S01]         /*5030*/                   POPC R5, UR4 ;
+      [B-1----:R-:W-:-:S01]         /*5040*/                   ISETP.EQ.U32.AND P0, PT, R6, R3, PT ;
+      [B------:R-:W-:Y:S12]         /*5050*/                   IMAD.MOV.U32 R3, RZ, RZ, c[0x0][0x1a4] ;
+      [B--2---:R-:W2:-:S04]         /*5060*/               @P0 ATOMG.E.ADD.STRONG.GPU PT, R3, desc[UR6][R2.64], R5 ;
+      [B------:R-:W1:-:S02]         /*5070*/                   S2R R7, SR_LTMASK ;
+      [B-1----:R-:W-:Y:S06]         /*5080*/                   LOP3.LUT R7, R7, UR4, RZ, 0xc0, !PT ;
+      [B------:R-:W1:-:S01]         /*5090*/                   POPC R7, R7 ;
+  .L_x_12:
+  .CUASM_OFFSET_LABEL.k68.EIATTR_INT_WARP_WIDE_INSTR_OFFSETS.#:
+      [B--2---:R-:W1:-:S02]         /*50a0*/                   SHFL.IDX PT, R0, R3, R6, 0x1f ;
+      [B-1----:R-:W-:Y:S05]         /*50b0*/                   IMAD.IADD R0, R0, 0x1, R7 ;
+      [B------:R-:W-:Y:S13]         /*50c0*/                   ISETP.GE.AND P0, PT, R0, c[0x0][0x1b0], PT ;
+  .L_x_21:
+      [B------:R-:W-:-:S05]         /*50d0*/               @P0 EXIT ;
+      [B------:R-:W1:-:S02]         /*50e0*/                   S2R R3, SR_CTAID.X ;
+      [B-1----:R-:W-:-:S02]         /*50f0*/                   IMAD R4, R3, 0x8, R4 ;
+      [B------:R-:W-:-:S02]         /*5100*/                   IMAD.MOV.U32 R3, RZ, RZ, 0x4 ;
+      [B------:R-:W-:-:S02]         /*5110*/                   IMAD.SHL.U32 R4, R4, 0x20, RZ ;
+      [B------:R-:W-:Y:S03]         /*5120*/                   IMAD.WIDE R2, R0, R3, c[0x0][0x1a8] ;
+      [B------:R-:W-:Y:S05]         /*5130*/                   LOP3.LUT R247, R4, 0xffffffe0, R247, 0xe2, !PT ;
+      [B------:R-:W-:-:S01]         /*5140*/                   STG.E desc[UR6][R2.64], R247 ;
+  .L_x_22:
+      [B------:R-:W-:-:S05]         /*5150*/                   EXIT ;
+  .L_x_10:
+      [B------:R-:W-:Y:S00]         /*5160*/                   BRA `(.L_x_10);
+      [B------:R-:W-:Y:S00]         /*5170*/                   NOP;
+      [B------:R-:W-:Y:S00]         /*5180*/                   NOP;
+      [B------:R-:W-:Y:S00]         /*5190*/                   NOP;
+      [B------:R-:W-:Y:S00]         /*51a0*/                   NOP;
+      [B------:R-:W-:Y:S00]         /*51b0*/                   NOP;
+      [B------:R-:W-:Y:S00]         /*51c0*/                   NOP;
+      [B------:R-:W-:Y:S00]         /*51d0*/                   NOP;
+      [B------:R-:W-:Y:S00]         /*51e0*/                   NOP;
+      [B------:R-:W-:Y:S00]         /*51f0*/                   NOP;
+  .L_x_23:
+  
+  
+
+// --------------------- .nv.shared.k68                   --------------------------
+	.section	.nv.shared.k68,"aw",@nobits
+	.__section_name         0x49 	// offset in .shstrtab
+	.__section_type         SHT_NOBITS
+	.__section_flags        0x43
+	.__section_addr         0x0
+	.__section_offset       0x5900 	// maybe updated by assembler
+	.__section_size         0x0 	// maybe updated by assembler
+	.__section_link         0
+	.__section_info         0xc
+	.__section_entsize      0
+	.align                16 	// equivalent to set sh_addralign
+  	.sectionflags	@""
+  	.align	16
+  //-------------------------------------------------
+  //---------------- END of sections ----------------
+  //-------------------------------------------------
+
+
+// Program segment PT_PHDR, 5 
+  .__segment  "PT_PHDR", 5 
+  .__segment_offset  0x5c80   		// maybe updated by assembler 
+  .__segment_vaddr   0x0   		// Seems always 0? 
+  .__segment_paddr   0x0   		// ??? 
+  .__segment_filesz  0xe0   		// file size, maybe updated by assembler 
+  .__segment_memsz   0xe0   		// file size + nobits sections, maybe updated by assembler 
+  .__segment_align     8   		//  
+
+// Program segment PT_LOAD, 5 
+  .__segment  "PT_LOAD", 5 
+  .__segment_offset  0x520   		// maybe updated by assembler 
+  .__segment_vaddr   0x0   		// Seems always 0? 
+  .__segment_paddr   0x0   		// ??? 
+  .__segment_filesz  0x53e0   		// file size, maybe updated by assembler 
+  .__segment_memsz   0x53e0   		// file size + nobits sections, maybe updated by assembler 
+  .__segment_align     8   		//  
+  .__segment_startsection    ".nv.constant3"  		// first section in this segment 
+  .__segment_endsection      ".nv.shared.k68"  		// last  section in this segment 
+
+// Program segment PT_LOAD, 6 
+  .__segment  "PT_LOAD", 6 
+  .__segment_offset  0x5900   		// maybe updated by assembler 
+  .__segment_vaddr   0x0   		// Seems always 0? 
+  .__segment_paddr   0x0   		// ??? 
+  .__segment_filesz  0x0   		// file size, maybe updated by assembler 
+  .__segment_memsz   0x0   		// file size + nobits sections, maybe updated by assembler 
+  .__segment_align     8   		//  
+  .__segment_startsection    ".nv.shared.k68"  		// first section in this segment 
+  .__segment_endsection      ".nv.shared.k68"  		// last  section in this segment 
+
+// Program segment PT_LOAD, 5 
+  .__segment  "PT_LOAD", 5 
+  .__segment_offset  0x5c80   		// maybe updated by assembler 
+  .__segment_vaddr   0x0   		// Seems always 0? 
+  .__segment_paddr   0x0   		// ??? 
+  .__segment_filesz  0xe0   		// file size, maybe updated by assembler 
+  .__segment_memsz   0xe0   		// file size + nobits sections, maybe updated by assembler 
+  .__segment_align     8   		//  
+  .__segment_startsection    "@PROGRAM_HEADER"  		// first section in this segment 
+  .__segment_endsection      "@PROGRAM_HEADER"  		// last  section in this segment 
+
+
+  //-------------------------------------------------
+  //---------------- END of segments ----------------
+  //-------------------------------------------------
+
+

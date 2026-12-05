@@ -45,9 +45,13 @@ def bench_variants():
     base = ("-DNHW=4",)
     return [
         ("k68 (mevcut)", "k68", K.K31, base, ""),
-        ("k94 mbar", "k94", k94.K94, ("-DNHW=4", "-DMBAR"), ""),
-        ("k94 mbar+Aerken", "k94", k94.K94, ("-DNHW=4", "-DMBAR", "-DAEARLY"), ""),
-        ("k94 Aerken", "k94", k94.K94, ("-DNHW=4", "-DAEARLY"), ""),
+        ("SASS t4d", "k68", K.K31 + "\n// SASS:t4d\n", base, ""),
+        ("SASS t5c", "k68", K.K31 + "\n// SASS:t5c\n", base, ""),
+        ("SASS t5d", "k68", K.K31 + "\n// SASS:t5d\n", base, ""),
+        ("k68 #2", "k68", K.K31, base, "x"),
+        ("SASS t4d #2", "k68", K.K31 + "\n// SASS:t4d\n", base, "x"),
+        ("SASS t5c #2", "k68", K.K31 + "\n// SASS:t5c\n", base, "x"),
+        ("SASS t5d #2", "k68", K.K31 + "\n// SASS:t5d\n", base, "x"),
         ("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"),
     ]
 
