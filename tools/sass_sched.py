@@ -261,12 +261,12 @@ for seq, (i, c, mod) in enumerate(final):
     for r in X["s"] | X["d"]:
         if r in pend_w:
             b_, sq = pend_w[r]
-            if waited.get(b_, -1) < sq:
+            if waited.get(b_, -1) <= sq:
                 need |= 1 << b_
     for r in X["d"]:
         if r in pend_r:
             b_, sq = pend_r[r]
-            if waited.get(b_, -1) < sq:
+            if waited.get(b_, -1) <= sq:
                 need |= 1 << b_
     if mod and need & ~c["wait"]:
         c["wait"] |= need; added += 1
