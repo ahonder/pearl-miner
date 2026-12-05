@@ -64,7 +64,8 @@ def main_one(args):
     sms = cp.cuda.Device(cidx).attributes["MultiProcessorCount"]
     gpu = PearlGPU()
     TB = cp.RawModule(code=k68.TABLES); bA = TB.get_function("build_alK"); bB = TB.get_function("build_bK"); bI = TB.get_function("build_idx")
-    SMX = {"k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
+    import k90
+    SMX = {"k90": k90.smem(), "k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
     V = []
     for j, (nm, fn, src, opt, tur) in enumerate(KS.bench_variants()):
         if j != args.only:
@@ -102,6 +103,11 @@ def main_one(args):
              np.int32(maxf), np.int32(m), np.int32(n), np.int32(k))
         if tur == "f4":
             a = a + (d["fsA4"], d["fsB4"])
+        if tur == "p":
+            tiles = m // 128 * (n // 384)
+            G = 1 if m == 256 else min(sms, tiles)
+            kk((G,), (256,), a + (scr,), shared_mem=smx)
+            return
         kk((m // 128 * (n // 384),), (256,), a, shared_mem=smx)
 
     # ---- dogruluk (kucuk boyut, numpy referans)

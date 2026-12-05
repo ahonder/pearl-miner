@@ -41,16 +41,12 @@ extern "C" __global__ void __launch_bounds__(256) pure_mma(int* out, int iters) 
 def bench_variants():
     """Test araci (bench.py) icin cekirdek varyantlari: (ad, fonksiyon, kaynak, secenekler, tur).
     '// PATCH:' isaretli kaynaklar: derlenmis sm_120 kodu uzerinde SASS yamasi (yalniz RTX 50)."""
-    import k80
+    import k80, k90
     base = ("-DNHW=4",)
     return [
         ("k68 (mevcut)", "k68", K.K31, base, ""),
-        ("epilog yok", "k80", k80.K80, ("-DNHW=4", "-DNOEPI"), "x"),
-        ("hash+epilog yok", "k80", k80.K80, ("-DNHW=4", "-DNOHASH", "-DNOEPI"), "x"),
-        ("A+B+bariyer yok", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR"), "x"),
-        ("A+B+bar+epi yok", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOEPI"), "x"),
-        ("tavan k x4 (/4)", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI", "-DKREP=4"), "x"),
-        ("tavan k x16 (/16)", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI", "-DKREP=16"), "x"),
+        ("k90 kalici", "k90", k90.K90, base, "p"),
+        ("k90 kalici NHW2", "k90", k90.K90, ("-DNHW=2",), "p"),
         ("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"),
     ]
 
