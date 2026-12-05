@@ -55,6 +55,10 @@ k91(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
   #pragma unroll 1
   for (int tile = t0_; tile < (int)(((long long)(blockIdx.x + 1) * ntile) / gridDim.x); ++tile) {
   const int bj = tile / nbi, bi = tile % nbi;
+
+#ifdef PROF
+  long long pc0 = clock64(), pc1 = 0, pc2 = 0; unsigned long long pg0; asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(pg0));
+#endif
   const unsigned aK = sbase + (tile & 1) * 16384;
   __syncthreads();
   {
@@ -77,6 +81,9 @@ k91(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
   unsigned raw[8];
   asm volatile("cp.async.wait_group 0;\n" ::);
   __syncthreads();
+#ifdef PROF
+  pc1 = clock64();
+#endif
   if (tile + 1 < (int)(((long long)(blockIdx.x + 1) * ntile) / gridDim.x) && (tile + 1) / nbi == bj) {
     const unsigned char* gaN = alKg + (size_t)((tile + 1) % nbi) * 16384;
     const unsigned aKN = sbase + ((tile + 1) & 1) * 16384;
@@ -176,6 +183,9 @@ k91(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
 #endif
     }
   }
+#ifdef PROF
+  pc2 = clock64();
+#endif
 #ifdef NOEPI
   { unsigned t = 0; _Pragma("unroll") for (int a = 0; a < 8; ++a) for (int b = 0; b < 6; ++b) for (int r = 0; r < 4; ++r) t ^= (unsigned)acc[a][b][r]; if (t == 0x12345u) scr[tid] = t; }
 #else
@@ -195,6 +205,11 @@ k91(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
     }
     if (le) { const size_t slot = (size_t)tile * 8 + warp; int pp = atomicAdd(count, 1); if (pp < maxfound) found[pp] = (int)(slot * 32 + lane); }
   }
+#endif
+#ifdef PROF
+  if (tid == 0) { const long long pc3 = clock64(); unsigned long long pg1; unsigned smid_; asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(pg1)); asm("mov.u32 %0, %%smid;" : "=r"(smid_));
+    unsigned* e = scr + (size_t)(tile) * 8; e[0] = (unsigned)pg0; e[1] = (unsigned)(pg0 >> 32); e[2] = (unsigned)pg1; e[3] = (unsigned)(pg1 >> 32);
+    e[4] = smid_; e[5] = (unsigned)(pc1 - pc0); e[6] = (unsigned)(pc2 - pc1); e[7] = (unsigned)(pc3 - pc2); }
 #endif
   }
 }

@@ -97,16 +97,37 @@ def main_one(args):
         return dict(ca=ca, al=al, bal=bal, f=f, s=s, bf=bf, bs=bs, alK=alK, bK=bK, bF=bF, fsA=fsA, fsB=fsB, fsA4=fsA4, fsB4=fsB4, nb=nb, nonce=nonce)
 
     scr = cp.zeros(256 * 16384, dtype=cp.uint32)
+    ringbuf = cp.zeros(max(sms, 1) * 4096, dtype=cp.uint32)
+
+    def prof_report(nm, clk):
+        e = cp.asnumpy(scr[:200000]).reshape(-1, 8).astype(np.int64)
+        e = e[(e[:, 0] != 0) | (e[:, 1] != 0)]
+        if len(e) == 0:
+            print("    PROF: kayit yok"); return
+        g0 = e[:, 0] + (e[:, 1] << 32); g1 = e[:, 2] + (e[:, 3] << 32)
+        mhz = float(clk) if clk else 1000.0
+        print("    PROF %s: karo %d | basla->yukleme bitti %.0f | ana dongu %.0f | epilog %.0f dongu (ort)" % (
+            nm, len(e), e[:, 5].mean(), e[:, 6].mean(), e[:, 7].mean()), flush=True)
+        gaps = []; spans = []; busy = []
+        for smid in np.unique(e[:, 4]):
+            ix = np.where(e[:, 4] == smid)[0]; o = ix[np.argsort(g0[ix])]
+            if len(o) > 1:
+                gaps += list((g0[o[1:]] - g1[o[:-1]]) * mhz / 1000.0)
+            spans.append((g1[o].max() - g0[o].min()) * mhz / 1000.0); busy.append(((g1[o] - g0[o]).sum()) * mhz / 1000.0)
+        gaps = np.array(gaps) if gaps else np.zeros(1)
+        t_all = (g1.max() - g0.min()) * mhz / 1000.0
+        print("    PROF %s: SM sayisi %d | karo arasi bosluk ort %.0f max %.0f dongu | SM dolu orani %.1f%% | en uzun SM %.0f / toplam %.0f dongu" % (
+            nm, len(spans), gaps.mean(), gaps.max(), 100.0 * sum(busy) / (len(spans) * t_all), max(spans), t_all), flush=True)
 
     def launch(kk, tur, smx, d, m, n, k, bound, cnt, fnd, maxf):
         a = (d["alK"], d["bF"] if tur == "bf" else d["bK"], d["fsA"], d["fsB"], d["nb"], scr, d["ca"], bound, cnt, fnd,
              np.int32(maxf), np.int32(m), np.int32(n), np.int32(k))
         if tur == "f4":
             a = a + (d["fsA4"], d["fsB4"])
-        if tur == "p":
+        if tur.startswith("p"):
             tiles = m // 128 * (n // 384)
             G = 1 if m == 256 else min(sms, tiles)
-            kk((G,), (256,), a + (scr,), shared_mem=smx)
+            kk((G,), (256,), a + (ringbuf,), shared_mem=smx)
             return
         kk((m // 128 * (n // 384),), (256,), a, shared_mem=smx)
 
@@ -149,7 +170,7 @@ def main_one(args):
         bw = cp.asarray(words(bound_int.to_bytes(32, "little")))
         okmap = {}
         for nm, fn, kk, tur, smx in V:
-            if tur == "x":
+            if tur.startswith("x"):
                 continue
             cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(100000, dtype=cp.int32)
             launch(kk, tur, smx, d, m, n, k, bw, cnt, fnd, 100000); cp.cuda.Device().synchronize()
@@ -202,8 +223,11 @@ def main_one(args):
         t0 = time.time(); go(); cp.cuda.Device().synchronize(); dt = max(time.time() - t0, 1e-4)
         th, (clk, pw) = clocked(lambda: run(go, m * n * k, max(5, int(args.secs / dt))))
         peak = sms * 1024 * float(clk) * 1e6 / 1e12
-        ok = "-" if tur == "x" or args.no_check else ("EVET" if okmap.get(nm) else "HAYIR")
+        ok = "-" if tur.startswith("x") or args.no_check else ("EVET" if okmap.get(nm) else "HAYIR")
         print("  %-22s %8.1f %6.1f%% %6s %6s %s" % (nm, th, th / peak * 100, clk, pw, ok), flush=True)
+        if tur.endswith("P"):
+            scr.fill(0); go(); go(); cp.cuda.Device().synchronize()
+            prof_report(nm, clk)
 
 
 if __name__ == "__main__":

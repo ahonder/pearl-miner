@@ -45,8 +45,9 @@ def bench_variants():
     base = ("-DNHW=4",)
     return [
         ("k68 (mevcut)", "k68", K.K31, base, ""),
-        ("k90 kalici", "k90", k90.K90, base, "p"),
         ("k91 kalici sade", "k91", k91.K91, base, "p"),
+        ("olcum k80", "k80", k80.K80, ("-DNHW=4", "-DPROF"), "xP"),
+        ("olcum k91", "k91", k91.K91, ("-DNHW=4", "-DPROF"), "pP"),
         ("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"),
     ]
 
