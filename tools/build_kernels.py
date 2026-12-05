@@ -43,7 +43,8 @@ for name, src, opts in mods:
             here = os.path.dirname(os.path.abspath(__file__))
             if mode.startswith("sched"):
                 capx = mode[len("sched"):].replace("86", "") or "1.0"
-                r2 = subprocess.run([sys.executable, os.path.join(here, "sass_sched.py"), cub, dst, cuobj, capx]) if r.returncode == 0 else r
+                env = dict(os.environ, SCHED_DEBUG="1") if mode.endswith("86") else None
+                r2 = subprocess.run([sys.executable, os.path.join(here, "sass_sched.py"), cub, dst, cuobj, capx], env=env) if r.returncode == 0 else r
             else:
                 r2 = subprocess.run([sys.executable, os.path.join(here, "sass_patch.py"), cub, dst, mode, cuobj]) if r.returncode == 0 else r
             print("SASS yama", mode, key, "->", "tamam" if r2.returncode == 0 else "HATA", flush=True)

@@ -3,7 +3,7 @@ IMMA'larin arasina dagitir. Bellek/IMMA/kontrol komutlarinin goreli sirasi degis
 Kullanim: python sass_sched.py <girdi.cubin> <cikti.cubin> <cuobjdump> [kapasite]
 Guvenlik: bagimlilik sirasi korunur; sabit gecikmeli uretici->tuketici statik mesafesi orijinalden kisa olamaz
 (64 dongu ile sinirli); blok sinirlarinda da ayni kural; reuse bitleri temizlenir."""
-import re, struct, subprocess, sys
+import os, re, struct, subprocess, sys
 
 src, dst, cuobj = sys.argv[1:4]
 CAPX = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0
@@ -235,6 +235,11 @@ for bl in blocks:
                 newc[last]["stall"] = min(15, newc[last]["stall"] + (old_gap - new_gap))
                 end_new += old_gap - new_gap
     newo[tuple(bl)] = (order, newc)
+    if os.environ.get("SCHED_DEBUG"):
+        for k, i in enumerate(order):
+            X = ins[i]
+            print("   %s%4x->%4x %-60s d=%s s=%s st=%d w=%x" % ("*" if i != bl[k] else " ", X["off"], ins[bl[k]]["off"], X["t"][:60],
+                  sorted(X["d"]), sorted(X["s"]), newc[i]["stall"], newc[i]["wait"]))
     changed += 1
     print("blok @%x: %d komut, %d IMMA, %d ALU tasindi, eski %d dongu -> yeni %d dongu" % (
         ins[bl[0]]["off"], len(bl), nimma, sum(1 for k, i in enumerate(order) if i != bl[k]), end_old, end_new))
