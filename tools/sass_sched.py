@@ -143,9 +143,10 @@ for bl in blocks:
     for i in movs:
         lo_s, hi_s = -1, len(skel) - 1
         for k, j in enumerate(skel):
-            if pos[j] < pos[i] and deps(j, i):
+            hard = not ins[j]["fixed"] or ins[j]["base"] in CF   # bellek/kontrol komutlarini asla gecme
+            if pos[j] < pos[i] and (hard or deps(j, i)):
                 lo_s = max(lo_s, k)
-            if pos[j] > pos[i] and deps(i, j):
+            if pos[j] > pos[i] and (hard or deps(i, j)):
                 hi_s = min(hi_s, k - 1)
         rng[i] = (lo_s, hi_s)
     # ALU-ALU bagimliliklari: ust sinir geriye dogru daraltilir
