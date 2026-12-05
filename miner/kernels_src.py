@@ -41,17 +41,19 @@ extern "C" __global__ void __launch_bounds__(256) pure_mma(int* out, int iters) 
 def bench_variants():
     """Test araci (bench.py) icin cekirdek varyantlari: (ad, fonksiyon, kaynak, secenekler, tur).
     '// PATCH:' isaretli kaynaklar: derlenmis sm_120 kodu uzerinde SASS yamasi (yalniz RTX 50)."""
-    import k80, k90, k91, k92, k93, k94, k95, k96
+    import k80, k90, k91, k92, k93, k94, k95, k96, k97
     base = ("-DNHW=4",)
     return [
         ("k68 (mevcut)", "k68", K.K31, base, ""),
-        ("SASS t4d", "k68", K.K31 + "\n// SASS:t4d\n", base, ""),
-        ("SASS t5a", "k68", K.K31 + "\n// SASS:t5a\n", base, ""),
-        ("SASS t5b", "k68", K.K31 + "\n// SASS:t5b\n", base, ""),
+        ("k97 hash dagitik", "k97", k97.K97, base, ""),
+        ("k97 hash dagitik NHW2", "k97", k97.K97, ("-DNHW=2",), ""),
+        ("SASS t4e", "k68", K.K31 + "\n// SASS:t4e\n", base, ""),
+        ("SASS t4f", "k68", K.K31 + "\n// SASS:t4f\n", base, ""),
+        ("SASS t5e", "k68", K.K31 + "\n// SASS:t5e\n", base, ""),
         ("k68 #2", "k68", K.K31, base, "x"),
-        ("SASS t4d #2", "k68", K.K31 + "\n// SASS:t4d\n", base, "x"),
-        ("SASS t5a #2", "k68", K.K31 + "\n// SASS:t5a\n", base, "x"),
-        ("SASS t5b #2", "k68", K.K31 + "\n// SASS:t5b\n", base, "x"),
+        ("k97 hash dagitik #2", "k97", k97.K97, base, "x"),
+        ("SASS t4e #2", "k68", K.K31 + "\n// SASS:t4e\n", base, "x"),
+        ("SASS t4f #2", "k68", K.K31 + "\n// SASS:t4f\n", base, "x"),
     ]
 
 
