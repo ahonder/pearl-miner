@@ -65,14 +65,17 @@ def main_one(args):
     gpu = PearlGPU()
     TB = cp.RawModule(code=k68.TABLES); bA = TB.get_function("build_alK"); bB = TB.get_function("build_bK"); bI = TB.get_function("build_idx")
     import k90
-    import k94
-    SMX = {"k94": k94.smem(), "k93": k68.smem(), "k92": k68.smem(), "k91": k90.smem(), "k90": k90.smem(), "k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
+    import k94, k95
+    SMX = {"k95": k95.smem(), "k94": k94.smem(), "k93": k68.smem(), "k92": k68.smem(), "k91": k90.smem(), "k90": k90.smem(), "k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
     V = []
+    PREP = [None]
     for j, (nm, fn, src, opt, tur) in enumerate(KS.bench_variants()):
         if j != args.only:
             continue
         try:
             V.append((nm, fn, cp.build(fn, src, opt, SMX[fn]), tur, SMX[fn]))
+            if "bf" in tur:
+                PREP[0] = cp.build("k95_bprep", src, opt, 49152)
         except Exception as e:
             print("  %-22s yuklenemedi (bu kart icin yok)" % nm)
     rng = np.random.default_rng(3)
@@ -92,6 +95,10 @@ def main_one(args):
         fsA4 = cp.asarray(np.ascontiguousarray(fa[32:32 + K32 * 32].reshape(K32 // 4, 4, 32).transpose(0, 2, 1)))
         fsB4 = cp.asarray(np.ascontiguousarray(fb[32:32 + K32 * 32].reshape(K32 // 4, 4, 32).transpose(0, 2, 1)))
         bF = bK
+        if PREP[0] is not None:
+            nch = (K32 + 31) // 32
+            bF = cp.zeros((n // 384) * K32 * 768 * 4, dtype=cp.uint32)
+            PREP[0](((n // 384) * nch,), (256,), (bK, fsB, bF, np.int32(n), np.int32(k)), shared_mem=49152)
         nonce = rng.integers(-32, 32, 8).astype(np.int8)
         nb = cp.asarray((nonce.astype(np.int16) - 63).astype(np.int8))
         cp.cuda.Device().synchronize()
@@ -121,7 +128,7 @@ def main_one(args):
             nm, len(spans), gaps.mean(), gaps.max(), 100.0 * sum(busy) / (len(spans) * t_all), max(spans), t_all), flush=True)
 
     def launch(kk, tur, smx, d, m, n, k, bound, cnt, fnd, maxf):
-        a = (d["alK"], d["bF"] if tur == "bf" else d["bK"], d["fsA"], d["fsB"], d["nb"], scr, d["ca"], bound, cnt, fnd,
+        a = (d["alK"], d["bF"] if "bf" in tur else d["bK"], d["fsA"], d["fsB"], d["nb"], scr, d["ca"], bound, cnt, fnd,
              np.int32(maxf), np.int32(m), np.int32(n), np.int32(k))
         if tur == "f4":
             a = a + (d["fsA4"], d["fsB4"])
@@ -172,7 +179,7 @@ def main_one(args):
         bw = cp.asarray(words(bound_int.to_bytes(32, "little")))
         okmap = {}
         for nm, fn, kk, tur, smx in V:
-            if tur.startswith("x"):
+            if "x" in tur:
                 continue
             cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(100000, dtype=cp.int32)
             launch(kk, tur, smx, d, m, n, k, bw, cnt, fnd, 100000); cp.cuda.Device().synchronize()
@@ -225,7 +232,7 @@ def main_one(args):
         t0 = time.time(); go(); cp.cuda.Device().synchronize(); dt = max(time.time() - t0, 1e-4)
         th, (clk, pw) = clocked(lambda: run(go, m * n * k, max(5, int(args.secs / dt))))
         peak = sms * 1024 * float(clk) * 1e6 / 1e12
-        ok = "-" if tur.startswith("x") or args.no_check else ("EVET" if okmap.get(nm) else "HAYIR")
+        ok = "-" if "x" in tur or args.no_check else ("EVET" if okmap.get(nm) else "HAYIR")
         print("  %-22s %8.1f %6.1f%% %6s %6s %s" % (nm, th, th / peak * 100, clk, pw, ok), flush=True)
         if tur.endswith("P"):
             scr.fill(0); go(); go(); cp.cuda.Device().synchronize()
