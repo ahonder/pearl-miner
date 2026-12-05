@@ -28,6 +28,9 @@ for l in sass.splitlines():
     if m:
         ins.append((int(m.group(1), 16), m.group(2), lab)); lab = False
 print("komut sayisi", len(ins), "metin", tsize)
+if not ins:
+    print("---- cuobjdump ciktisi (ilk 40 satir) ----"); print("\n".join(sass.splitlines()[:40]))
+    r = subprocess.run([cuobj, "-sass", src], capture_output=True, text=True); print("stderr:", r.stderr[:500])
 
 def regs(tok, n):
     m = re.match(r"-?R(\d+)", tok)
@@ -59,6 +62,8 @@ for i in range(len(ins) - 1):
         continue
     cands.append(i)
 print("uygun cift sayisi", len(cands))
+if mode == "none":
+    open(dst, "wb").write(data); print("yazildi (degismeden)"); sys.exit(0)
 assert cands, "uygun cift yok"
 i = cands[len(cands) // 2]
 a, b = ins[i], ins[i + 1]
