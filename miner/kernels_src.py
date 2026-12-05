@@ -45,9 +45,10 @@ def bench_variants():
     base = ("-DNHW=4",)
     return [
         ("k68 (mevcut)", "k68", K.K31, base, ""),
-        ("SASS: degismeden", "k68", K.K31 + "\n// PATCH:none\n", base, ""),
-        ("SASS: takas+bitler", "k68", K.K31 + "\n// PATCH:swap\n", base, ""),
-        ("SASS: takas ham", "k68", K.K31 + "\n// PATCH:swapraw\n", base, ""),
+        ("SASS sirala x1.0", "k68", K.K31 + "\n// PATCH:sched1.0\n", base, ""),
+        ("SASS sirala x0.7", "k68", K.K31 + "\n// PATCH:sched0.7\n", base, ""),
+        ("SASS sirala x1.5", "k68", K.K31 + "\n// PATCH:sched1.5\n", base, ""),
+        ("SASS sirala x1.0 (86)", "k68", K.K31 + "\n// PATCH:sched1.086\n", base, ""),
         ("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"),
     ]
 

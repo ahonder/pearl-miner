@@ -36,10 +36,16 @@ for name, src, opts in mods:
         with tempfile.TemporaryDirectory() as td:
             cu = os.path.join(td, name + ".cu"); open(cu, "w").write(base)
             cub = os.path.join(td, "k.cubin")
-            r = subprocess.run([nvcc, "-cubin", "-O3", "-Xptxas", "-O3", "-arch=sm_120"] + [o for o in opts if o.startswith("-D")] + ["-o", cub, cu])
+            arch = "sm_86" if mode.endswith("86") else "sm_120"
+            r = subprocess.run([nvcc, "-cubin", "-O3", "-Xptxas", "-O3", "-arch=" + arch] + [o for o in opts if o.startswith("-D")] + ["-o", cub, cu])
             dst = os.path.join(out, key + ".fatbin")
             cuobj = os.path.join(os.path.dirname(nvcc), "cuobjdump") if os.path.dirname(nvcc) else "cuobjdump"
-            r2 = subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "sass_patch.py"), cub, dst, mode, cuobj]) if r.returncode == 0 else r
+            here = os.path.dirname(os.path.abspath(__file__))
+            if mode.startswith("sched"):
+                capx = mode[len("sched"):].replace("86", "") or "1.0"
+                r2 = subprocess.run([sys.executable, os.path.join(here, "sass_sched.py"), cub, dst, cuobj, capx]) if r.returncode == 0 else r
+            else:
+                r2 = subprocess.run([sys.executable, os.path.join(here, "sass_patch.py"), cub, dst, mode, cuobj]) if r.returncode == 0 else r
             print("SASS yama", mode, key, "->", "tamam" if r2.returncode == 0 else "HATA", flush=True)
             if r2.returncode != 0 and os.path.exists(dst):
                 os.remove(dst)
