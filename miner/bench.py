@@ -27,7 +27,7 @@ def main_multi(args):
     else:
         gpus = [int(x) for x in args.gpu.split(",") if x.strip()]
     for g in gpus:
-        cmd = [sys.executable, "-u", os.path.abspath(__file__), "--gpu", str(g), "--secs", str(args.secs)] + (["--no-check"] if args.no_check else [])
+        cmd = [sys.executable, "-u", os.path.abspath(__file__), "--gpu", str(g), "--secs", str(args.secs), "--k", str(args.k)] + (["--no-check"] if args.no_check else [])
         subprocess.run(cmd)
 
 
@@ -46,7 +46,7 @@ def main_one(args):
         print("  %-22s %8s %7s %6s %6s %s" % ("varyant", "TMAC/s", "%tepe", "MHz", "W", "dogru"), flush=True)
         names = ["saf MMA (tavan)"] + [v[0] for v in KS.bench_variants()]
         for j in range(-1, len(names) - 1):
-            r = subprocess.run([sys.executable, "-u", os.path.abspath(__file__), "--gpu", str(g), "--secs", str(args.secs), "--only", str(j)]
+            r = subprocess.run([sys.executable, "-u", os.path.abspath(__file__), "--gpu", str(g), "--secs", str(args.secs), "--k", str(args.k), "--only", str(j)]
                                + (["--no-check"] if args.no_check else []), capture_output=True, text=True)
             out = [l for l in r.stdout.splitlines() if l.startswith("  ")]
             if r.returncode != 0 or not out:
@@ -134,10 +134,10 @@ def main_one(args):
 
     # ---- dogruluk (kucuk boyut, numpy referans)
     if not args.no_check and V and V[0][3] != "x":
-        m, n, k = 256, 768, 2048
+        m, n, k = 256, 768, args.k
         d = setup(m, n, k)
         import pickle
-        cache = "/tmp/pearl_bench_ref.pkl" if os.name != "nt" else os.path.join(os.environ.get("TEMP", "."), "pearl_bench_ref.pkl")
+        cache = ("/tmp/pearl_bench_ref%d.pkl" % k) if os.name != "nt" else os.path.join(os.environ.get("TEMP", "."), "pearl_bench_ref%d.pkl" % k)
         bound_int = 2 ** 254
         try:
             exp = pickle.load(open(cache, "rb"))
@@ -149,14 +149,15 @@ def main_one(args):
             C = np.zeros((m, n), dtype=np.int64)
             ring = np.zeros((m // 128 * 8, n // 384 * 32, 16), dtype=np.uint32)
             rows = np.arange(16) * 8; cols = np.array(k68.COLS)
-            for st in range(16):
+            for st in range(k // 128):
                 C += ap[:, st * 128:(st + 1) * 128] @ bp[:, st * 128:(st + 1) * 128].T
                 Cu = (C & 0xffffffff).astype(np.uint64).astype(np.uint32)
                 for ti in range(m // 128 * 8):
                     rr = (ti // 8) * 128 + (ti % 8) + rows
                     for tj in range(n // 384 * 32):
                         cc = (tj // 32) * 384 + ((tj // 4) % 8) * 16 + (tj % 4) * 2 + cols
-                        ring[ti, tj, st] = np.bitwise_xor.reduce(Cu[np.ix_(rr, cc)].reshape(-1))
+                        x_ = np.bitwise_xor.reduce(Cu[np.ix_(rr, cc)].reshape(-1)); o_ = ring[ti, tj, st % 16]
+                        ring[ti, tj, st % 16] = ((o_ << np.uint32(13)) | (o_ >> np.uint32(19))) ^ x_
             key = cp.asnumpy(d["ca"]).astype("<u4").tobytes()
             bound_int = 2 ** 254
             exp = set()
@@ -183,7 +184,7 @@ def main_one(args):
             okmap[nm] = got == exp
         del d
     # ---- hiz
-    m, k = 8192, 2048
+    m, k = 8192, args.k
     try:
         import pearl_miner as PM
         n = PM.auto_n(sms, m)
@@ -237,6 +238,7 @@ if __name__ == "__main__":
     ap.add_argument("--secs", type=float, default=4.0)
     ap.add_argument("--no-check", action="store_true")
     ap.add_argument("--only", type=int, default=None)
+    ap.add_argument("--k", type=int, default=2048, help="ortak boyut (k); 2048'in kati")
     a = ap.parse_args()
     if a.gpu.isdigit():
         main_one(a)
