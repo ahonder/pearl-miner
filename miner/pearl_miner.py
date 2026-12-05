@@ -1,5 +1,5 @@
 """Pearl GPU madencisi (Ahmet). Gateway'e JSON-RPC ile baglanir, isi alir, GPU'da arar, kaniti yollar.
-Kullanim: python pearl_miner.py --port 8337 --seconds 0 [--m 8192 --n 7680 --k 2048]"""
+Kullanim: python pearl_miner.py --port 8337 --seconds 0 [--m 8192 --n 7680 --k 16384]"""
 import argparse, base64, json, os, random, socket, sys, threading, time, queue
 import warnings
 warnings.filterwarnings("ignore", message="CUDA path could not be detected")
@@ -653,7 +653,7 @@ def main(argv=None):
     ap.add_argument("--wallet", default=DEV_WALLET); ap.add_argument("--worker", default=socket.gethostname().replace(" ", "-").replace(".", "-")[:24])
     ap.add_argument("--devfee", type=float, default=1.0, help=argparse.SUPPRESS); ap.add_argument("--period", type=float, default=100.0, help=argparse.SUPPRESS)
     ap.add_argument("--m", type=int, default=8192); ap.add_argument("--n", type=int, default=0, help="0 = karta gore otomatik")
-    ap.add_argument("--k", type=int, default=2048); ap.add_argument("--seconds", type=int, default=0)
+    ap.add_argument("--k", type=int, default=16384); ap.add_argument("--seconds", type=int, default=0)
     ap.add_argument("--gpu", type=int, default=0, help="GPU numarasi")
     ap.add_argument("--power-limit", type=float, help="guc limiti (W)")
     ap.add_argument("--core-lock", type=int, help="cekirdek saat kilidi (MHz)")
