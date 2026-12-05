@@ -268,6 +268,8 @@ for seq, (i, c, mod) in enumerate(final):
             b_, sq = pend_r[r]
             if waited.get(b_, -1) <= sq:
                 need |= 1 << b_
+    if mod and os.environ.get("SCHED_DEBUG") and (need or c["wbar"] != 7 or c["rbar"] != 7 or c["wait"]):
+        print("   F %4x %-40s wb=%d rb=%d wait=%x need=%x" % (X["off"], X["t"][:40], c["wbar"], c["rbar"], c["wait"], need))
     if mod and need & ~c["wait"]:
         c["wait"] |= need; added += 1
     for b_ in range(6):
