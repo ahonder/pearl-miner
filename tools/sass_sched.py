@@ -107,6 +107,22 @@ t = 0
 for x in ins:
     x["t0"] = t; t += max(1, x["c"]["stall"])
 
+# gozlenen en kisa uretici->ilk tuketici mesafesi (opkod basina): derleyici gercek gecikmeden kisa yerlestirmez
+LAT = {}
+for bl_ in blocks:
+    for k, a_ in enumerate(bl_):
+        A = ins[a_]
+        if not A["fixed"] or not A["d"]:
+            continue
+        for b_ in bl_[k + 1:]:
+            if A["d"] & ins[b_]["s"]:
+                d_ = ins[b_]["t0"] - A["t0"]
+                LAT[A["base"]] = min(LAT.get(A["base"], 99), d_)
+                break
+            if A["d"] & ins[b_]["d"]:
+                break
+print("gozlenen gecikmeler:", dict(sorted(LAT.items())))
+
 def deps(a, b):
     A, B = ins[a], ins[b]
     return bool(A["d"] & B["s"] or A["d"] & B["d"] or A["s"] & B["d"])
@@ -176,7 +192,7 @@ for bl in blocks:
         need_t = tt
         for a_ in order[:k]:
             if ins[a_]["fixed"] and (ins[a_]["d"] & ins[b_]["s"] or ins[a_]["d"] & ins[b_]["d"]):
-                need = min(ins[b_]["t0"] - ins[a_]["t0"], 64) if pos[a_] < pos[b_] else 64
+                need = min(ins[b_]["t0"] - ins[a_]["t0"], LAT.get(ins[a_]["base"], 64)) if pos[a_] < pos[b_] else 64
                 need_t = max(need_t, tn[a_] + need)
         if need_t > tt:
             add = need_t - tt
