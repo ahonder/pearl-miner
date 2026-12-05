@@ -53,6 +53,8 @@ def bench_variants():
              ("LDS gecikme 20", "SchedLDSLatency=20"), ("LDS gecikme 40", "SchedLDSLatency=40")]
     for nm, kb in knobs:
         V.append(("k68 " + nm, "k68", K.K31, base + ("--knob:" + kb,), ""))
+    for nm, kb in knobs[:3]:
+        V.append(("k68 " + nm + " (dosya)", "k68", K.K31, base + ("--kfile:" + kb,), ""))
     V.append(("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"))
     return V
 
