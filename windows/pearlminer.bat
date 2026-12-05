@@ -9,6 +9,7 @@ if errorlevel 1 (
 )
 title Pearl Madenci
 
+:dongu
 rem =================== AYARLAR ===================
 rem Havuz: stratum+tcp://adres:port   (SSL icin stratum+ssl://adres:port)
 set POOL=stratum+tcp://prl.kryptex.network:7048
@@ -22,8 +23,10 @@ set OC=
 rem Yalnizca bazi kartlar: ornek  set GPUS=--gpus 0,2   (bos = hepsi)
 set GPUS=
 rem ===============================================
-
-:dongu
+echo.
+echo Kullanilan ayarlar: havuz=%POOL%  isci=%WORKER%  OC=[%OC%]  %GPUS%
+echo (Ayari degistirince bir sonraki yeniden baslatmada gecerli olur; hemen icin pencereyi kapatip bati tekrar acin)
+echo.
 pearlminer.exe %GPUS% --pool %POOL% --wallet %WALLET% --worker %WORKER% %OC% %*
 echo Madenci kapandi, 10 sn sonra yeniden baslatiliyor... (cikmak icin pencereyi kapatin)
 timeout /t 10 /nobreak >nul
