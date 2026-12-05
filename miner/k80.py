@@ -13,6 +13,9 @@ K80 = PRE + r"""
 #ifndef NHW
 #define NHW 2
 #endif
+#ifndef KREP
+#define KREP 1
+#endif
 #define AK_OFF 0
 #define BK_OFF 16384
 #define AS_OFF (16384 + 49152)
@@ -87,7 +90,7 @@ k80(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
   for (int rb = 0; rb < 8; ++rb) { const uint4 v = *(const uint4*)(ast + rb * 512 + lane * 16); af[rb][0] = v.x; af[rb][1] = v.y; af[rb][2] = v.z; af[rb][3] = v.w; }
   unsigned bo = 0;
   #pragma unroll 1
-  for (int ks = 0; ks < K32; ++ks) {
+  for (int ks = 0; ks < K32 * KREP; ++ks) {
     {
       const bool hsh = (ks & 3) == 3;
       const int Q = ks >> 2;

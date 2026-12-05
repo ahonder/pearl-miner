@@ -45,13 +45,12 @@ def bench_variants():
     base = ("-DNHW=4",)
     return [
         ("k68 (mevcut)", "k68", K.K31, base, ""),
-        ("k80 tam (=k68?)", "k80", k80.K80, ("-DNHW=4",), "x"),
-        ("A yuklemesi yok", "k80", k80.K80, ("-DNHW=4", "-DNOA"), "x"),
-        ("B yuklemesi yok", "k80", k80.K80, ("-DNHW=4", "-DNOB"), "x"),
-        ("bariyer yok", "k80", k80.K80, ("-DNHW=4", "-DNOBAR"), "x"),
-        ("hash yok", "k80", k80.K80, ("-DNHW=4", "-DNOHASH"), "x"),
         ("epilog yok", "k80", k80.K80, ("-DNHW=4", "-DNOEPI"), "x"),
-        ("A+B yok", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB"), "x"),
+        ("hash+epilog yok", "k80", k80.K80, ("-DNHW=4", "-DNOHASH", "-DNOEPI"), "x"),
+        ("A+B+bariyer yok", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR"), "x"),
+        ("A+B+bar+epi yok", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOEPI"), "x"),
+        ("tavan k x4 (/4)", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI", "-DKREP=4"), "x"),
+        ("tavan k x16 (/16)", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI", "-DKREP=16"), "x"),
         ("tavan: yalniz MMA", "k80", k80.K80, ("-DNHW=4", "-DNOA", "-DNOB", "-DNOBAR", "-DNOHASH", "-DNOEPI"), "x"),
     ]
 
