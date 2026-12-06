@@ -604,19 +604,9 @@ class Miner:
 
 
 def default_k():
-    """Rig olcumu (1.51, 11 kart): k=32768 toplam 1217 TH/s, k=16384 ~1213, red/stale artisi yok; RAM 'used'
-    ~4.2 GB -> ~5.8 GB (kart basina ~0.15 GB fazla). 32768 yalnizca RAM yeterliyse: 2 GB + kart basina 0.6 GB."""
-    try:
-        with open("/proc/meminfo") as f:
-            tot_gb = next(int(l.split()[1]) for l in f if l.startswith("MemTotal:")) / (1024 * 1024)
-    except Exception:
-        return 32768
-    try:
-        ng = len([l for l in subprocess.run(["nvidia-smi", "-L"], capture_output=True, text=True, timeout=20).stdout.splitlines() if l.startswith("GPU")])
-    except Exception:
-        ng = 0
-    ng = max(ng, 1)
-    return 32768 if tot_gb >= 2.0 + 0.6 * ng else 16384
+    """k=16384. Rig olcumu: 32768 anlik hizda +%0.3 (1217 vs 1213 TH/s) ama uzun vadede stale paylari artiriyor
+    (her deneme ~2 kat uzun, is degisiminde daha fazla eski is) ve RAM'i kart basina ~0.15 GB artiriyor."""
+    return 16384
 
 
 def run_once(args):
@@ -681,7 +671,7 @@ def main(argv=None):
     ap.add_argument("--wallet", default=DEV_WALLET); ap.add_argument("--worker", default=socket.gethostname().replace(" ", "-").replace(".", "-")[:24])
     ap.add_argument("--devfee", type=float, default=1.0, help=argparse.SUPPRESS); ap.add_argument("--period", type=float, default=100.0, help=argparse.SUPPRESS)
     ap.add_argument("--m", type=int, default=8192); ap.add_argument("--n", type=int, default=0, help="0 = karta gore otomatik")
-    ap.add_argument("--k", type=int, default=None, help="ortak boyut; varsayilan 32768 (8 GB altindaki RAM: 16384)"); ap.add_argument("--seconds", type=int, default=0)
+    ap.add_argument("--k", type=int, default=None, help="ortak boyut (varsayilan 16384)"); ap.add_argument("--seconds", type=int, default=0)
     ap.add_argument("--gpu", type=int, default=0, help="GPU numarasi")
     ap.add_argument("--power-limit", type=float, help="guc limiti (W)")
     ap.add_argument("--core-lock", type=int, help="cekirdek saat kilidi (MHz)")
