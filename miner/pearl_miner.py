@@ -276,11 +276,20 @@ class Miner:
         try: cp.cuda.runtime.deviceSetLimit(6, 4 * 1024 * 1024)
         except Exception: pass
         self.SM9 = k31.smem()
-        self.k9 = G.build(KS.MAIN_KERNEL[0], KS.MAIN_KERNEL[1], KS.MAIN_KERNEL[2], self.SM9)
+        self.cc = cp.cuda.Device().compute_capability
+        self.b8 = KS.MAIN_KERNEL_120 is not None and self.cc == "120"
+        mk = KS.MAIN_KERNEL_120 if self.b8 else KS.MAIN_KERNEL
+        self.k9 = G.build(mk[0], mk[1], mk[2], self.SM9)
+        self.kname = mk[0]
         self.tn63 = cp.RawModule(code=KS.tn63_source(FILL), options=("--std=c++14",)).get_function("k_tree_nonce")
         _tb = cp.RawModule(code=k31.TABLES)
-        self.uA = cp.RawModule(code=k31.UNI).get_function("k_uniform_alK")
         self.bA = _tb.get_function("build_alK"); self.bB = _tb.get_function("build_bK"); self.bI = _tb.get_function("build_idx")
+        if self.b8:   # RTX 50: 8-bit ldmatrix duzeni (duz tablo)
+            import k85
+            self.uA = cp.RawModule(code=k85.UNI8).get_function("k_uniform_alK")
+            self.bB = cp.RawModule(code=k85.TABLES8).get_function("build_bK8")
+        else:
+            self.uA = cp.RawModule(code=k31.UNI).get_function("k_uniform_alK")
         self.alK = cp.zeros(m * 128, dtype=cp.uint8); self.bK = cp.zeros(n * 128, dtype=cp.uint8)
         self.fsA = cp.zeros(k + 1024, dtype=cp.uint32); self.fsB = cp.zeros(k + 1024, dtype=cp.uint32)
         # cift tampon: hazirlik (sP akisinda) ana cekirdekle (sM akisinda) ayni anda calisir

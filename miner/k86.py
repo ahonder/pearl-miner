@@ -18,6 +18,21 @@ K86 = PRE + r"""
 #ifndef NHW
 #define NHW 2
 #endif
+#ifndef PLB
+#define PLB 1
+#endif
+#ifndef PCV
+#define PCV 3
+#endif
+#ifndef PA0
+#define PA0 0
+#endif
+#ifndef PA1
+#define PA1 4
+#endif
+#ifndef PB0
+#define PB0 6
+#endif
 #ifndef KREP
 #define KREP 1
 #endif
@@ -120,18 +135,18 @@ k86(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
             hw[rb % NHW] = xorv(hw[rb % NHW], xorv((unsigned)acc[rb][pc][0], (unsigned)acc[rb][pc][1], (unsigned)acc[rb][pc][2]), (unsigned)acc[rb][pc][3]); }
 #endif
 #ifndef NOB
-          if (p < 2 && rb == 1) LDB(p + 1, ibK);
+          if (p < 2 && rb == PLB) LDB(p + 1, ibK);
 #endif
 #ifndef NOA
-          if (p == 2 && rb == 0) { ldsm16x2(raw, aK + ((iaC & 0xffffu) ^ wx)); ldsm16x2(raw + 4, aK + ((iaC >> 16) ^ wx)); }
-          if (p == 2 && rb == 4) {
+          if (p == 2 && rb == PA0) { ldsm16x2(raw, aK + ((iaC & 0xffffu) ^ wx)); ldsm16x2(raw + 4, aK + ((iaC >> 16) ^ wx)); }
+          if (p == 2 && rb == PA1) {
             
             uint4 v; v.x = dif(raw[0], raw[4]); v.y = dif(raw[1], raw[5]); v.z = dif(raw[2], raw[6]); v.w = dif(raw[3], raw[7]);
             *(uint4*)(ast + (bo ^ AST) + warp * 512 + lane * 16) = v;
           }
 #endif
 #ifndef NOB
-          if (p == 2 && rb == 6) LDB(0, ibC);
+          if (p == 2 && rb == PB0) LDB(0, ibC);
 #endif
         }
 #ifndef NOBAR
@@ -157,7 +172,7 @@ k86(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
           if (s4 == 3) hw[rb % NHW] = xorv(hw[rb % NHW], xorv((unsigned)acc[rb][2 * p][0], (unsigned)acc[rb][2 * p][1], (unsigned)acc[rb][2 * p][2]), (unsigned)acc[rb][2 * p][3]);
 #endif
 #ifndef NOB
-          if (p < 2 && rb == 3) CONV(ns);
+          if (p < 2 && rb == PCV) CONV(ns);
 #endif
 #ifndef NOA
           if (p == 2) { const uint4 v = *(const uint4*)(ast + (bo ^ AST) + rb * 512 + lane * 16); af[rb][0] = v.x; af[rb][1] = v.y; af[rb][2] = v.z; af[rb][3] = v.w; }
@@ -254,3 +269,7 @@ extern "C" __global__ void build_bK8(const signed char* bal, unsigned char* out,
   out[(size_t)bj * 49152 + p * 16384 + c * 128 + ((w ^ (c & 7)) << 4) + (nl & 15)] = (unsigned char)(bal[i] + 32);
 }
 """
+
+import k43 as _k43u
+assert "const int pr = 2 * (r & 7) + ((r >> 3) & 1);" in _k43u.UNI
+UNI8 = _k43u.UNI.replace("const int pr = 2 * (r & 7) + ((r >> 3) & 1);", "const int pr = r & 15;   // duz duzen (b8 ldmatrix)")
