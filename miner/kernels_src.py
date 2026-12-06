@@ -54,13 +54,8 @@ def calib_candidates():
         import k85
         c.append(("k85", "k85", MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8", {"120"}))
     c.append(("k68", MAIN_KERNEL[0], MAIN_KERNEL[1], MAIN_KERNEL[2], "", {"86", "89", "120"}))
-    # 1.67: B' is basina bir kez MMA parca duzeninde hazir (k101.py); A tarafi k85 / k68 ile ayni
-    import k101
-    if MAIN_KERNEL_120 is not None:
-        c.append(("k101", "k101", k101.K101, MAIN_KERNEL_120[2], "8F", {"120"}))
-        c.append(("k103", "k103", k101.K103, MAIN_KERNEL_120[2], "8F", {"120"}))
-    c.append(("k102", "k102", k101.K102, MAIN_KERNEL[2], "F", {"86", "89", "120"}))
-    c.append(("k104", "k104", k101.K104, MAIN_KERNEL[2], "F", {"86", "89", "120"}))
+    # (1.68 kalibrasyonu: hazir B' parcalari (k101-k104, k101.py) dogru ama her kartta yavas -> cikarildi:
+    #  5070 Ti k103 166 / k104 168 vs k68+sira 175.5; 5060 Ti 85.7 / 86.6 vs 90.4; 3060 k104 31.2 vs 41.8)
     # (1.62 kalibrasyonu: k85 hw2/aph2 ve k68 hw2 her kartta %1-3 yavas, k85 plb1 HATALI -> cikarildi)
     return c
 

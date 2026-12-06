@@ -31,3 +31,18 @@ Cikarimlar:
   Bu yapida (her adimda tablolardan LDSM + dif ile A'/B' uretimi, adres hesabi) bu mumkun degil; kazanc ancak
   farkli bir yapiyla gelir (ornegin A'/B' int8'i is/nonce basina onceden uretip saf GEMM boru hatti: cp.async + ldmatrix + IMMA + hash).
 - 64 bit XOR sm_120'de tek komut degil (iki LOP3); hash 0.5 LOP3/MMA'nin altina inmiyor.
+
+## Hazir B' parcalari (1.67-1.68, k101.py) - kalibrasyon olcumu, TMAC/s
+
+B' is boyunca sabit oldugu icin is basina bir kez MMA parca duzeninde global bellege yazildi; ana cekirdek
+adim basina 6 LDSM + 12 dif yerine (k101/k102) 3 LDG.128 dogrudan yazmaca, (k103/k104) 4 asamali cp.async + LDS.128.
+Hepsi DOGRU (referansla ayni biletler), hepsi YAVAS:
+
+| Kart | k85 / k68+sira | k101 | k103 | k102 | k104 |
+|---|---|---|---|---|---|
+| 5070 Ti | 174.8 / 175.5 | 144 | 166 | 150-152 | 168 |
+| 5060 Ti | 90.1 / 90.4 | 72 | 85.7 | 73-77 | 86.6 |
+| 3060 | - / 41.7 | - | - | 22 | 31.2 |
+
+Sonuc: B'yi bellekten (L2) akitmak, kucuk tablodan paylasilan bellekte yeniden uretmekten pahali (k100 ile ayni yon).
+k101'de ptxas dongu icinde 7 tasma uretti; k103'te dongu komut sayisi k85 ile neredeyse ayni (asama adresleri + cp.async).
