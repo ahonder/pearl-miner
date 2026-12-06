@@ -102,3 +102,41 @@ for name, src, opts in mods:
         except Exception as e:
             print("  SASS ozeti alinamadi", e)
 print("tamam")
+
+
+# ---- uretim k68: sm_86 kodu el yazimi SASS (tools/sasm/t4f.cubin) ile degistirilir --------------
+# Yalnizca nvcc'nin urettigi sm_86 cubin'i, el SASS'in temel aldigi cubin ile bayt bayt ayniysa (md5).
+def _patch_sm86(fatbin, hand, base_md5):
+    import hashlib, glob, shutil
+    bindir = os.path.dirname(shutil.which(nvcc) or nvcc)
+    cuo = os.path.join(bindir, "cuobjdump") if bindir else "cuobjdump"
+    fb = os.path.join(bindir, "fatbinary") if bindir else "fatbinary"
+    with tempfile.TemporaryDirectory() as td:
+        subprocess.run([cuo, "-xelf", "all", os.path.abspath(fatbin)], cwd=td, check=True, capture_output=True)
+        subprocess.run([cuo, "-xptx", "all", os.path.abspath(fatbin)], cwd=td, check=True, capture_output=True)
+        el = {re.search(r"sm_(\d+)", f).group(1): f for f in glob.glob(os.path.join(td, "*.cubin"))}
+        px = glob.glob(os.path.join(td, "*.ptx"))
+        if "86" not in el:
+            print("SASS uretim: sm_86 yok, atlandi", flush=True); return
+        md5 = hashlib.md5(open(el["86"], "rb").read()).hexdigest()
+        if md5 != base_md5:
+            print("SASS uretim: sm_86 temel cubin degismis (%s), el SASS UYGULANMADI" % md5, flush=True); return
+        args = [fb, "-64", "--create=" + os.path.join(td, "new.fatbin"), "--image3=kind=elf,sm=86,file=" + hand]
+        for sm, f in sorted(el.items()):
+            if sm != "86":
+                args.append("--image3=kind=elf,sm=%s,file=%s" % (sm, f))
+        for f in px:
+            sm = re.search(r"sm_(\d+)", f).group(1)
+            args.append("--image3=kind=ptx,sm=%s,file=%s" % (sm, f))
+        subprocess.run(args, check=True)
+        shutil.copy(os.path.join(td, "new.fatbin"), fatbin)
+        print("SASS uretim: k68 sm_86 -> t4f (", ", ".join(sorted(el)), "+ ptx", len(px), ")", flush=True)
+
+
+import re
+_here = os.path.dirname(os.path.abspath(__file__))
+for name, src, opts in KS.all_modules():
+    if name == "main_k68":
+        _fb = os.path.join(out, kernel_key(src, tuple(opts)) + ".fatbin")
+        if os.path.exists(_fb) and os.environ.get("NO_HAND_SASS") != "1":
+            _patch_sm86(_fb, os.path.join(_here, "sasm", "t4f.cubin"), "74bd502bb574541ac3f284eabf5a5e3d")
