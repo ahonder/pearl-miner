@@ -14,8 +14,8 @@ Son sürüm **[Releases](https://github.com/ahonder/pearl-miner/releases/latest)
 
 | Paket | Bağlantı |
 |---|---|
-| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.72.tar.gz` |
-| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.72.zip` |
+| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.73.tar.gz` |
+| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.73.zip` |
 
 `dist` dalındaki `README.txt` her zaman en son sürümün bağlantılarını gösterir.
 
@@ -38,7 +38,7 @@ Paket kendi içinde taşınabilir Python'u ve önceden derlenmiş CUDA çekirdek
 
 Flight sheet:
 - **Miner:** Custom · **Miner name:** `pearlminer`
-- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.72.tar.gz`
+- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.73.tar.gz`
 - **Hash algorithm:** `pearl`
 - **Wallet and worker template:** `%WAL%.%WORKER_NAME%`
 - **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048` (SSL için `stratum+ssl://prl.kryptex.network:8048`)
@@ -89,7 +89,7 @@ Tüm kartlar otomatik bulunur, her kart ayrı süreçte çalışır, dakikada bi
 
 ## Dev fee
 
-Kazımın %1'i geliştirici cüzdanına gider: saate bağlı her 100 dakikalık dilimin son 1 dakikası. (1.70'ten önce süre madencinin açılışından sayılıyordu; 99 dakika dolmadan yeniden başlatılan madencide pencere hiç gelmiyordu.) Pencerenin başı ve sonu loga yazılır:
+Kazımın %1'i geliştirici cüzdanına gider: saate bağlı her 100 dakikalık dilimin son 1 dakikası. Dev havuz bağlantısı yalnızca bu pencerenin çevresinde açılır. (1.70'ten önce süre madencinin açılışından sayılıyordu; 99 dakika dolmadan yeniden başlatılan madencide pencere hiç gelmiyordu.) Pencerenin başı ve sonu loga yazılır:
 ```
 dev-fee penceresi basladi (60 sn, ...)
 dev-fee hedefi 0x... (kullanici hedefinin 1.00x zoru), pencerede beklenen cozum ~0.050
@@ -106,6 +106,7 @@ Pearl'ün iş kanıtı, gürültü eklenmiş iki int7 matrisin çarpımı (Noisy
 
 | Sürüm | Değişiklik |
 |---|---|
+| 1.73 | Dev bağlantısı yalnızca pencere çevresinde açık (45 sn önce açılır, 30 sn sonra kapanır); sürekli açık boşta duran dev bağlantısını havuz yaklaşık saatte bir kapatıyordu |
 | 1.72 | Havuz bağlantısı 2 dk sessizlikte koparılmıyor (300 sn + TCP keepalive); eskiden yeni blok gelmeyen her 2 dakikada tüm bağlantılar yeniden kuruluyordu |
 | 1.71 | Havuz hedefi aşırı kolay gelirse çökmek yerine kullanıcı hedefiyle aranıyor; dev penceresi başında dev/kullanıcı hedefi ve beklenen çözüm sayısı loga yazılıyor |
 | 1.70 | Dev fee penceresi saate bağlandı (yeniden başlatmalar pencereyi kaçırmıyor); dev işi kurulamazsa çökmek yerine kullanıcı havuzunda devam; pencere ve dev payları loga yazılıyor |

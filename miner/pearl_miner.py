@@ -176,8 +176,9 @@ class Job:
 class Stratum:
     """Kryptex'in Suprnova-benzeri JSON-satir Stratum lehcesi (subscribe yok, params nesne)."""
 
-    def __init__(self, name, host, port, wallet, worker, tls=False, password=None):
+    def __init__(self, name, host, port, wallet, worker, tls=False, password=None, active=True):
         self.name, self.host, self.port, self.tls = name, host, port, tls
+        self.active = active          # False: baglanti yalnizca start() ile acilir (dev fee: pencere oncesi)
         self.login = f"{wallet}.{worker}"
         self.worker, self.password = worker, password
         self.job = None
@@ -193,6 +194,19 @@ class Stratum:
         self.stop = False
         threading.Thread(target=self._loop, daemon=True).start()
 
+    def start(self):
+        self.active = True
+
+    def close(self):
+        """Baglantiyi kapat ve yeniden kurma (start() ile tekrar acilir)."""
+        self.active = False
+        s = self.sock
+        if s is not None:
+            try:
+                s.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
     def _send(self, obj):
         with self.lock:
             self.sock.sendall((json.dumps(obj) + "\n").encode())
@@ -200,6 +214,9 @@ class Stratum:
     def _loop(self):
         delay = 1
         while not self.stop:
+            if not self.active:
+                self.job = None
+                time.sleep(0.5); delay = 1; continue
             try:
                 s = socket.create_connection((self.host, self.port), timeout=30)
                 if self.tls:
@@ -221,7 +238,7 @@ class Stratum:
                     params["pass"] = self.password
                 self._send({"id": 1, "method": "mining.authorize", "params": params})
                 buf = b""
-                while not self.stop:
+                while not self.stop and self.active:
                     d = s.recv(65536)
                     if not d:
                         raise ConnectionError("pool baglantiyi kapatti")
@@ -232,9 +249,16 @@ class Stratum:
                             self._handle(json.loads(line))
                     delay = 1
             except Exception as e:
-                say("y", f"[{self.name}] baglanti koptu ({type(e).__name__}); {delay} sn sonra tekrar denenecek")
                 self.job = None
+                if not self.active:
+                    say("d", f"[{self.name}] baglanti kapatildi")
+                    continue
+                say("y", f"[{self.name}] baglanti koptu ({type(e).__name__}); {delay} sn sonra tekrar denenecek")
                 time.sleep(delay); delay = min(delay * 2, 30)
+            try:
+                s.close()
+            except Exception:
+                pass
 
     def _handle(self, m):
         if m.get("method") == "mining.notify":
@@ -379,6 +403,21 @@ class Miner:
             if now % self.period >= self.period * (1.0 - self.devfee):
                 return self.dev_pool
         return self.user_pool
+
+    def _dev_conn(self, now):
+        """Dev baglantisi yalnizca pencere cevresinde acik: pencereden 45 sn once acilir (havuz giristen hemen sonra is
+        gonderir), pencere bittikten 30 sn sonra (son paylarin yaniti gelsin) kapanir. Surekli acik bosta duran dev
+        baglantisini havuz yaklasik saatte bir kapatiyordu."""
+        d = self.dev_pool
+        if d is None or self.devfee <= 0:
+            return
+        pos = now % self.period
+        ws = self.period * (1.0 - self.devfee)
+        want = pos >= ws - 45 or pos < 30
+        if want and not d.active:
+            d.start()
+        elif not want and d.active and not any(now - t < 60 for t in list(d.pending.values())):
+            d.close()
 
     def _dev_log(self, start, now, aps=None):
         if start:
@@ -592,6 +631,7 @@ class Miner:
         last = time.time(); last_att = 0; hist = [(time.time(), 0)]; ticks = 0
         roll = [(time.time(), 0)]; last_st = time.time(); gq = None; gq_t = 0.0
         while not self.stop and (t_end is None or time.time() < t_end):
+            self._dev_conn(time.time())
             ap = self.active_pool()
             pj = ap.job
             if ap is self.dev_pool and pj is None:      # dev havuzunda is yok (baglanti yeni/koptu): kullaniciya devam
@@ -749,7 +789,7 @@ def run_once(args):
     user = Stratum("kullanici", args.host, port, args.wallet, args.worker, tls=args.tls)
     dev = None
     if args.devfee > 0:
-        dev = Stratum("dev-fee", args.host, port, DEV_WALLET, "devfee", tls=args.tls)
+        dev = Stratum("dev-fee", args.host, port, DEV_WALLET, "devfee", tls=args.tls, active=False)
     say("c", f"{APP_NAME} v{APP_VERSION} | {args.host}:{args.port} | isci: {args.worker} | matris {args.m}x{args.n}x{args.k}")
     say("c", f"Dev fee: %{args.devfee} (her {args.period:g} dk icinde {args.devfee * args.period / 100:.1f} dk, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]})")
     mi = Miner(user, dev, args.devfee, args.period, args.m, args.n, args.k)
