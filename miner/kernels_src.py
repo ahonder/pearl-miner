@@ -51,18 +51,16 @@ extern "C" __global__ void __launch_bounds__(256) pure_mma(int* out, int iters) 
 def bench_variants():
     """Test araci (bench.py) icin cekirdek varyantlari: (ad, fonksiyon, kaynak, secenekler, tur).
     '// PATCH:' isaretli kaynaklar: derlenmis sm_120 kodu uzerinde SASS yamasi (yalniz RTX 50)."""
-    import k78, k80, k82, k84, k85, k86, k89, k90, k91, k92, k93, k94, k95, k96, k97, k98, k99
+    import k76, k78, k80, k82, k84, k85, k86, k89, k90, k91, k92, k93, k94, k95, k96, k97, k98, k99
     base = ("-DNHW=4",)
     off = base + ("-DNOA", "-DNOB", "-DNOHASH", "-DNOBAR", "-DNOEPI")
     a120 = base + ("--sm120a",)
     return [
         ("k68 uretim", "k68", K.K31, base, ""),
-        ("k78 zaman olcumlu", "k78", k78.K31, base, "T"),
-        ("k78 olc hash yok", "k78", k78.K31, base + ("-DNOHASH", "-DNOEPI"), "xT"),
-        ("k78 olc A yok", "k78", k78.K31, base + ("-DNOA",), "xT"),
-        ("k78 olc B yok", "k78", k78.K31, base + ("-DNOB",), "xT"),
-        ("k78 olc A+B yok", "k78", k78.K31, base + ("-DNOA", "-DNOB"), "xT"),
+        ("k76 iki satir grubu", "k76", k76.K31, base, ""),
+        ("k76 NHW2", "k76", k76.K31, ("-DNHW=2",), ""),
         ("k85 b8 A p0", "k85", k85.K31, a120 + ("-DAPH=0", "-DPLB=5"), "8"),
+        ("k76 #2", "k76", k76.K31, base, "x"),
         ("k68 uretim #2", "k68", K.K31, base, "x"),
     ]
 
