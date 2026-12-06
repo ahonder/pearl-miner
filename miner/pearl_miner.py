@@ -289,10 +289,16 @@ class Miner:
             except Exception as e:
                 say("y", f"Kalibrasyon atlandi ({str(e)[:80]}), varsayilan cekirdek kullaniliyor")
                 ch = None
+        self.perm_on = False
         if ch is not None:
-            self.kname, self.b8, self.k9 = ch[0], ch[4] == "8", ch[5]
+            self.kname, self.b8, self.k9, self.perm_on = ch[0], ch[4] == "8", ch[5], ch[6]
         else:
             self.k9 = G.build(mk[0], mk[1], mk[2], self.SM9)
+        if self.perm_on:   # k sirasi yeniden dizimi: indeksler is basina hesaplanan pi ile dizilir (kperm.py)
+            self.gat = cp.RawModule(code=KS.GATHER).get_function("gather_u32")
+            self.pi_d = cp.zeros(k, dtype=cp.int32)
+            self.fsBt = cp.zeros(k + 1024, dtype=cp.uint32)
+            self.fsAt = [cp.zeros(k + 1024, dtype=cp.uint32) for _ in range(2)]
         self.tn63 = cp.RawModule(code=KS.tn63_source(FILL), options=("--std=c++14",)).get_function("k_tree_nonce")
         _tb = cp.RawModule(code=k31.TABLES)
         self.bA = _tb.get_function("build_alK"); self.bB = _tb.get_function("build_bK"); self.bI = _tb.get_function("build_idx")
@@ -385,7 +391,14 @@ class Miner:
         self.gpu.uniform(cbw, self.seedB, n, self.bal)
         self.gpu.perm(cbw, self.seedB, k, self.bf, self.bs)
         self.bB(((n * 128 + 255) // 256,), (256,), (self.bal, self.bK, np.int32(n)))
-        self.bI(((k + 255) // 256,), (256,), (self.f, self.s, self.fsA, self.bf, self.bs, self.fsB, np.int32(k), np.int32(1)))
+        if self.perm_on:
+            import kperm
+            pi = kperm.perm_b(cp.asnumpy(self.bf), cp.asnumpy(self.bs))
+            self.pi_d[:] = pi
+            self.bI(((k + 255) // 256,), (256,), (self.f, self.s, self.fsA, self.bf, self.bs, self.fsBt, np.int32(k), np.int32(1)))
+            self.gat(((k + 255) // 256,), (256,), (self.fsBt, self.pi_d, self.fsB, np.int32(k)))
+        else:
+            self.bI(((k + 255) // 256,), (256,), (self.f, self.s, self.fsA, self.bf, self.bs, self.fsB, np.int32(k), np.int32(1)))
         total = n * (k // 4)
         self.gpu.k_gatherA(((total + 255) // 256,), (256,), (self.bal, self.bf, self.bs, np.int32(n), np.int32(k), self.zero_nb, self.Bt))
         self.keyw_d = cp.asarray(self.key_w); self.sibs_d = cp.asarray(self.sibs.reshape(-1)); self.cbw_d = cp.asarray(words(self.cb))
@@ -507,7 +520,11 @@ class Miner:
                 self.uA(((m * 4 + PB - 1) // PB,), (PB,), (cj, self.seedA, np.int32(m * 4), self.alKd[bb]), stream=sP)
                 dr = (k * 4 + 31) // 32
                 self.gpu.k_perm(((dr + PB - 1) // PB,), (PB,), (cj, self.seedA, np.int32(dr), np.int32(k), self.fd[bb], self.sd[bb]), stream=sP)
-                self.bI(((k + PB - 1) // PB,), (PB,), (self.fd[bb], self.sd[bb], self.fsAd[bb], self.bf, self.bs, self.fsB, np.int32(k), np.int32(0)), stream=sP)
+                if self.perm_on:
+                    self.bI(((k + PB - 1) // PB,), (PB,), (self.fd[bb], self.sd[bb], self.fsAt[bb], self.bf, self.bs, self.fsB, np.int32(k), np.int32(0)), stream=sP)
+                    self.gat(((k + 255) // 256,), (256,), (self.fsAt[bb], self.pi_d, self.fsAd[bb], np.int32(k)), stream=sP)
+                else:
+                    self.bI(((k + PB - 1) // PB,), (PB,), (self.fd[bb], self.sd[bb], self.fsAd[bb], self.bf, self.bs, self.fsB, np.int32(k), np.int32(0)), stream=sP)
                 self.evP[bb].record(sP)
             prep(0)
             for i in range(BATCH):

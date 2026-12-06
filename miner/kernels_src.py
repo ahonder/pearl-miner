@@ -19,8 +19,18 @@ def tn63_source(fill=FILL):
                  .replace("mm[0] = 0u; mm[1] = 0u;", "mm[0] = " + f + "; mm[1] = " + f + ";"))
 
 
+GATHER = r"""
+extern "C" __global__ void gather_u32(const unsigned* __restrict__ src, const int* __restrict__ p, unsigned* __restrict__ dst, int n) {
+  const int j = blockIdx.x * blockDim.x + threadIdx.x;
+  if (j < n) dst[j] = src[p[j]];
+}
+"""
+# k sirasi yeniden dizimi (kperm) kalibrasyonda bu temel adaylar icin ayrica denenir
+CALIB_PERM = ("k85", "k68")
+
+
 def all_modules():
-    mods = [
+    mods = [("gather", GATHER, ()), 
         ("pearl_b3", PG.B3, ("--std=c++14",)),
         ("tree_nonce63", tn63_source(), ("--std=c++14",)),
         ("tables", K.TABLES, ()),
@@ -43,11 +53,7 @@ def calib_candidates():
         import k85
         c.append(("k85", "k85", MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8", {"120"}))
     c.append(("k68", MAIN_KERNEL[0], MAIN_KERNEL[1], MAIN_KERNEL[2], "", {"86", "89", "120"}))
-    if MAIN_KERNEL_120 is not None:
-        c += [("k85 hw2", "k85", k85.K31, ("-DNHW=2", "--sm120a", "-DAPH=0", "-DPLB=5"), "8", {"120"}),
-              ("k85 plb1", "k85", k85.K31, ("-DNHW=4", "--sm120a", "-DAPH=0", "-DPLB=1"), "8", {"120"}),
-              ("k85 aph2", "k85", k85.K31, ("-DNHW=4", "--sm120a", "-DAPH=2", "-DPLB=5"), "8", {"120"})]
-    c.append(("k68 hw2", "k68", K.K31, ("-DNHW=2",), "", {"86", "89", "120"}))
+    # (1.62 kalibrasyonu: k85 hw2/aph2 ve k68 hw2 her kartta %1-3 yavas, k85 plb1 HATALI -> cikarildi)
     return c
 
 

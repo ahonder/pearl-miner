@@ -35,17 +35,24 @@ def _tables(gpu, m, n, k, rng):
     except Exception:
         pass
     nb = cp.asarray(rng.integers(-95, 64, 8).astype(np.int8))
-    return dict(ca=ca, fsA=fsA, fsB=fsB, nb=nb, t=t)
+    # k sirasi yeniden dizilmis indeksler (banka cakismasi azaltma; sonuc ayni olmali)
+    import kperm
+    pi = cp.asarray(kperm.perm_b(cp.asnumpy(bf), cp.asnumpy(bs)))
+    ga = cp.RawModule(code=KS.GATHER).get_function("gather_u32")
+    fsAp = cp.zeros(k + 1024, dtype=cp.uint32); fsBp = cp.zeros(k + 1024, dtype=cp.uint32)
+    ga(((k + 255) // 256,), (256,), (fsA, pi, fsAp, np.int32(k))); ga(((k + 255) // 256,), (256,), (fsB, pi, fsBp, np.int32(k)))
+    return dict(ca=ca, fsA=fsA, fsB=fsB, fsAp=fsAp, fsBp=fsBp, nb=nb, t=t)
 
 
-def _launch(fn, smem, d, tur, m, n, k, bound, cnt, fnd, maxf, scr):
+def _launch(fn, smem, d, tur, m, n, k, bound, cnt, fnd, maxf, scr, perm=False):
     alK, bK = d["t"][tur]
-    fn((m // 128 * (n // 384),), (256,), (alK, bK, d["fsA"], d["fsB"], d["nb"], scr, d["ca"], bound, cnt, fnd,
+    fa, fb = (d["fsAp"], d["fsBp"]) if perm else (d["fsA"], d["fsB"])
+    fn((m // 128 * (n // 384),), (256,), (alK, bK, fa, fb, d["nb"], scr, d["ca"], bound, cnt, fnd,
                                           np.int32(maxf), np.int32(m), np.int32(n), np.int32(k)), shared_mem=smem)
 
 
 def choose(gpu, cc, smem, say, secs=0.8):
-    """-> (ad, fonksiyon, kaynak, secenekler, tur) ya da None. Ilk uygun aday referanstir (varsayilan)."""
+    """-> (ad, fonksiyon, kaynak, secenekler, tur, cekirdek, k_sirasi) ya da None. Ilk uygun aday referanstir (varsayilan)."""
     cands = [c for c in KS.calib_candidates() if cc in c[5]]
     if len(cands) < 2:
         return None
@@ -55,9 +62,12 @@ def choose(gpu, cc, smem, say, secs=0.8):
     built = []
     for nm, fname, src, opts, tur, _ in cands:
         try:
-            built.append((nm, fname, src, opts, tur, cp.build(fname, src, opts, smem)))
+            fn = cp.build(fname, src, opts, smem)
         except Exception as e:
-            say("y", f"kalibrasyon: {nm} yuklenemedi ({str(e)[:60]})")
+            say("y", f"kalibrasyon: {nm} yuklenemedi ({str(e)[:60]})"); continue
+        built.append((nm, fname, src, opts, tur, fn, False))
+        if nm in KS.CALIB_PERM:
+            built.append((nm + "+sira", fname, src, opts, tur, fn, True))
     if len(built) < 2:
         return None
     # 1) dogruluk: kucuk problem, sinir 2^255 (biletlerin ~yarisi bulunur) -> bulunan kume referansla ayni olmali
@@ -66,11 +76,11 @@ def choose(gpu, cc, smem, say, secs=0.8):
     bound = cp.asarray(words((2 ** 255).to_bytes(32, "little")))
     maxf = 4096
     sets = []
-    for nm, fname, src, opts, tur, fn in built:
+    for nm, fname, src, opts, tur, fn, pm in built:
         if dc["t"][tur] is None:
             sets.append(None); continue
         cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(maxf, dtype=cp.int32)
-        _launch(fn, smem, dc, tur, mc, nc, kc, bound, cnt, fnd, maxf, scr)
+        _launch(fn, smem, dc, tur, mc, nc, kc, bound, cnt, fnd, maxf, scr, pm)
         cp.cuda.Device().synchronize()
         c = int(cp.asnumpy(cnt)[0])
         sets.append(tuple(sorted(cp.asnumpy(fnd)[:min(c, maxf)].tolist())) if 0 < c <= maxf else None)
@@ -84,10 +94,10 @@ def choose(gpu, cc, smem, say, secs=0.8):
     bnd0 = cp.zeros(8, dtype=cp.uint32)
     cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(16, dtype=cp.int32)
     res = []
-    for (nm, fname, src, opts, tur, fn), st in zip(built, sets):
+    for (nm, fname, src, opts, tur, fn, pm), st in zip(built, sets):
         if st != ref:
             res.append((nm, None)); continue
-        go = lambda: _launch(fn, smem, d, tur, m, n, k, bnd0, cnt, fnd, 16, scr)
+        go = lambda: _launch(fn, smem, d, tur, m, n, k, bnd0, cnt, fnd, 16, scr, pm)
         go(); cp.cuda.Device().synchronize()
         t0 = time.time(); go(); cp.cuda.Device().synchronize(); dt = max(time.time() - t0, 1e-4)
         it = max(3, int(secs / dt))
@@ -101,5 +111,5 @@ def choose(gpu, cc, smem, say, secs=0.8):
     # gurultu yuzunden gidip gelmesin: varsayilan ancak %0.3'ten fazla geride ise degisir
     pick = best[0] if res[0][1] is None or best[1] > res[0][1] * 1.003 else 0
     say("c", "Kalibrasyon: " + " | ".join(f"{nm} {('HATALI' if v is None else '%.1f' % v)}" for nm, v in res) + f"  -> {res[pick][0]}")
-    nm, fname, src, opts, tur, fn = built[pick]
-    return nm, fname, src, opts, tur, fn
+    nm, fname, src, opts, tur, fn, pm = built[pick]
+    return nm, fname, src, opts, tur, fn, pm
