@@ -90,22 +90,25 @@ def micro_opts(op, nx):
 def bench_variants():
     """Test araci (bench.py) icin cekirdek varyantlari: (ad, fonksiyon, kaynak, secenekler, tur).
     '// PATCH:' isaretli kaynaklar: derlenmis sm_120 kodu uzerinde SASS yamasi (yalniz RTX 50)."""
-    import k74, k76, k78, k80, k81, k82, k84, k85, k86, k89, k90, k91, k92, k93, k94, k95, k96, k97, k98, k99
+    import k74, k76, k78, k80, k81, k82, k84, k85, k86, k89, k90, k91, k92, k93, k94, k95, k96, k97, k98, k99, k100
     base = ("-DNHW=4",)
     off = base + ("-DNOA", "-DNOB", "-DNOHASH", "-DNOBAR", "-DNOEPI")
     a120 = base + ("--sm120a",)
     return [
         ("k68 uretim", "k68", K.K31, base, ""),
         ("k85 uretim RTX50", MAIN_KERNEL_120[0], MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8"),
-        ("t: hash atlama", "k85", k85.K31 + "\n// PATCH: c120hs\n", MAIN_KERNEL_120[2], "8"),
+        ("k100 S3", "k100", k100.K31, ("-DNST=3",), "g"),
+        ("k100 S4", "k100", k100.K31, ("-DNST=4",), "g"),
+        ("k100 S5", "k100", k100.K31, ("-DNST=5",), "g"),
+        ("k100 S4 hashsiz", "k100", k100.K31, ("-DNST=4", "-DNOHASH"), "gx"),
         ("k85 uretim RTX50 #2", MAIN_KERNEL_120[0], MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8"),
-        ("t: hash atlama #2", "k85", k85.K31 + "\n// PATCH: c120hs\n", MAIN_KERNEL_120[2], "8"),
     ]
 
 
 def bench_modules():
     import k85
-    mods = [("pure_mma", PURE_MMA, ()), ("tables8", k85.TABLES8, ())] + [("micro", MICRO, micro_opts(op, nx)) for _, op, nx in MICRO_VARIANTS]
+    import k100
+    mods = [("pure_mma", PURE_MMA, ()), ("tables8", k85.TABLES8, ()), ("prep100", k100.PREP, ())] + [("micro", MICRO, micro_opts(op, nx)) for _, op, nx in MICRO_VARIANTS]
     seen = set()
     for nm, fn, src, opt, tur in bench_variants():
         key = (src, opt)
