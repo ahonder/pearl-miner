@@ -47,12 +47,14 @@ for name, src, opts in mods:
         with tempfile.TemporaryDirectory() as td:
             cu = os.path.join(td, name + ".cu"); open(cu, "w").write(base)
             cub = os.path.join(td, "k.cubin")
-            arch = "sm_86" if mode.endswith("86") else "sm_120"
+            arch = "sm_86" if mode.endswith("86") else ("sm_120a" if mode.startswith("c120") else "sm_120")
             r = subprocess.run([nvcc, "-cubin", "-O3", "-Xptxas", "-O3", "-arch=" + arch] + [o for o in opts if o.startswith("-D")] + ["-o", cub, cu])
             dst = os.path.join(out, key + ".fatbin")
             cuobj = os.path.join(os.path.dirname(nvcc), "cuobjdump") if os.path.dirname(nvcc) else "cuobjdump"
             here = os.path.dirname(os.path.abspath(__file__))
-            if mode.startswith("sched"):
+            if mode.startswith("c120"):   # surucu testi (tools/sass120.py): none / brk / capz
+                r2 = subprocess.run([sys.executable, os.path.join(here, "sass120.py"), cub, dst, mode[4:], cuobj]) if r.returncode == 0 else r
+            elif mode.startswith("sched"):
                 capx = mode[len("sched"):].replace("86", "").split("b")[0] or "1.0"
                 env = dict(os.environ, SCHED_DEBUG="1") if mode.endswith("86") else dict(os.environ)
                 if "b" in mode:
@@ -100,6 +102,11 @@ for name, src, opts in mods:
             for l in ru.splitlines():
                 if "REG" in l or "arch" in l:
                     print("   ", l.strip()[:160], flush=True)
+            if not is_bench:   # CuAssembler sm_120 calismasi icin: tum SASS CI kaydina (SASSDUMP| onekiyle)
+                print("SASSDUMP|==== %s %s" % (name, key), flush=True)
+                for l in subprocess.run([cuo, "-sass", dst], capture_output=True, text=True).stdout.splitlines():
+                    print("SASSDUMP|" + l)
+                sys.stdout.flush()
             for ar in ("sm_86", "sm_120"):
                 sa = subprocess.run([cuo, "-sass", "-arch", ar, dst], capture_output=True, text=True).stdout
                 print("    %s LDL %d STL %d" % (ar, sa.count(" LDL"), sa.count(" STL")), flush=True)

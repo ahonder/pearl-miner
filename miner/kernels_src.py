@@ -61,10 +61,11 @@ def bench_variants():
     return [
         ("k68 uretim", "k68", K.K31, base, ""),
         ("k85 uretim RTX50", MAIN_KERNEL_120[0], MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8"),
-        ("olc: B banka cakismasiz", "k82", k82.K31, base + ("-DBCF",), "x"),
-        ("olc: A banka cakismasiz", "k82", k82.K31, base + ("-DACF",), "x"),
-        ("olc: A+B banka cakismasiz", "k82", k82.K31, base + ("-DACF", "-DBCF"), "x"),
-        ("k68 uretim #2", "k68", K.K31, base, "x"),
+        ("t: k85 cubin aynen", "k85", k85.K31 + "\n// PATCH: c120none\n", MAIN_KERNEL_120[2], "8"),
+        ("t: k85 1 MMA silindi", "k85", k85.K31 + "\n// PATCH: c120brk\n", MAIN_KERNEL_120[2], "8"),
+        ("t: k85 IMMA aralik 8", "k85", k85.K31 + "\n// PATCH: c120imma8\n", MAIN_KERNEL_120[2], "8"),
+        ("t: k85 capmerc sifir", "k85", k85.K31 + "\n// PATCH: c120capz\n", MAIN_KERNEL_120[2], "8"),
+        ("k85 uretim RTX50 #2", MAIN_KERNEL_120[0], MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8"),
     ]
 
 
