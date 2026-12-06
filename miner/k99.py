@@ -1,5 +1,6 @@
 # k99: olcum cekirdegi (k80 + yapay ek komutlar): FALU=n her MMA basina n bagimsiz LOP3; FLD=n her 8 MMA yarisinda n LDSM
 # (sonucu 6 MMA sonra kullanilir). Amac: MMA arasina giren komutlarin tek basina maliyetini olcmek.
+# FACC=1: her MMA'dan hemen sonra o MMA'nin akumulatorunu okuyan LOP3; FACC=2: 8 MMA onceki akumulatoru okuyan LOP3.
 # k68: k65 + hash XOR zinciri NHW bagimsiz zincire bolundu.
 # k65: k63 + 1 alt adimlik dongu govdesi (rgminer gibi), 3 B seti, dinamik tampon.
 # k63: k62 + indeks yazmaclari azaltildi (tam zamaninda LDG).
@@ -98,7 +99,7 @@ k99(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
   #pragma unroll
   for (int rb = 0; rb < 8; ++rb) { const uint4 v = *(const uint4*)(ast + rb * 512 + lane * 16); af[rb][0] = v.x; af[rb][1] = v.y; af[rb][2] = v.z; af[rb][3] = v.w; }
   unsigned bo = 0;
-#if defined(FALU) || defined(FLD)
+#if defined(FALU) || defined(FLD) || defined(FACC)
   unsigned dz[4] = {lane, lane * 3u, lane * 5u, lane * 7u};
 #endif
 #ifdef FLD
@@ -116,6 +117,11 @@ k99(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
         #pragma unroll
         for (int rb = 0; rb < 8; ++rb) {
           mma_s8(acc[rb][2 * p], af[rb], &bb[cs][0]);
+#if FACC == 1
+          asm volatile("lop3.b32 %0, %0, %1, %2, 0x96;" : "+r"(dz[rb & 3]) : "r"(acc[rb][2 * p][0]), "r"(lane));
+#elif FACC == 2
+          asm volatile("lop3.b32 %0, %0, %1, %2, 0x96;" : "+r"(dz[rb & 3]) : "r"(acc[rb][(2 * p + 5) % 6][0]), "r"(lane));
+#endif
 
 #ifdef FALU
           _Pragma("unroll") for (int z = 0; z < FALU; ++z) asm volatile("lop3.b32 %0, %0, %1, %2, 0x96;" : "+r"(dz[(rb * FALU + z) & 3]) : "r"(lane), "r"(ks));
@@ -151,6 +157,11 @@ k99(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
         #pragma unroll
         for (int rb = 0; rb < 8; ++rb) {
           mma_s8(acc[rb][2 * p + 1], af[rb], &bb[cs][2]);
+#if FACC == 1
+          asm volatile("lop3.b32 %0, %0, %1, %2, 0x96;" : "+r"(dz[rb & 3]) : "r"(acc[rb][2 * p + 1][0]), "r"(lane));
+#elif FACC == 2
+          asm volatile("lop3.b32 %0, %0, %1, %2, 0x96;" : "+r"(dz[rb & 3]) : "r"(acc[rb][2 * p][0]), "r"(lane));
+#endif
 
 #ifdef FALU
           _Pragma("unroll") for (int z = 0; z < FALU; ++z) asm volatile("lop3.b32 %0, %0, %1, %2, 0x96;" : "+r"(dz[(rb * FALU + z) & 3]) : "r"(lane), "r"(ks));
@@ -190,7 +201,7 @@ k99(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
 #endif
     }
   }
-#if defined(FALU) || defined(FLD)
+#if defined(FALU) || defined(FLD) || defined(FACC)
   if ((dz[0] ^ dz[1] ^ dz[2] ^ dz[3]) == 0x9e3779b9u) scr[tid] = dz[0];
 #endif
 #ifdef PROF
