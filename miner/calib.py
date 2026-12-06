@@ -54,7 +54,7 @@ def _launch(fn, smem, d, tur, m, n, k, bound, cnt, fnd, maxf, scr, perm=False):
 def choose(gpu, cc, smem, say, secs=0.8):
     """-> (ad, fonksiyon, kaynak, secenekler, tur, cekirdek, k_sirasi) ya da None. Ilk uygun aday referanstir (varsayilan)."""
     cands = [c for c in KS.calib_candidates() if cc in c[5]]
-    if len(cands) < 2:
+    if not cands:
         return None
     rng = np.random.default_rng(12345)
     sms = cp.cuda.Device().attributes["MultiProcessorCount"]
