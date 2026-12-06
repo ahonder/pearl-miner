@@ -603,8 +603,23 @@ class Miner:
         say("d", "madenci durduruldu")
 
 
+def default_k():
+    """Rig olcumu (1.51, 11 kart): k=32768 toplam 1217 TH/s, k=16384 ~1213, red/stale artisi yok.
+    32768 kart basina ~0.15 GB daha fazla RAM ister; 8 GB altindaki sistemlerde 16384 kalir."""
+    try:
+        with open("/proc/meminfo") as f:
+            for line in f:
+                if line.startswith("MemTotal:"):
+                    return 32768 if int(line.split()[1]) >= 8 * 1024 * 1024 else 16384
+    except Exception:
+        pass
+    return 32768
+
+
 def run_once(args):
     global GPU_INDEX
+    if args.k is None:
+        args.k = default_k()
     random.seed()
     global STATS_FILE, PCI_BUS, GPU_NAME, QUIET
     QUIET = args.quiet
@@ -663,7 +678,7 @@ def main(argv=None):
     ap.add_argument("--wallet", default=DEV_WALLET); ap.add_argument("--worker", default=socket.gethostname().replace(" ", "-").replace(".", "-")[:24])
     ap.add_argument("--devfee", type=float, default=1.0, help=argparse.SUPPRESS); ap.add_argument("--period", type=float, default=100.0, help=argparse.SUPPRESS)
     ap.add_argument("--m", type=int, default=8192); ap.add_argument("--n", type=int, default=0, help="0 = karta gore otomatik")
-    ap.add_argument("--k", type=int, default=16384); ap.add_argument("--seconds", type=int, default=0)
+    ap.add_argument("--k", type=int, default=None, help="ortak boyut; varsayilan 32768 (8 GB altindaki RAM: 16384)"); ap.add_argument("--seconds", type=int, default=0)
     ap.add_argument("--gpu", type=int, default=0, help="GPU numarasi")
     ap.add_argument("--power-limit", type=float, help="guc limiti (W)")
     ap.add_argument("--core-lock", type=int, help="cekirdek saat kilidi (MHz)")
