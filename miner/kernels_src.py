@@ -65,6 +65,8 @@ def bench_variants():
         ("t: k85 1 MMA silindi", "k85", k85.K31 + "\n// PATCH: c120brk\n", MAIN_KERNEL_120[2], "8"),
         ("t: k85 IMMA aralik 8", "k85", k85.K31 + "\n// PATCH: c120imma8\n", MAIN_KERNEL_120[2], "8"),
         ("t: k85 capmerc sifir", "k85", k85.K31 + "\n// PATCH: c120capz\n", MAIN_KERNEL_120[2], "8"),
+        ("t: k85 el SASS (69)", "k85", k85.K31 + "\n// PATCH: c120ks69\n", MAIN_KERNEL_120[2], "8"),
+        ("t: k85 el SASS (96)", "k85", k85.K31 + "\n// PATCH: c120ks96\n", MAIN_KERNEL_120[2], "8"),
         ("k85 uretim RTX50 #2", MAIN_KERNEL_120[0], MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8"),
     ]
 
