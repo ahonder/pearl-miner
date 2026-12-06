@@ -53,7 +53,8 @@ for name, src, opts in mods:
             cuobj = os.path.join(os.path.dirname(nvcc), "cuobjdump") if os.path.dirname(nvcc) else "cuobjdump"
             here = os.path.dirname(os.path.abspath(__file__))
             if mode.startswith("c120ks"):   # k85 el siralamasi (tools/k85sched.py), ornek: c120ks69 -> lat=69
-                r2 = subprocess.run([sys.executable, os.path.join(here, "k85sched.py"), cub, dst, cuobj, "lat=" + mode[6:]]) if r.returncode == 0 else r
+                ks = mode[6:].split(",")   # c120ks69,ren=0 -> lat=69 ren=0
+                r2 = subprocess.run([sys.executable, os.path.join(here, "k85sched.py"), cub, dst, cuobj, "lat=" + ks[0]] + ks[1:]) if r.returncode == 0 else r
             elif mode.startswith("c120"):   # surucu testi (tools/sass120.py): none / brk / capz
                 r2 = subprocess.run([sys.executable, os.path.join(here, "sass120.py"), cub, dst, mode[4:], cuobj]) if r.returncode == 0 else r
             elif mode.startswith("sched"):

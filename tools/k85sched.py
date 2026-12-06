@@ -37,34 +37,87 @@ INS = parse_listing(listing)[fname]
 assert len(INS) * 16 == tsize, (len(INS), tsize)
 for off, t, lo, hi, _ in INS:
     assert struct.unpack_from("<QQ", data, toff + off) == (lo, hi), "liste ile cubin uyusmuyor @%x" % off
-# ---- yazmac yeniden adlandirma (k85'e ozgu, metin dogrulamali): B LDSM adres gecicileri R240/R241 -> R254/R253.
-# R240/R241 ayni zamanda 2. grubun B parcasi; adresler bu yuzden 2. grup bitmeden hesaplanamiyordu. R1/R253/R254 dongude
-# hic kullanilmiyor (R1 yalniz girisde yaziliyor, okunmuyor; yigin yok).
-REN = {
-    0x1250: ("SHF.R.U32.HI R240, RZ, 0x10, R248.reuse", "SHF.R.U32.HI R254, RZ, 0x10, R248.reuse", {"d": 254}),
-    0x1260: ("LOP3.LUT R241, R251, 0xffff, R248, 0x78, !PT", "LOP3.LUT R253, R251, 0xffff, R248, 0x78, !PT", {"d": 253}),
-    0x1270: ("LOP3.LUT R240, R240, R251, RZ, 0x3c, !PT", "LOP3.LUT R254, R254, R251, RZ, 0x3c, !PT", {"d": 254, "a": 254}),
-    0x1280: ("LDSM.8.MT1616.2 R232, [R241+UR5+0x8000]", "LDSM.8.MT1616.2 R232, [R253+UR5+0x8000]", {"a": 253}),
-    0x1290: ("LDSM.8.MT1616.2 R236, [R240+UR5+0x8000]", "LDSM.8.MT1616.2 R236, [R254+UR5+0x8000]", {"a": 254}),
-    0x15d0: ("LDSM.8.MT1616.2 R232, [R241+UR5+0xc000]", "LDSM.8.MT1616.2 R232, [R253+UR5+0xc000]", {"a": 253}),
-    0x15e0: ("LDSM.8.MT1616.2 R236, [R240+UR5+0xc000]", "LDSM.8.MT1616.2 R236, [R254+UR5+0xc000]", {"a": 254}),
+# ---- yazmac yeniden adlandirma (k85'e ozgu, metin dogrulamali). B LDSM adres gecicileri R240/R241 ayni zamanda
+# 2. grubun B parcasi; adresler bu yuzden 2. grup bitmeden hesaplanamiyordu.
+# ren=bos (varsayilan): bos yazmac yok (R1 yigin isaretcisi, R253/R254 sistem icin ayrilmis), adresler LDSM'lerin
+#   kendi hedef yazmaclarinda hesaplanir: cift 2 icin A1->R239, A2->R238 (cift 1 verisi tuketildikten sonra bos);
+#   cift 3 icin adresler 3 komutla yeniden hesaplanir: A1->R236, A2->R234 (cift 2 verisi tuketildikten sonra bos).
+# ren=253: 1.56 denemesi (R253/R254) - 'illegal instruction' verdi. ptxas her cekirdekte en buyuk kullanilan
+#   yazmac+2'yi ayiriyor (REG = maxR + 3); yalniz bu hipotezi dogrulamak icin (siralamasiz).
+SHF0 = "SHF.R.U32.HI R240, RZ, 0x10, R248.reuse"
+L1_0 = "LOP3.LUT R241, R251, 0xffff, R248, 0x78, !PT"
+L2_0 = "LOP3.LUT R240, R240, R251, RZ, 0x3c, !PT"
+P2A = "LDSM.8.MT1616.2 R232, [R241+UR5+0x8000]"
+P2B = "LDSM.8.MT1616.2 R236, [R240+UR5+0x8000]"
+P3A = "LDSM.8.MT1616.2 R232, [R241+UR5+0xc000]"
+P3B = "LDSM.8.MT1616.2 R236, [R240+UR5+0xc000]"
+REN_TAB = {
+    "253": ({0x1250: (SHF0, "SHF.R.U32.HI R254, RZ, 0x10, R248.reuse", {"d": 254}),
+             0x1260: (L1_0, "LOP3.LUT R253, R251, 0xffff, R248, 0x78, !PT", {"d": 253}),
+             0x1270: (L2_0, "LOP3.LUT R254, R254, R251, RZ, 0x3c, !PT", {"d": 254, "a": 254}),
+             0x1280: (P2A, P2A.replace("R241", "R253"), {"a": 253}),
+             0x1290: (P2B, P2B.replace("R240", "R254"), {"a": 254}),
+             0x15d0: (P3A, P3A.replace("R241", "R253"), {"a": 253}),
+             0x15e0: (P3B, P3B.replace("R240", "R254"), {"a": 254})}, [], {}),
+    "bos": ({0x1250: (SHF0, "SHF.R.U32.HI R239, RZ, 0x10, R248.reuse", {"d": 239}),
+             0x1260: (L1_0, "LOP3.LUT R238, R251, 0xffff, R248, 0x78, !PT", {"d": 238}),
+             0x1270: (L2_0, "LOP3.LUT R239, R239, R251, RZ, 0x3c, !PT", {"d": 239, "a": 239}),
+             0x1280: (P2A, P2A.replace("R241", "R238"), {"a": 238}),
+             0x1290: (P2B, P2B.replace("R240", "R239"), {"a": 239}),
+             0x15d0: (P3A, P3A.replace("R241", "R234"), {"a": 234}),
+             0x15e0: (P3B, P3B.replace("R240", "R236"), {"a": 236})},
+            # eklenen komutlar (cift 3 oncesi): (sahte ofset, kopyalanan ofset, metin, alan degisiklikleri)
+            [(0x15d0 - 12, 0x1250, "SHF.R.U32.HI R236, RZ, 0x10, R248.reuse", {"d": 236}),
+             (0x15d0 - 8, 0x1270, "LOP3.LUT R236, R236, R251, RZ, 0x3c, !PT", {"d": 236, "a": 236}),
+             (0x15d0 - 4, 0x1260, "LOP3.LUT R234, R251, 0xffff, R248, 0x78, !PT", {"d": 234})],
+            # yeni degerin okuyuculari (yazildigi yerden bir sonraki orijinal yazilisa kadar yalniz bunlar okuyabilir)
+            {(0x1250, "R239"): {0x1270, 0x1290}, (0x1270, "R239"): {0x1290}, (0x1260, "R238"): {0x1280},
+             (0x15d0 - 12, "R236"): {0x15d0 - 8}, (0x15d0 - 8, "R236"): {0x15e0}, (0x15d0 - 4, "R234"): {0x15d0}}),
 }
-if OPT.get("ren", "1") == "1":
-    used = set()
-    for off, t, lo, hi, _ in INS:
-        b_, op_, d_, s_, g_ = analyze(t); used |= d_ | s_
-    assert not ({"R253", "R254"} & used), "R253/R254 kullanimda"
+RENM = OPT.get("ren", "bos")
+SYN = set()   # eklenen komutlarin (16'nin kati olmayan) sahte ofsetleri
+def setf(lo, f, chk=(240, 241)):
+    if "d" in f:
+        assert (lo >> 16) & 255 in chk; lo = (lo & ~(255 << 16)) | (f["d"] << 16)
+    if "a" in f:
+        assert (lo >> 24) & 255 in chk; lo = (lo & ~(255 << 24)) | (f["a"] << 24)
+    return lo
+if RENM != "0":
+    REN, ADD, USERS = REN_TAB[RENM]
+    if RENM == "253":
+        for off, t, lo, hi, _ in INS:
+            b_, op_, d_, s_, g_ = analyze(t); assert not ({"R253", "R254"} & (d_ | s_))
+    orig_lo = {off: lo for off, t, lo, hi, _ in INS}
     for k, (off, t, lo, hi, lb) in enumerate(INS):
         if off in REN:
             old_t, new_t, f = REN[off]
             assert t == old_t, (hex(off), t)
-            if "d" in f:
-                assert (lo >> 16) & 255 in (240, 241); lo = (lo & ~(255 << 16)) | (f["d"] << 16)
-            if "a" in f:
-                assert (lo >> 24) & 255 in (240, 241); lo = (lo & ~(255 << 24)) | (f["a"] << 24)
+            lo = setf(lo, f)
             INS[k] = (off, new_t, lo, hi, lb)
             struct.pack_into("<QQ", data, toff + off, lo, hi)
-    print("yeniden adlandirma: B LDSM adresleri R240/R241 -> R254/R253 (%d komut)" % len(REN))
+    for soff, srcoff, stext, f in ADD:
+        hi0 = [z for z in INS if z[0] == srcoff][0][3]
+        lo0 = setf(orig_lo[srcoff], f)
+        k = [i for i, z in enumerate(INS) if z[0] == 0x15d0][0]
+        INS.insert(k, (soff, stext, lo0, hi0, False)); SYN.add(soff)
+    # kodlama ile metin tutarli mi (Rd/Ra alanlari)
+    for off, t, lo, hi, _ in INS:
+        if off in REN or off in SYN:
+            m = re.findall(r"R(\d+)", t)
+            assert (lo >> 16) & 255 == int(m[0]) or t.startswith("LDSM"), (hex(off), t)
+    # anlam korunuyor mu: her yeni deger, bir sonraki orijinal yazilisa kadar yalniz amaclanan komutlarca okunur
+    o_ = [z[0] for z in INS]
+    for (wo, reg), users in USERS.items():
+        for z in INS[o_.index(wo) + 1:]:
+            b_, op_, d_, s_, g_ = analyze(z[1])
+            if reg in s_:
+                assert z[0] in users, (hex(wo), reg, hex(z[0]), z[1])
+            if reg in d_:
+                break
+    print("yeniden adlandirma (%s): %d komut, +%d komut" % (RENM, len(REN), len(ADD)))
+if OPT.get("sched", "1") == "0":
+    assert not SYN, "eklenen komut siralama olmadan yazilamaz"
+    open(dst, "wb").write(data); print("yalniz yeniden adlandirma yazildi", dst); sys.exit(0)
 
 def tgt(t):
     m = re.search(r"BRA(?:\.U)?\s+(?:!?U?P\w+,\s*)?(0x[0-9a-f]+)", t)
@@ -122,7 +175,7 @@ t0 = {}
 tt = 0
 for o, t, lo, hi, _ in INS:
     if RS <= o < RE:
-        t0[o] = tt; tt += max(1, ctl(hi)["stall"])
+        t0[o] = tt; tt += 0 if o in SYN else max(1, ctl(hi)["stall"])
 ORIG_LEN = tt
 odist = lambda a, b: t0[b.off] - t0[a.off]
 
