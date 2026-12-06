@@ -58,9 +58,9 @@ def calib_candidates():
     import k101
     if MAIN_KERNEL_120 is not None:
         c.append(("k101", "k101", k101.K101, MAIN_KERNEL_120[2], "8F", {"120"}))
-        c.append(("k101v", "k101", k101.K101, MAIN_KERNEL_120[2] + ("-DLDGV",), "8F", {"120"}))
+        c.append(("k103", "k103", k101.K103, MAIN_KERNEL_120[2], "8F", {"120"}))
     c.append(("k102", "k102", k101.K102, MAIN_KERNEL[2], "F", {"86", "89", "120"}))
-    c.append(("k102v", "k102", k101.K102, MAIN_KERNEL[2] + ("-DLDGV",), "F", {"86", "89", "120"}))
+    c.append(("k104", "k104", k101.K104, MAIN_KERNEL[2], "F", {"86", "89", "120"}))
     # (1.62 kalibrasyonu: k85 hw2/aph2 ve k68 hw2 her kartta %1-3 yavas, k85 plb1 HATALI -> cikarildi)
     return c
 

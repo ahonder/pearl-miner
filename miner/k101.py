@@ -110,4 +110,55 @@ BFRAG_OPTS = ()
 
 
 def bfrag_bytes(n, k):
-    return (n // 384) * (k // 32) * 768 * 16 + 768 * 16
+    return (n // 384) * (k // 32) * 768 * 16 + 4 * 768 * 16   # 4 adim dolgu (k103/k104 3 adim ileri kopyalar)
+
+
+# k103 / k104: ayni B' parcalari, ama yazmaca dogrudan LDG yerine cp.async ile 4 asamali paylasilan bellek halkasina
+# (k85/k68'in bos kalan 48 KB B tablosu alani: asama = 12 KB = bir 32-k adimi) ve oradan cakismasiz LDS.128.
+# k101'de ptxas LDG hedefleri icin ek yazmac ayirip dongude 7 yazmac tasmasi (LDL/STL) uretti; cp.async yazmac istemez.
+# Adim ks'nin basinda adim ks+3 kopyalanir (asama (ks+3)&3 = (ks-1)&3, bariyer(ks-1)'den beri bos);
+# p==2 bariyerinden once wait_group 1 -> adim ks+2 hazir (ilk okumasi adim ks+1'in p==2'sinde).
+CPB = ("  const unsigned char* gBs = bKg + ((size_t)bj * (size_t)K32 + 3) * 12288 + tid * 16;\n"
+       "  const unsigned sBw = bK + warp * 512 + lane * 16, sBc = bK + tid * 16;\n"
+       "  #define LDSB(SET, ADDR) { unsigned x0_, x1_, x2_, x3_; asm volatile(\"ld.shared.v4.u32 {%0,%1,%2,%3}, [%4];\" : \"=r\"(x0_), \"=r\"(x1_), \"=r\"(x2_), \"=r\"(x3_) : \"r\"(ADDR)); bb[SET][0] = x0_; bb[SET][1] = x1_; bb[SET][2] = x2_; bb[SET][3] = x3_; }\n"
+       "  LDSB(0, sBw);\n")
+CPTOP = ("      const int Q = ks >> 2;\n"
+         "      { const unsigned d_ = sBc + ((ks + 3) & 3) * 12288;\n"
+         "        cp16u(d_, gBs); cp16u(d_ + 4096, gBs + 4096); cp16u(d_ + 8192, gBs + 8192); asm volatile(\"cp.async.commit_group;\\n\" ::); gBs += 12288; }\n"
+         "      const unsigned rbc = sBw + (ks & 3) * 12288, rbn = sBw + ((ks + 1) & 3) * 12288;\n")
+
+
+def _cp_common(s):
+    s = _rep(s, "    #pragma unroll\n    for (int q = 0; q < 12; ++q) cp16u(bK + (tid + 256 * q) * 16, gb + (tid + 256 * q) * 16);\n",
+             "    const unsigned char* gB0 = bKg + (size_t)bj * (size_t)(k >> 5) * 12288;\n"
+             "    #pragma unroll\n    for (int q = 0; q < 9; ++q) cp16u(bK + (tid + 256 * q) * 16, gB0 + (tid + 256 * q) * 16);\n")
+    s = _rep(s, "  unsigned ibK = fsB[lane];                                 // alt adim ks indeksi (B)\n  LDB(0, ibK); CONV(0);\n", CPB)
+    s = _rep(s, "      const int Q = ks >> 2;\n", CPTOP)
+    s = _rep(s, "        if (p == 2) __syncthreads();\n", "        if (p == 2) { asm volatile(\"cp.async.wait_group 1;\\n\" ::); __syncthreads(); }\n")
+    return s
+
+
+def _k103():
+    s = _cp_common(_k85.K85)
+    s = _rep(s, ", ibC = fsB[(ks + 1) * 32 + lane]", "", 2)
+    s = _rep(s, "if (p < 2 && rb == PLB) LDB(p + 1, ibK);", "if (p < 2 && rb == PLB) LDSB(p + 1, rbc + (p + 1) * 4096);")
+    s = _rep(s, "if (p == 2 && rb == PB0) LDB(0, ibC);", "if (p == 2 && rb == PB0) LDSB(0, rbn);")
+    s = _rep(s, "#ifndef NOB\n          if (p < 2 && rb == PCV) CONV(ns);\n#endif\n", "")
+    s = _rep(s, "#ifndef NOB\n      CONV(0);\n#endif\n      ibK = ibC; bo ^= AST;", "      bo ^= AST;")
+    s = _rep(s, "\nk85(", "\nk103(")
+    return s
+
+
+def _k104():
+    s = _cp_common(_k68.K68)
+    s = _rep(s, ", ibC = fsB[(ks + 1) * 32 + lane]", "")
+    s = _rep(s, "if (p < 2 && rb == 1) LDB(p + 1, ibK);", "if (p < 2 && rb == 1) LDSB(p + 1, rbc + (p + 1) * 4096);")
+    s = _rep(s, "if (p == 2 && rb == 6) LDB(0, ibC);", "if (p == 2 && rb == 6) LDSB(0, rbn);")
+    s = _rep(s, "          if (p < 2 && rb == 3) CONV(ns);\n", "")
+    s = _rep(s, "      CONV(0);\n      ibK = ibC; bo ^= AST;", "      bo ^= AST;")
+    s = _rep(s, "\nk68(", "\nk104(")
+    return s
+
+
+K103 = _k103()
+K104 = _k104()
