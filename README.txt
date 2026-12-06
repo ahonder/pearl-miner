@@ -1,5 +1,5 @@
 HiveOS Installation URL:
-https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.63.tar.gz
+https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.65.tar.gz
 
 Windows:
-https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.63.zip
+https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.65.zip
