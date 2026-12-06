@@ -233,7 +233,7 @@ def main_one(args):
         for nm, fn, kk, tur, smx in V:
             if "x" in tur:
                 continue
-            cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(100000, dtype=cp.int32)
+            cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(300000, dtype=cp.int32)
             launch(kk, tur, smx, d, m, n, k, bw, cnt, fnd, 100000); cp.cuda.Device().synchronize()
             c = int(cp.asnumpy(cnt)[0]); got = set(); nbi = m // 128
             for t in cp.asnumpy(fnd)[:c].tolist():
@@ -250,7 +250,7 @@ def main_one(args):
     except Exception:
         n = 7680
     d = setup(m, n, k)
-    bw2 = cp.asarray(words((2 ** 120).to_bytes(32, "little"))); cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(64, dtype=cp.int32)
+    bw2 = cp.asarray(words((2 ** 120).to_bytes(32, "little"))); cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(192, dtype=cp.int32)
 
     def clocked(fn):
         res = {}

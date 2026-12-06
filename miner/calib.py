@@ -99,7 +99,7 @@ def choose(gpu, cc, smem, say, secs=0.8):
     for nm, fname, src, opts, tur, fn, pm in built:
         if dc["t"][tur] is None:
             sets.append(None); continue
-        cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(maxf, dtype=cp.int32)
+        cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(3 * maxf, dtype=cp.int32)   # bulunan + 2 hash sozcugu (k85/k68)
         _launch(fn, smem, dc, tur, mc, nc, kc, bound, cnt, fnd, maxf, scr, pm)
         cp.cuda.Device().synchronize()
         c = int(cp.asnumpy(cnt)[0])
@@ -112,7 +112,7 @@ def choose(gpu, cc, smem, say, secs=0.8):
     m, n, k = 128 * sms, 4 * 384, 4096
     d = _tables(gpu, m, n, k, rng)
     bnd0 = cp.zeros(8, dtype=cp.uint32)
-    cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(16, dtype=cp.int32)
+    cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(48, dtype=cp.int32)
     res = []
     for (nm, fname, src, opts, tur, fn, pm), st in zip(built, sets):
         if st != ref:

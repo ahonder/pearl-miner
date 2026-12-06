@@ -24,6 +24,18 @@ import merkle_fast as MF
 
 BATCH = 256
 MAXF = 32
+DIFF1 = 0xFFFF << 208     # havuz zorlugu = DIFF1 / hedef (Kryptex is kimligindeki sayi ile ayni olcek)
+
+
+def fmt_diff(d):
+    """Zorlugu okunur yaz: 2.10M, 15.3G ..."""
+    if d is None:
+        return "-"
+    for u, v in (("P", 1e15), ("T", 1e12), ("G", 1e9), ("M", 1e6), ("K", 1e3)):
+        if d >= v:
+            x = d / v
+            return (f"{x:.2f}" if x < 10 else f"{x:.1f}" if x < 100 else f"{x:.0f}") + u
+    return f"{d:.0f}"
 
 
 import gzip, ssl
@@ -187,7 +199,8 @@ class Stratum:
         self.rejected = 0
         self.jobs = 0
         self.events = []
-        self.pending = {}
+        self.pending = {}          # id -> (gonderim zamani, pay zorlugu)
+        self.diff = None           # havuzun su anki is zorlugu
         self.id = 10
         self.sock = None
         self.lock = threading.Lock()
@@ -268,6 +281,10 @@ class Stratum:
                 return
             self.job = Job(hdr, int(p["target"], 16), int(p.get("cert_version", 3)), str(p["job_id"]), self)
             self.jobs += 1
+            d = DIFF1 / max(self.job.target, 1)
+            if self.diff is None or abs(d / self.diff - 1) > 1e-6:
+                say("c", f"[{self.name}] havuz zorlugu: {fmt_diff(d)}" + (f" (onceki {fmt_diff(self.diff)})" if self.diff else ""))
+            self.diff = d
             return
         if m.get("id") == 1:
             if m.get("error"):
@@ -278,8 +295,9 @@ class Stratum:
                 say("c", f"[{self.name}] havuza giris yapildi (sikistirma: {'acik' if self.gzip else 'kapali'})")
             return
         if "id" in m and m.get("id") not in (None, 1):
-            t0 = self.pending.pop(m["id"], None)
-            ms = f"{(time.time() - t0) * 1000:.0f} ms" if t0 else "? ms"
+            pe = self.pending.pop(m["id"], None)
+            t0, sd = pe if pe else (None, None)
+            ms = (f"{(time.time() - t0) * 1000:.0f} ms" if t0 else "? ms") + (f" | zorluk {fmt_diff(sd)}" if sd else "")
             tag = "" if self.name == "kullanici" else f"[{self.name}] "
             if m.get("error"):
                 self.rejected += 1
@@ -290,10 +308,10 @@ class Stratum:
                 self.events.append((time.time(), True))
                 say("g", f"GPU{GPU_INDEX} {tag}{SHARE_WORD} kabul edildi ({self.accepted}/{self.rejected}) {ms}")
 
-    def submit(self, job_id, raw_proof):
+    def submit(self, job_id, raw_proof, sdiff=None):
         data = gzip.compress(raw_proof, 6) if self.gzip else raw_proof
         self.id += 1
-        self.pending[self.id] = time.time()
+        self.pending[self.id] = (time.time(), sdiff)
         self._send({"id": self.id, "method": "mining.submit",
                     "params": {"job_id": job_id, "plain_proof": base64.b64encode(data).decode()}})
 
@@ -361,7 +379,7 @@ class Miner:
         # sabit tamponlar (CUDA grafigi bu adresleri kullanir)
         self.nonce_d = cp.zeros(BATCH, dtype=cp.uint64)
         self.ca_d = cp.zeros((BATCH, 8), dtype=cp.uint32); self.ra_d = cp.zeros((BATCH, 8), dtype=cp.uint32)
-        self.count_d = cp.zeros(BATCH, dtype=cp.int32); self.found_d = cp.zeros(BATCH * MAXF, dtype=cp.int32)
+        self.count_d = cp.zeros(BATCH, dtype=cp.int32); self.found_d = cp.zeros(BATCH * MAXF * 3, dtype=cp.int32)   # deneme basina: MAXF bulunan + 2*MAXF hash sozcugu
         self.nb_d = cp.zeros(BATCH * 8, dtype=cp.int8)
         self.saltA_d = cp.asarray(words(R.SALT_A))
         self.graph = None
@@ -390,6 +408,8 @@ class Miner:
         self.dev_skip = 0.0            # dev isi kurulamazsa bu ana kadar dev penceresi atlanir
         self.dev_win = None            # acik dev penceresi: [baslangic, kazilan sn, bulunan cozum]
         self.dev_secs = 0.0; self.dev_found = 0
+        self.best_diff = None          # oturumun en zor payi
+        self.pfactor = pm.penalized_target_bound(1, self.cfg)   # rank cezali hedef carpani (karo x k)
         self._tcache = {}
         self.hash_t0 = time.time()
         threading.Thread(target=self._submitter, daemon=True).start()
@@ -416,7 +436,7 @@ class Miner:
         want = pos >= ws - 45 or pos < 30
         if want and not d.active:
             d.start()
-        elif not want and d.active and not any(now - t < 60 for t in list(d.pending.values())):
+        elif not want and d.active and not any(now - t[0] < 60 for t in list(d.pending.values())):
             d.close()
 
     def _dev_log(self, start, now, aps=None):
@@ -502,7 +522,7 @@ class Miner:
             item = self.subq.get()
             if item is None:
                 return
-            job, nonce, ti, tj = item
+            job, nonce, ti, tj, sd = item
             try:
                 m, n, k = self.m, self.n, self.k
                 kj = self.key_for(job)
@@ -525,7 +545,7 @@ class Miner:
                 if not ok:
                     say("r", f"yerel dogrulama basarisiz: {msg}")
                     continue
-                job.pool.submit(job.job_id, base64.b64decode(proof.to_base64()))
+                job.pool.submit(job.job_id, base64.b64decode(proof.to_base64()), sd)
                 self.shares += 1
             except Exception as e:
                 say("r", f"kanit hatasi: {e!r}")
@@ -618,7 +638,7 @@ class Miner:
                 bb = i & 1
                 sM.wait_event(self.evP[bb])
                 self.k9((m // 128 * (n // 384),), (256,), (self.alKd[bb], self.Bfr if self.bfr_on else self.bK, self.fsAd[bb], self.fsB, self.nb_d[i * 8:(i + 1) * 8], self.scr,
-                        self.ca_d[i], self.bound_w, self.count_d[i:i + 1], self.found_d[i * MAXF:(i + 1) * MAXF], np.int32(MAXF),
+                        self.ca_d[i], self.bound_w, self.count_d[i:i + 1], self.found_d[i * 3 * MAXF:(i + 1) * 3 * MAXF], np.int32(MAXF),
                         np.int32(m), np.int32(n), np.int32(k)), shared_mem=self.SM9, stream=sM)
                 self.evK[bb].record(sM)
         finally:
@@ -693,16 +713,24 @@ class Miner:
             if cnt.any():
                 fh = cp.asnumpy(found)
                 nbi = m // 128
+                pd = DIFF1 / max(job.target, 1)
                 for i in np.nonzero(cnt)[0]:
-                    for tid in fh[i * MAXF: i * MAXF + min(int(cnt[i]), MAXF)]:
+                    base = i * 3 * MAXF
+                    for q in range(min(int(cnt[i]), MAXF)):
+                        tid = fh[base + q]
+                        # payin zorlugu: hash'in ust 64 biti (cekirdek yazar) -> DIFF1 * ceza carpani / hash
+                        hv = ((int(fh[base + MAXF + 2 * q]) & 0xffffffff) << 224) | ((int(fh[base + MAXF + 2 * q + 1]) & 0xffffffff) << 192)
+                        sd = DIFF1 * self.pfactor / hv if hv else None
+                        if sd and (self.best_diff is None or sd > self.best_diff):
+                            self.best_diff = sd
                         slot, lane = int(tid) >> 5, int(tid) & 31
                         warp = slot % 8; blk = slot // 8
                         bj, bi = divmod(blk, nbi)
                         g, tt = lane >> 2, lane & 3
                         ti = bi * 8 + g
                         tj = (bj * 8 + warp) * 4 + tt
-                        say("y", f"GPU{GPU_INDEX} cozum buldu, dogrulanip gonderiliyor...")
-                        self.subq.put((job, nonces[i], ti, tj))
+                        say("y", f"GPU{GPU_INDEX} cozum buldu (zorluk {fmt_diff(sd)}, havuz {fmt_diff(pd)}), dogrulanip gonderiliyor...")
+                        self.subq.put((job, nonces[i], ti, tj, sd))
             now = time.time()
             roll.append((now, self.attempts))
             while len(roll) > 2 and now - roll[1][0] >= 60:
@@ -717,7 +745,7 @@ class Miner:
                 try:
                     write_stats(gpu=GPU_INDEX, ths=round(ths_r, 3), avg15=self.rate(hist, now, 900), avg30=self.rate(hist, now, 1800),
                                 avg60=self.rate(hist, now, 3600), avg180=self.rate(hist, now, 10800),
-                                acc=up.accepted, rej=up.rejected, uptime=int(now - self.t_start), temp=gq.get("temperature.gpu"),
+                                acc=up.accepted, rej=up.rejected, uptime=int(now - self.t_start), pdiff=up.diff, best=self.best_diff, temp=gq.get("temperature.gpu"),
                                 fan=gq.get("fan.speed"), power=gq.get("power.draw"), bus=PCI_BUS, name=GPU_NAME)
                 except Exception:
                     pass

@@ -93,7 +93,7 @@ def calis(args):
     m, n, k = 128 * sms, 4 * 384, 4096
     d = calib._tables(PearlGPU(), m, n, k, np.random.default_rng(7))
     scr = cp.zeros(256 * 1024, dtype=cp.uint32)
-    cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(16, dtype=cp.int32)
+    cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(48, dtype=cp.int32)
     bnd = cp.zeros(8, dtype=cp.uint32)
     calib._launch(fn, smem, d, tur, m, n, k, bnd, cnt, fnd, 16, scr)
     cp.cuda.Device().synchronize()

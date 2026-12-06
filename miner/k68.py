@@ -159,7 +159,7 @@ k68(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
       if (o[jj] < bd[jj]) { le = true; break; }
       if (o[jj] > bd[jj]) { le = false; break; }
     }
-    if (le) { const size_t slot = (size_t)blockIdx.x * 8 + warp; int pp = atomicAdd(count, 1); if (pp < maxfound) found[pp] = (int)(slot * 32 + lane); }
+    if (le) { const size_t slot = (size_t)blockIdx.x * 8 + warp; int pp = atomicAdd(count, 1); if (pp < maxfound) { found[pp] = (int)(slot * 32 + lane); found[maxfound + 2 * pp] = (int)o[7]; found[maxfound + 2 * pp + 1] = (int)o[6]; } }
   }
 #endif
 }
