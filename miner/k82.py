@@ -1,4 +1,4 @@
-# k82 olcum makrolari: HALFRELOAD (af yeniden yuklemesinin yalniz yarisi; sonuc yanlis), NOSTS (A STS yok; sonuc yanlis).
+# k82 olcum makrolari: BCF/ACF (B/A LDSM adresleri banka cakismasiz sabit; sonuc yanlis), HALFRELOAD (af yeniden yuklemesinin yalniz yarisi; sonuc yanlis), NOSTS (A STS yok; sonuc yanlis).
 # k82: k80 (=k68) + yerlesim makrolari (PLB/PCV/PA0/PA1/PB0) ve APH: A hazirligi hangi p fazinda (2=k68; 0/1: bariyerden once 40/24 MMA pay).
 # k68: k65 + hash XOR zinciri NHW bagimsiz zincire bolundu.
 # k65: k63 + 1 alt adimlik dongu govdesi (rgminer gibi), 3 B seti, dinamik tampon.
@@ -106,6 +106,9 @@ k82(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
   #define CONV(SET) { const unsigned e0 = dif(raw[0], raw[4]), e1 = dif(raw[1], raw[5]), e2 = dif(raw[2], raw[6]), e3 = dif(raw[3], raw[7]); \
       bb[SET][0] = prm(e0, e1, 0x6420); bb[SET][1] = prm(e2, e3, 0x6420); bb[SET][2] = prm(e0, e1, 0x7531); bb[SET][3] = prm(e2, e3, 0x7531); }
   #define LDB(P, IB) { ldsm4t(raw, bK + (P) * 16384 + (((IB) & 0xffffu) ^ wx)); ldsm4t(raw + 4, bK + (P) * 16384 + (((IB) >> 16) ^ wx)); }
+#if defined(BCF) || defined(ACF)
+  const unsigned ICF = ((unsigned)lane * 128u | (((unsigned)lane & 7u) << 4)) | ((((unsigned)lane ^ 8u) * 128u | ((((unsigned)lane ^ 8u) & 7u) << 4)) << 16);
+#endif
   unsigned ibK = fsB[lane];                                 // alt adim ks indeksi (B)
   LDB(0, ibK); CONV(0);
   unsigned hw[NHW];
@@ -136,10 +139,18 @@ k82(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
         for (int rb = 0; rb < 8; ++rb) {
           mma_s8(acc[rb][2 * p], af[rb], &bb[cs][0]);
 #ifndef NOB
+#ifdef BCF
+          if (p < 2 && rb == PLB) LDB(p + 1, ICF);
+#else
           if (p < 2 && rb == PLB) LDB(p + 1, ibK);
 #endif
+#endif
 #ifndef NOA
+#ifdef ACF
+          if (p == APH && rb == PA0) { ldsm4t(raw, aK + ((ICF & 0xffffu) ^ wx)); ldsm4t(raw + 4, aK + ((ICF >> 16) ^ wx)); }
+#else
           if (p == APH && rb == PA0) { ldsm4t(raw, aK + ((iaC & 0xffffu) ^ wx)); ldsm4t(raw + 4, aK + ((iaC >> 16) ^ wx)); }
+#endif
           if (p == APH && rb == PA1) {
             const unsigned d0 = dif(raw[0], raw[4]), d1 = dif(raw[1], raw[5]), d2 = dif(raw[2], raw[6]), d3 = dif(raw[3], raw[7]);
             uint4 v; v.x = prm(d0, d1, 0x6420); v.y = prm(d0, d1, 0x7531); v.z = prm(d2, d3, 0x6420); v.w = prm(d2, d3, 0x7531);
@@ -151,7 +162,11 @@ k82(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
           }
 #endif
 #ifndef NOB
+#ifdef BCF
+          if (p == 2 && rb == PB0) LDB(0, ICF);
+#else
           if (p == 2 && rb == PB0) LDB(0, ibC);
+#endif
 #endif
         }
 #ifndef NOHASH

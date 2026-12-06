@@ -7,7 +7,10 @@ FILL = 63
 MAIN_KERNEL = ("k68", K.K31, ("-DNHW=4",))
 # RTX 50 (compute 12.0) icin ayri cekirdek: (fonksiyon, modul adi, secenekler); None ise MAIN_KERNEL kullanilir.
 # b8 duzenli cekirdekler (k85/k86) alK8/bK8 tablo duzeni ister (tables8 + uniform_alK8).
-MAIN_KERNEL_120 = None
+def _main120():
+    import k85
+    return ("k85", k85.K31, ("-DNHW=4", "--sm120a", "-DAPH=0", "-DPLB=5"))
+MAIN_KERNEL_120 = _main120()   # rig olcumu (1.47-1.49): 5070 Ti %89.9 (k68 %89.6), 3 olcumde tutarli; daha dusuk guc
 
 
 def tn63_source(fill=FILL):
@@ -57,12 +60,10 @@ def bench_variants():
     a120 = base + ("--sm120a",)
     return [
         ("k68 uretim", "k68", K.K31, base, ""),
-        ("k81 hash ayri govde", "k81", k81.K31, base, ""),
-        ("k74 = k81 + b8", "k74", k74.K31, a120, "8"),
-        ("olc: af yuklemesi yari", "k82", k82.K31, base + ("-DHALFRELOAD",), "x"),
-        ("olc: A STS yok", "k82", k82.K31, base + ("-DNOSTS",), "x"),
-        ("olc: yari yukl.+STS yok", "k82", k82.K31, base + ("-DNOSTS", "-DHALFRELOAD"), "x"),
-        ("k81 #2", "k81", k81.K31, base, "x"),
+        ("k85 uretim RTX50", MAIN_KERNEL_120[0], MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8"),
+        ("olc: B banka cakismasiz", "k82", k82.K31, base + ("-DBCF",), "x"),
+        ("olc: A banka cakismasiz", "k82", k82.K31, base + ("-DACF",), "x"),
+        ("olc: A+B banka cakismasiz", "k82", k82.K31, base + ("-DACF", "-DBCF"), "x"),
         ("k68 uretim #2", "k68", K.K31, base, "x"),
     ]
 

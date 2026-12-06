@@ -647,6 +647,7 @@ def run_once(args):
     say("c", f"{APP_NAME} v{APP_VERSION} | {args.host}:{args.port} | isci: {args.worker} | matris {args.m}x{args.n}x{args.k}")
     say("c", f"Dev fee: %{args.devfee} (her {args.period:g} dk icinde {args.devfee * args.period / 100:.1f} dk, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]})")
     mi = Miner(user, dev, args.devfee, args.period, args.m, args.n, args.k)
+    say("c", f"GPU cekirdegi: {mi.kname} (sm_{mi.cc})")
     mi.run(args.seconds)
     time.sleep(8)       # bekleyen kanitlar bitsin
     mi.stop = True
