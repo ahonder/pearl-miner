@@ -290,8 +290,10 @@ class Miner:
                 say("y", f"Kalibrasyon atlandi ({str(e)[:80]}), varsayilan cekirdek kullaniliyor")
                 ch = None
         self.perm_on = False
+        self.bfr_on = False
         if ch is not None:
-            self.kname, self.b8, self.k9, self.perm_on = ch[0], ch[4] == "8", ch[5], ch[6]
+            self.kname, self.b8, self.k9, self.perm_on = ch[0], ch[4].startswith("8"), ch[5], ch[6]
+            self.bfr_on = "F" in ch[4]
         else:
             self.k9 = G.build(mk[0], mk[1], mk[2], self.SM9)
         if self.perm_on:   # k sirasi yeniden dizimi: indeksler is basina hesaplanan pi ile dizilir (kperm.py)
@@ -309,6 +311,9 @@ class Miner:
         else:
             self.uA = cp.RawModule(code=k31.UNI).get_function("k_uniform_alK")
         self.alK = cp.zeros(m * 128, dtype=cp.uint8); self.bK = cp.zeros(n * 128, dtype=cp.uint8)
+        if self.bfr_on:   # k101/k102: B' is basina bir kez MMA parca duzeninde (n x k bayt + 1 adim dolgu)
+            import k101
+            self.Bfr = cp.zeros(k101.bfrag_bytes(n, k), dtype=cp.uint8)
         self.fsA = cp.zeros(k + 1024, dtype=cp.uint32); self.fsB = cp.zeros(k + 1024, dtype=cp.uint32)
         # cift tampon: hazirlik (sP akisinda) ana cekirdekle (sM akisinda) ayni anda calisir
         self.alKd = [self.alK, cp.zeros(m * 128, dtype=cp.uint8)]
@@ -399,6 +404,9 @@ class Miner:
             self.gat(((k + 255) // 256,), (256,), (self.fsBt, self.pi_d, self.fsB, np.int32(k)))
         else:
             self.bI(((k + 255) // 256,), (256,), (self.f, self.s, self.fsA, self.bf, self.bs, self.fsB, np.int32(k), np.int32(1)))
+        if self.bfr_on:
+            import calib
+            calib.bfrag(self.bK, self.fsB, n, k, self.b8, out=self.Bfr)
         total = n * (k // 4)
         self.gpu.k_gatherA(((total + 255) // 256,), (256,), (self.bal, self.bf, self.bs, np.int32(n), np.int32(k), self.zero_nb, self.Bt))
         self.keyw_d = cp.asarray(self.key_w); self.sibs_d = cp.asarray(self.sibs.reshape(-1)); self.cbw_d = cp.asarray(words(self.cb))
@@ -532,7 +540,7 @@ class Miner:
                     prep(i + 1)
                 bb = i & 1
                 sM.wait_event(self.evP[bb])
-                self.k9((m // 128 * (n // 384),), (256,), (self.alKd[bb], self.bK, self.fsAd[bb], self.fsB, self.nb_d[i * 8:(i + 1) * 8], self.scr,
+                self.k9((m // 128 * (n // 384),), (256,), (self.alKd[bb], self.Bfr if self.bfr_on else self.bK, self.fsAd[bb], self.fsB, self.nb_d[i * 8:(i + 1) * 8], self.scr,
                         self.ca_d[i], self.bound_w, self.count_d[i:i + 1], self.found_d[i * MAXF:(i + 1) * MAXF], np.int32(MAXF),
                         np.int32(m), np.int32(n), np.int32(k)), shared_mem=self.SM9, stream=sM)
                 self.evK[bb].record(sM)

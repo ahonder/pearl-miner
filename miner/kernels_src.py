@@ -30,7 +30,8 @@ CALIB_PERM = ("k85", "k68")
 
 
 def all_modules():
-    mods = [("gather", GATHER, ()), 
+    import k101
+    mods = [("gather", GATHER, ()), ("bfrag", k101.BFRAG, k101.BFRAG_OPTS),
         ("pearl_b3", PG.B3, ("--std=c++14",)),
         ("tree_nonce63", tn63_source(), ("--std=c++14",)),
         ("tables", K.TABLES, ()),
@@ -53,6 +54,13 @@ def calib_candidates():
         import k85
         c.append(("k85", "k85", MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8", {"120"}))
     c.append(("k68", MAIN_KERNEL[0], MAIN_KERNEL[1], MAIN_KERNEL[2], "", {"86", "89", "120"}))
+    # 1.67: B' is basina bir kez MMA parca duzeninde hazir (k101.py); A tarafi k85 / k68 ile ayni
+    import k101
+    if MAIN_KERNEL_120 is not None:
+        c.append(("k101", "k101", k101.K101, MAIN_KERNEL_120[2], "8F", {"120"}))
+        c.append(("k101v", "k101", k101.K101, MAIN_KERNEL_120[2] + ("-DLDGV",), "8F", {"120"}))
+    c.append(("k102", "k102", k101.K102, MAIN_KERNEL[2], "F", {"86", "89", "120"}))
+    c.append(("k102v", "k102", k101.K102, MAIN_KERNEL[2] + ("-DLDGV",), "F", {"86", "89", "120"}))
     # (1.62 kalibrasyonu: k85 hw2/aph2 ve k68 hw2 her kartta %1-3 yavas, k85 plb1 HATALI -> cikarildi)
     return c
 
@@ -61,7 +69,9 @@ def main120_modules():
     if MAIN_KERNEL_120 is None:
         return []
     import k85
-    return [("main_120", MAIN_KERNEL_120[1], MAIN_KERNEL_120[2]), ("tables8", k85.TABLES8, ()), ("uniform_alK8", k85.UNI8, ())]
+    import k101
+    return [("main_120", MAIN_KERNEL_120[1], MAIN_KERNEL_120[2]), ("tables8", k85.TABLES8, ()), ("uniform_alK8", k85.UNI8, ()),
+            ("bfrag8", k101.BFRAG8, k101.BFRAG8_OPTS)]
 
 
 PURE_MMA = r"""

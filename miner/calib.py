@@ -34,6 +34,16 @@ def _tables(gpu, m, n, k, rng):
         t["8"] = (alK8, bK8)
     except Exception:
         pass
+    # B' is basina hazir parca duzeninde (k101/k102): tablolarla ayni LDB+CONV kodundan uretilir
+    import k101
+    t["F"] = (alK, bfrag(bK, fsB, n, k, False))
+    if t["8"] is not None:
+        try:
+            t["8F"] = (t["8"][0], bfrag(t["8"][1], fsB, n, k, True))
+        except Exception:
+            t["8F"] = None
+    else:
+        t["8F"] = None
     nb = cp.asarray(rng.integers(-95, 64, 8).astype(np.int8))
     # k sirasi yeniden dizilmis indeksler (banka cakismasi azaltma; sonuc ayni olmali)
     import kperm
@@ -42,6 +52,16 @@ def _tables(gpu, m, n, k, rng):
     fsAp = cp.zeros(k + 1024, dtype=cp.uint32); fsBp = cp.zeros(k + 1024, dtype=cp.uint32)
     ga(((k + 255) // 256,), (256,), (fsA, pi, fsAp, np.int32(k))); ga(((k + 255) // 256,), (256,), (fsB, pi, fsBp, np.int32(k)))
     return dict(ca=ca, fsA=fsA, fsB=fsB, fsAp=fsAp, fsBp=fsBp, nb=nb, t=t)
+
+
+def bfrag(bK, fsB, n, k, b8, out=None, stream=None):
+    """B' parcalari (k101/k102 icin): n/384 blok; out verilmezse yeni tampon."""
+    import k101
+    fn = cp.RawModule(code=k101.BFRAG8 if b8 else k101.BFRAG, options=k101.BFRAG8_OPTS if b8 else k101.BFRAG_OPTS).get_function("bfrag8" if b8 else "bfrag")
+    if out is None:
+        out = cp.zeros(k101.bfrag_bytes(n, k), dtype=cp.uint8)
+    fn((n // 384,), (256,), (bK, fsB, out, np.int32(k)), stream=stream)
+    return out
 
 
 def _launch(fn, smem, d, tur, m, n, k, bound, cnt, fnd, maxf, scr, perm=False):
