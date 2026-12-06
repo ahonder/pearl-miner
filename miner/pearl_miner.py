@@ -370,10 +370,18 @@ class Miner:
                 return self.dev_pool
         return self.user_pool
 
-    def _dev_log(self, start, now):
+    def _dev_log(self, start, now, aps=None):
         if start:
             self.dev_win = [now, 0.0, 0]
             say("c", f"dev-fee penceresi basladi ({self.period * self.devfee:.0f} sn, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]}.devfee)")
+            try:   # teshis: dev hedefi kullaniciya gore ne kadar zor, pencerede kac cozum beklenir
+                dj, uj = self.dev_pool.job, self.user_pool.job
+                db = pm.penalized_target_bound(dj.target, self.cfg)
+                rt = (f"{uj.target / dj.target:.2f}x" if uj is not None else "?")
+                ex = (f"{aps * self.period * self.devfee * db / 2.0 ** 256 * self.ntiles:.3f}" if (aps and db is not None) else "?")
+                say("c", f"dev-fee hedefi 0x{dj.target:064x} (kullanici hedefinin {rt} zoru), pencerede beklenen cozum ~{ex}")
+            except Exception as e:
+                say("y", f"dev-fee teshis yazilamadi ({str(e)[:60]})")
         elif self.dev_win is not None:
             w = self.dev_win; self.dev_win = None
             d = self.dev_pool
@@ -388,7 +396,13 @@ class Miner:
         self.key = key
         bound = pm.penalized_target_bound(job.target, self.cfg)
         if bound is None:
-            raise RuntimeError("hedef cok kolay/gecersiz")
+            # Hedef, ceza carpaniyla 2^256'yi asacak kadar kolay. Kullanici isinin (daha zor, gecerli) hedefiyle aranir:
+            # onu saglayan her cozum bu isin hedefini de saglar. Eskiden burada cokuluyordu.
+            uj = self.user_pool.job
+            bound = pm.penalized_target_bound(uj.target, self.cfg) if (uj is not None and uj is not job) else None
+            if bound is None:
+                raise RuntimeError("hedef cok kolay/gecersiz")
+            say("y", f"[{job.pool.name}] havuz hedefi cok kolay (0x{job.target:064x}); kullanici hedefiyle araniyor")
         self.bound_w = cp.asarray(words(bound.to_bytes(32, "little")))
         # A ve B sabit dolgulu: veriyi RAM'e acmadan yalnizca Merkle katmanlari (GPU'da)
         assert (m * k // MF.CHUNK) & (m * k // MF.CHUNK - 1) == 0, "m*k/1024 2'nin kuvveti olmali"
@@ -430,8 +444,7 @@ class Miner:
         self.nonce0 = random.getrandbits(47)
         self.nonce_ctr = 0
         cp.cuda.Device().synchronize()
-        pb = pm.penalized_target_bound(job.target, self.cfg)
-        p_tile = pb / 2.0 ** 256
+        p_tile = bound / 2.0 ** 256
         self.exp_per_attempt = p_tile * self.ntiles
 
     # ---- kanit gonderimi
@@ -576,7 +589,8 @@ class Miner:
             if pj is not None and not pj.same(self.job):
                 if self.job is None or pj.pool is not self.job.pool:
                     if self.dev_pool is not None and pj.pool is self.dev_pool:
-                        self._dev_log(True, time.time())
+                        _n = time.time(); _r = roll[0]
+                        self._dev_log(True, _n, (self.attempts - _r[1]) / (_n - _r[0]) if _n > _r[0] + 5 else None)
                     elif self.dev_win is not None:
                         self._dev_log(False, time.time())
                     else:
