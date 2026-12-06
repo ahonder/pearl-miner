@@ -20,13 +20,35 @@ def tn63_source(fill=FILL):
 
 
 def all_modules():
-    return [
+    mods = [
         ("pearl_b3", PG.B3, ("--std=c++14",)),
         ("tree_nonce63", tn63_source(), ("--std=c++14",)),
         ("tables", K.TABLES, ()),
         ("uniform_alK", K.UNI, ()),
         ("main_k68", MAIN_KERNEL[1], MAIN_KERNEL[2]),
     ] + main120_modules()
+    seen = {(s_, o_) for _, s_, o_ in mods}
+    for nm, fn, src, opts, tur, ccs in calib_candidates():
+        if (src, opts) not in seen:
+            seen.add((src, opts)); mods.append(("kal_" + fn, src, opts))
+    return mods
+
+
+def calib_candidates():
+    """Acilis kalibrasyonu adaylari: (ad, fonksiyon, kaynak, secenekler, tablo turu, uygun mimariler).
+    Bir mimari icin listedeki ILK uygun aday referanstir (varsayilan uretim cekirdegi); digerleri ancak ayni biletleri
+    bulur ve daha hizliysa secilir. Hepsi ayni paylasilan bellek boyutunu (k68.smem) ve ayni arguman duzenini kullanir."""
+    c = []
+    if MAIN_KERNEL_120 is not None:
+        import k85
+        c.append(("k85", "k85", MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8", {"120"}))
+    c.append(("k68", MAIN_KERNEL[0], MAIN_KERNEL[1], MAIN_KERNEL[2], "", {"86", "89", "120"}))
+    if MAIN_KERNEL_120 is not None:
+        c += [("k85 hw2", "k85", k85.K31, ("-DNHW=2", "--sm120a", "-DAPH=0", "-DPLB=5"), "8", {"120"}),
+              ("k85 plb1", "k85", k85.K31, ("-DNHW=4", "--sm120a", "-DAPH=0", "-DPLB=1"), "8", {"120"}),
+              ("k85 aph2", "k85", k85.K31, ("-DNHW=4", "--sm120a", "-DAPH=2", "-DPLB=5"), "8", {"120"})]
+    c.append(("k68 hw2", "k68", K.K31, ("-DNHW=2",), "", {"86", "89", "120"}))
+    return c
 
 
 def main120_modules():

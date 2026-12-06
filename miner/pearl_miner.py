@@ -279,8 +279,20 @@ class Miner:
         self.cc = cp.cuda.Device().compute_capability
         self.b8 = KS.MAIN_KERNEL_120 is not None and self.cc == "120"
         mk = KS.MAIN_KERNEL_120 if self.b8 else KS.MAIN_KERNEL
-        self.k9 = G.build(mk[0], mk[1], mk[2], self.SM9)
         self.kname = mk[0]
+        ch = None
+        if os.environ.get("PEARL_KALIBRASYON", "1") != "0":
+            try:
+                import calib
+                say("c", "Kalibrasyon: cekirdek adaylari bu kartta olculuyor (birkac saniye)...")
+                ch = calib.choose(self.gpu, self.cc, self.SM9, say)
+            except Exception as e:
+                say("y", f"Kalibrasyon atlandi ({str(e)[:80]}), varsayilan cekirdek kullaniliyor")
+                ch = None
+        if ch is not None:
+            self.kname, self.b8, self.k9 = ch[0], ch[4] == "8", ch[5]
+        else:
+            self.k9 = G.build(mk[0], mk[1], mk[2], self.SM9)
         self.tn63 = cp.RawModule(code=KS.tn63_source(FILL), options=("--std=c++14",)).get_function("k_tree_nonce")
         _tb = cp.RawModule(code=k31.TABLES)
         self.bA = _tb.get_function("build_alK"); self.bB = _tb.get_function("build_bK"); self.bI = _tb.get_function("build_idx")
