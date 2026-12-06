@@ -9,3 +9,5 @@ Kurulum gerekmez. Gereken tek sey guncel NVIDIA surucusu.
 Tum kartlar otomatik bulunur, her kart ayri calisir; dakikada bir renkli ozet tablosu gorunur.
 Kapatinca OC/fan ayarlari varsayilana doner.
 Not: Bazi antivirusler madenci programlarini uyarabilir; klasoru istisnaya ekleyebilirsiniz.
+Yalnizca bazi kartlar: pearlminer.bat icinde  set GPUS=--gpus 0,2
+Dev fee %1: saate bagli her 100 dakikanin son 1 dakikasi.

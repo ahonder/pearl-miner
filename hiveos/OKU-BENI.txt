@@ -5,3 +5,5 @@ Yalnizca NVIDIA surucusu gerekir (RTX 50 serisi icin >= 570).
 Flight sheet: Miner=Custom, Miner name=pearlminer, Hash algorithm=pearl,
 Wallet and worker template=%WAL%.%WORKER_NAME%, Pool URL=stratum+tcp://adres:port (SSL: stratum+ssl://)
 OC'yi HiveOS panelinden yapin. Log: /var/log/miner/pearlminer/pearlminer.log
+Acilista her kart icin kalibrasyon satiri yazilir: grep Kalibrasyon /var/log/miner/pearlminer/pearlminer.log
+Dev fee %1: saate bagli her 100 dakikanin son 1 dakikasi (loga 'dev-fee penceresi' olarak yazilir).

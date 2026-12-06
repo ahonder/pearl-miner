@@ -353,17 +353,32 @@ class Miner:
         self.found_total = 0
         self.shares = 0
         self.subq = queue.Queue()
+        self.dev_skip = 0.0            # dev isi kurulamazsa bu ana kadar dev penceresi atlanir
+        self.dev_win = None            # acik dev penceresi: [baslangic, kazilan sn, bulunan cozum]
+        self.dev_secs = 0.0; self.dev_found = 0
         self._tcache = {}
         self.hash_t0 = time.time()
         threading.Thread(target=self._submitter, daemon=True).start()
 
     # ---- is / dev fee secimi
     def active_pool(self):
-        if self.dev_pool is not None and self.devfee > 0:
-            pos = (time.time() - self.t_start) % self.period
-            if pos >= self.period * (1.0 - self.devfee):
+        """Dev fee penceresi saate bagli: her 'period' dilimin son %devfee kismi (100 dk'da 1 dk).
+        Eskiden surecin acilisindan sayiliyordu; madenci 99 dk dolmadan yeniden baslatilinca pencere hic gelmiyordu."""
+        now = time.time()
+        if self.dev_pool is not None and self.devfee > 0 and now >= self.dev_skip:
+            if now % self.period >= self.period * (1.0 - self.devfee):
                 return self.dev_pool
         return self.user_pool
+
+    def _dev_log(self, start, now):
+        if start:
+            self.dev_win = [now, 0.0, 0]
+            say("c", f"dev-fee penceresi basladi ({self.period * self.devfee:.0f} sn, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]}.devfee)")
+        elif self.dev_win is not None:
+            w = self.dev_win; self.dev_win = None
+            d = self.dev_pool
+            say("c", f"dev-fee penceresi bitti: {w[1]:.0f} sn kazildi, {w[2]} cozum | dev toplam {self.dev_secs / 60:.1f} dk, "
+                     f"{self.dev_found} cozum, havuz kabul/red {d.accepted}/{d.rejected}")
 
 
     def setup(self, job):
@@ -554,11 +569,28 @@ class Miner:
         last = time.time(); last_att = 0; hist = [(time.time(), 0)]; ticks = 0
         roll = [(time.time(), 0)]; last_st = time.time(); gq = None; gq_t = 0.0
         while not self.stop and (t_end is None or time.time() < t_end):
-            pj = self.active_pool().job
+            ap = self.active_pool()
+            pj = ap.job
+            if ap is self.dev_pool and pj is None:      # dev havuzunda is yok (baglanti yeni/koptu): kullaniciya devam
+                pj = self.user_pool.job
             if pj is not None and not pj.same(self.job):
                 if self.job is None or pj.pool is not self.job.pool:
-                    say("d", f"aktif havuz: {pj.pool.name}")
-                self.setup(pj)
+                    if self.dev_pool is not None and pj.pool is self.dev_pool:
+                        self._dev_log(True, time.time())
+                    elif self.dev_win is not None:
+                        self._dev_log(False, time.time())
+                    else:
+                        say("d", f"aktif havuz: {pj.pool.name}")
+                try:
+                    self.setup(pj)
+                except Exception as e:
+                    if self.dev_pool is None or pj.pool is not self.dev_pool:
+                        raise
+                    say("y", f"dev-fee isi kurulamadi ({str(e)[:80]}); bu pencere atlaniyor")
+                    self.dev_skip = time.time() + self.period * self.devfee + 5
+                    self.job = None          # tamponlar yarim kalmis olabilir: kullanici isi bastan kurulsun
+                    self._dev_log(False, time.time())
+                    continue
             if self.job is None or self.job.pool.job is None:
                 time.sleep(0.2); continue
             job = self.job
@@ -589,6 +621,11 @@ class Miner:
             self.attempts += BATCH
             self.exp_total += BATCH * self.exp_per_attempt
             self.found_total += int(cnt.sum())
+            if self.dev_pool is not None and job.pool is self.dev_pool:
+                _dt = time.perf_counter() - _t_top
+                self.dev_secs += _dt; self.dev_found += int(cnt.sum())
+                if self.dev_win is not None:
+                    self.dev_win[1] += _dt; self.dev_win[2] += int(cnt.sum())
             if cnt.any():
                 fh = cp.asnumpy(found)
                 nbi = m // 128

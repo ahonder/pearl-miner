@@ -1,58 +1,77 @@
 # Pearl Madenci (PRL GPU Miner)
 
-NVIDIA GPU'lar için Pearl (PRL) madencisi. Kryptex vb. stratum havuzlarıyla çalışır, Windows ve HiveOS destekler.
+NVIDIA ekran kartları için **Pearl (PRL)** madencisi. Kryptex gibi stratum havuzlarıyla çalışır; **HiveOS** ve **Windows** paketleri hazırdır, kurulum gerektirmez.
 
-## Performans (ölçülen)
+- Tensör çekirdekleri (int8 MMA) üzerinde çalışan, kart mimarisine göre ayrı derlenmiş CUDA çekirdekleri (RTX 30 / 40 / 50)
+- Açılışta **kalibrasyon**: madenci her kartta çekirdek adaylarını önce doğruluk, sonra hız bakımından ölçer ve o kart için en hızlısını seçer
+- Her kart ayrı süreçte çalışır; bir kart çökerse yalnızca o kart 10 sn sonra yeniden başlar
+- Bulunan her çözüm, havuza gönderilmeden önce madencinin içinde Pearl'ün resmi doğrulayıcısıyla kontrol edilir
+- Dev fee: **%1**
 
-| Kart | Ayar | Hız | Güç | Verim |
-|---|---|---|---|---|
-| RTX 3080 Ti | 1650 MHz kilit / 810 bellek / +225 ofset | ~105.6 TH/s | ~190 W | 0.556 TH/W |
-| RTX 3080 Ti | 1625 / 810 / +195 | ~103.1 TH/s | ~183 W | 0.561 TH/W |
+## İndirme
 
-Diğer kartlar (RTX 30/40/50) henüz ölçülmedi.
+Son sürüm **[Releases](https://github.com/ahonder/pearl-miner/releases/latest)** sayfasında (HiveOS `.tar.gz` ve Windows `.zip`).
 
-## Özellikler
-- Tensör çekirdeği (int8 MMA) üzerinde özel yazılmış CUDA çekirdeği
-- Her GPU için ayrı süreç (HiveOS), otomatik yeniden başlatma
-- Havuz seçimi: `--pool stratum+tcp://adres:port` (SSL: `stratum+ssl://`)
-- Dev fee: %1
+| Paket | Bağlantı |
+|---|---|
+| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.70.tar.gz` |
+| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.70.zip` |
+
+`dist` dalındaki `README.txt` her zaman en son sürümün bağlantılarını gösterir.
+
+## Ölçülen hızlar
+
+Tek bir rig'de (11 kart, HiveOS), sürüm 1.65 ve sonrası, madencinin kendi ölçümü:
+
+| Kart | HiveOS OC (panel değerleri: çekirdek, bellek) | Hız | Güç |
+|---|---|---|---|
+| RTX 3060 12 GB | 225 / 1695, 810 | **42.8 TH/s** | 64–72 W |
+| RTX 5060 Ti 8 GB | 475 / 2800, 810 | **92.3 TH/s** | 98–107 W |
+| RTX 5070 Ti 16 GB | 475 / 2800, 810 | **179.0 TH/s** | 177–182 W |
+| **Rig toplamı** (3× 3060, 4× 5060 Ti, 4× 5070 Ti) | | **1213.7 TH/s** | 1333 W |
+
+Eski bir sürümde RTX 3080 Ti ile ~105 TH/s (~190 W) ölçülmüştü; RTX 40 serisi henüz ölçülmedi. Hız; OC'ye, güç limitine ve sürücüye göre değişir. Havuzun gösterdiği hız payların rastgeleliği yüzünden kısa sürede dalgalanır; karşılaştırma için en az 1 saatlik ortalamaya bakın.
 
 ## HiveOS
 
-Kurulum gerekmez: paket kendi içinde taşınabilir Python'u ve önceden derlenmiş CUDA kernel'lerini içerir.
-Rig'e hiçbir ek paket kurulmaz; yalnızca NVIDIA sürücüsü kullanılır.
+Paket kendi içinde taşınabilir Python'u ve önceden derlenmiş CUDA çekirdeklerini taşır; rig'e hiçbir şey kurulmaz, yalnızca NVIDIA sürücüsü kullanılır.
 
 Flight sheet:
 - **Miner:** Custom · **Miner name:** `pearlminer`
-- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.20.tar.gz`
+- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.70.tar.gz`
 - **Hash algorithm:** `pearl`
 - **Wallet and worker template:** `%WAL%.%WORKER_NAME%`
-- **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048` (SSL: `stratum+ssl://adres:port`)
-- **Extra config arguments** (isteğe bağlı): örn. `--fan 80` (`--n` vermeyin; kart başına otomatik seçilir)
+- **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048` (SSL için `stratum+ssl://prl.kryptex.network:8048`)
+- **Extra config arguments:** boş bırakılabilir (`--n` vermeyin; kart başına otomatik seçilir)
 
 OC'yi HiveOS panelinden yapın; madenci HiveOS'ta OC'ye dokunmaz.
+Log: `/var/log/miner/pearlminer/pearlminer.log`. HiveOS paneline kart başına hız, sıcaklık, fan ve kabul/red bilgisi gider.
 
-**Desteklenen kartlar:** RTX 30 (sm_86), RTX 40 (sm_89), RTX 50 (sm_120). RTX 50 için NVIDIA sürücüsü ≥ 570.
-Her GPU ayrı süreçte çalışır (GPU başına ~0.3 GB RAM). Log: `/var/log/miner/pearlminer/pearlminer.log`.
+Açılışta her kart için bir kalibrasyon satırı yazılır (kart başına birkaç saniye), örnek:
+```
+[GPU2] Kalibrasyon: k85 174.7 | k85+sira 174.4 | k68 175.0 | k68+sira 175.5  -> k68+sira
+[GPU0] Kalibrasyon: k68 41.5 | k68+sira 41.6  -> k68+sira
+```
+Görmek için: `grep Kalibrasyon /var/log/miner/pearlminer/pearlminer.log | tail -22`
 
 ## Windows
 
-Kurulum gerekmez; yalnızca güncel NVIDIA sürücüsü yeterli.
+Kurulum gerekmez; güncel NVIDIA sürücüsü yeterlidir.
 
-1. İndirin: `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.20.zip`
-2. Zip'i bir klasöre açın: içinde `pearlminer.exe`, `pearlminer.bat` ve `OKU-BENI.txt` var.
-3. `pearlminer.bat` dosyasını Not Defteri ile açıp ayarları yazın:
+1. `pearlminer-win-<sürüm>.zip` dosyasını indirip bir klasöre açın (`pearlminer.exe`, `pearlminer.bat`, `OKU-BENI.txt`).
+2. `pearlminer.bat` dosyasını Not Defteri ile açıp ayarları yazın:
 ```bat
 set POOL=stratum+tcp://prl.kryptex.network:7048
 set WALLET=<cüzdan adresiniz>
 set WORKER=%COMPUTERNAME%
+rem isteğe bağlı OC (tüm kartlara):
 set OC=--core-lock 1650 --mem-lock 810 --core-offset 195 --fan 90
-set GPUS=
+rem yalnızca bazı kartlar (boş = hepsi):
+set GPUS=--gpus 0,2
 ```
-4. `pearlminer.bat`'a çift tıklayın (OC/fan için yönetici izni ister).
+3. `pearlminer.bat`'a çift tıklayın (OC ve fan için yönetici izni ister).
 
-Tüm kartlar otomatik bulunur, her kart ayrı süreçte çalışır; dakikada bir renkli özet tablosu basılır.
-Kapatınca OC/fan ayarları varsayılana döner.
+Tüm kartlar otomatik bulunur, her kart ayrı süreçte çalışır, dakikada bir renkli özet tablosu basılır. Kapatınca OC/fan ayarları varsayılana döner. Bazı antivirüsler madenci programlarını uyarabilir; klasörü istisnaya ekleyebilirsiniz.
 
 ## Parametreler
 
@@ -60,16 +79,45 @@ Kapatınca OC/fan ayarları varsayılana döner.
 |---|---|
 | `--pool` | Havuz adresi (`stratum+tcp://host:port`, `stratum+ssl://host:port` ya da `host:port`) |
 | `--wallet`, `--worker` | Cüzdan ve işçi adı |
-| `--gpu` | GPU numarası (varsayılan 0) |
+| `--gpu` | GPU numarası (tek kart süreci; HiveOS / Windows başlatıcısı bunu her kart için kendisi verir) |
+| `--gpus 0,2` | Windows: yalnızca bu kartlarda kaz |
 | `--core-lock`, `--mem-lock` | Çekirdek / bellek saat kilidi (MHz) |
-| `--core-offset` | Çekirdek saat ofseti (MHz, Windows) |
+| `--core-offset`, `--mem-offset` | Saat ofsetleri (MHz) |
 | `--power-limit`, `--fan` | Güç limiti (W), sabit fan (%) |
 | `--n` | İş büyüklüğü (384'ün katı; verilmezse SM sayısına göre otomatik) |
+| `PEARL_KALIBRASYON=0` (ortam değişkeni) | Açılış kalibrasyonunu kapatır, varsayılan çekirdek kullanılır |
+
+## Dev fee
+
+Kazımın %1'i geliştirici cüzdanına gider: saate bağlı her 100 dakikalık dilimin son 1 dakikası. (1.70'ten önce süre madencinin açılışından sayılıyordu; 99 dakika dolmadan yeniden başlatılan madencide pencere hiç gelmiyordu.) Pencerenin başı ve sonu loga yazılır:
+```
+dev-fee penceresi basladi (60 sn, ...)
+dev-fee penceresi bitti: 58 sn kazildi, 0 cozum | dev toplam 12.0 dk, 3 cozum, havuz kabul/red 3/0
+```
+
+## Nasıl çalışır (kısaca)
+
+Pearl'ün iş kanıtı, gürültü eklenmiş iki int7 matrisin çarpımı (NoisyGEMM) ve bu çarpımın ara toplamlarından üretilen bir özettir. Madenci A ve B'yi sabit tutar; gürültü tablolarını paylaşılan belleğe alır, her 32'lik k adımında A′/B′ parçalarını tablolardan üretip doğrudan tensör çekirdeğine verir (SM başına 1 blok, warp başına 128×48 karo). Her 128 k'de bir karo akümülatörleri özetlenir; hedefin altında kalan özetler için Merkle kanıtı hazırlanır, doğrulanır ve havuza gönderilir.
+
+Çekirdek geliştirme notları ve ölçümler: `tools/sass120_notlar.md`.
+
+## Son değişiklikler
+
+| Sürüm | Değişiklik |
+|---|---|
+| 1.70 | Dev fee penceresi saate bağlandı (yeniden başlatmalar pencereyi kaçırmıyor); dev işi kurulamazsa çökmek yerine kullanıcı havuzunda devam; pencere ve dev payları loga yazılıyor |
+| 1.69 | Kalibrasyondan yavaş adaylar çıkarıldı (açılış kısaldı) |
+| 1.67–1.68 | Hazır B′ çekirdekleri (k101–k104) denendi: doğru ama her kartta yavaş, kullanılmıyor |
+| 1.65 | Tek çekirdek adaylı kartlarda (RTX 3060) da kalibrasyon |
+| 1.64 | k sırası yeniden dizimi (`+sira` adayları, paylaşılan bellek banka çakışmasını azaltır) |
+| 1.62 | Açılış kalibrasyonu |
 
 ## Derleme
-Paket GitHub Actions ile derlenir (`.github/workflows/build.yml`): kernel'ler nvcc 12.9 ile sm_86/sm_89/sm_120 için,
-`pearl_mining` Rust ile, hepsi taşınabilir Python ile birlikte `pearlminer-<sürüm>.tar.gz` olarak release'e eklenir.
-Sürüm numarası `VERSION` dosyasındadır.
+
+Paketler GitHub Actions ile derlenir (`.github/workflows/build.yml`): CUDA çekirdekleri nvcc 12.9 ile sm_86 / sm_89 / sm_120(a) için, `pearl_mining` Rust ile; hepsi taşınabilir Python ile birlikte `pearlminer-<sürüm>.tar.gz` (HiveOS) ve `pearlminer-win-<sürüm>.zip` (Windows) olarak `dist` dalına konur. Sürüm numarası `VERSION` dosyasındadır.
+
+**Desteklenen kartlar:** RTX 30 (sm_86), RTX 40 (sm_89), RTX 50 (sm_120; sürücü ≥ 570). Kart başına ~0.3 GB sistem RAM'i.
 
 ## Lisans
+
 Bu depodaki kod © Ahmet. Pearl protokol kütüphaneleri kendi lisanslarına tabidir.
