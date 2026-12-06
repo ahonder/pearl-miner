@@ -41,13 +41,25 @@ extern "C" __global__ void __launch_bounds__(256) pure_mma(int* out, int iters) 
 def bench_variants():
     """Test araci (bench.py) icin cekirdek varyantlari: (ad, fonksiyon, kaynak, secenekler, tur).
     '// PATCH:' isaretli kaynaklar: derlenmis sm_120 kodu uzerinde SASS yamasi (yalniz RTX 50)."""
-    import k80, k90, k91, k92, k93, k94, k95, k96, k97
+    import k80, k89, k90, k91, k92, k93, k94, k95, k96, k97, k98, k99
     base = ("-DNHW=4",)
+    off = base + ("-DNOA", "-DNOB", "-DNOHASH", "-DNOBAR")
     return [
         ("k68 uretim", "k68", K.K31, base, ""),
-        ("k68 nvcc (eski)", "k68", K.K31 + "\n// nvcc ref\n", base, ""),
+        ("k98 faz kaydirmali", "k98", k98.K31, base, ""),
+        ("k89 hash sabit dagitik", "k89", k89.K31, base, ""),
+        ("olc: yalniz MMA", "k99", k99.K31, off, "x"),
+        ("olc: +1 ALU/MMA", "k99", k99.K31, off + ("-DFALU=1",), "x"),
+        ("olc: +2 ALU/MMA", "k99", k99.K31, off + ("-DFALU=2",), "x"),
+        ("olc: +4 ALU/MMA", "k99", k99.K31, off + ("-DFALU=4",), "x"),
+        ("olc: +6 LDSM/adim", "k99", k99.K31, off + ("-DFLD=1",), "x"),
+        ("olc: +12 LDSM/adim", "k99", k99.K31, off + ("-DFLD=2",), "x"),
+        ("olc: +2ALU +12LDSM", "k99", k99.K31, off + ("-DFALU=2", "-DFLD=2"), "x"),
+        ("olc: yalniz bariyer", "k99", k99.K31, base + ("-DNOA", "-DNOB", "-DNOHASH"), "x"),
+        ("olc: yalniz hash", "k99", k99.K31, base + ("-DNOA", "-DNOB", "-DNOBAR"), "x"),
+        ("olc: A yok", "k99", k99.K31, base + ("-DNOA",), "x"),
+        ("olc: B yok", "k99", k99.K31, base + ("-DNOB",), "x"),
         ("k68 uretim #2", "k68", K.K31, base, "x"),
-        ("k68 nvcc #2", "k68", K.K31 + "\n// nvcc ref\n", base, "x"),
     ]
 
 
