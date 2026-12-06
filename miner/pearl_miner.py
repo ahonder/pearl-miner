@@ -204,7 +204,17 @@ class Stratum:
                 s = socket.create_connection((self.host, self.port), timeout=30)
                 if self.tls:
                     s = ssl.create_default_context().wrap_socket(s, server_hostname=self.host)
-                s.settimeout(120)
+                # Havuz yeni blok yoksa dakikalarca sessiz kalabiliyor (rig logu: 120 sn'de hepsi TimeoutError ile kopuyordu;
+                # her kopma yeni oturum = vardiff sifirlanir, bekleyen pay yanitlari kaybolur, is yeniden kurulur).
+                # Olu baglantiyi TCP keepalive yakalar; okuma zaman asimi 300 sn.
+                try:
+                    s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+                    for _o, _v in (("TCP_KEEPIDLE", 60), ("TCP_KEEPINTVL", 15), ("TCP_KEEPCNT", 4)):
+                        if hasattr(socket, _o):
+                            s.setsockopt(socket.IPPROTO_TCP, getattr(socket, _o), _v)
+                except OSError:
+                    pass
+                s.settimeout(300)
                 self.sock = s
                 params = {"wallet": self.login, "worker": self.worker, "agent": f"{APP_NAME}/{APP_VERSION}", "type": "v2"}
                 if self.password:
