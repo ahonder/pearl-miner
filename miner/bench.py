@@ -66,7 +66,7 @@ def main_one(args):
     TB = cp.RawModule(code=k68.TABLES); bA = TB.get_function("build_alK"); bB = TB.get_function("build_bK"); bI = TB.get_function("build_idx")
     import k90
     import k94, k95
-    SMX = {"k82": k68.smem(), "k85": k68.smem(), "k86": k68.smem(), "k84": k68.smem(), "k89": k68.smem(), "k99": k68.smem(), "k98": k68.smem(), "k97": k68.smem(), "k96": k68.smem(), "k95": k95.smem(), "k94": k94.smem(), "k93": k68.smem(), "k92": k68.smem(), "k91": k90.smem(), "k90": k90.smem(), "k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
+    SMX = {"k78": k68.smem() + 512, "k82": k68.smem(), "k85": k68.smem(), "k86": k68.smem(), "k84": k68.smem(), "k89": k68.smem(), "k99": k68.smem(), "k98": k68.smem(), "k97": k68.smem(), "k96": k68.smem(), "k95": k95.smem(), "k94": k94.smem(), "k93": k68.smem(), "k92": k68.smem(), "k91": k90.smem(), "k90": k90.smem(), "k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
     V = []
     PREP = [None]
     for j, (nm, fn, src, opt, tur) in enumerate(KS.bench_variants()):
@@ -245,6 +245,19 @@ def main_one(args):
         if tur.endswith("P"):
             scr.fill(0); go(); go(); cp.cuda.Device().synchronize()
             prof_report(nm, clk)
+        if "T" in tur:
+            scr.fill(0); go(); cp.cuda.Device().synchronize()
+            nb_ = m // 128 * (n // 384)
+            t = cp.asnumpy(scr[:nb_ * 128]).astype(np.float64).reshape(nb_, 8, 16)
+            K32_ = k // 32
+            cnt = {0: nb_ * (K32_ - K32_ // 4), 8: nb_ * (K32_ // 4)}
+            lab = ["p0h0", "p0h1", "p1h0", "p1h1", "p2h0", "bar", "p2h1+son"]
+            for off, nm2 in ((0, "hashsiz adim"), (8, "hash adimi")):
+                per_w = t[:, :, off:off + 7].sum(axis=0) / (cnt[off] / 1.0)     # (8 warp, 7)
+                avg = per_w.mean(axis=0); tot = avg.sum()
+                print("    ZAMAN %s (warp basina ort. dongu; ideal yarim-adim 256, adim 1536): %s | toplam %.0f" % (
+                    nm2, " ".join("%s=%.0f" % (lab[i], avg[i]) for i in range(7)), tot), flush=True)
+                print("      warp toplam min/max: %.0f / %.0f" % (per_w.sum(axis=1).min(), per_w.sum(axis=1).max()), flush=True)
 
 
 if __name__ == "__main__":
