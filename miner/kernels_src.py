@@ -41,21 +41,15 @@ extern "C" __global__ void __launch_bounds__(256) pure_mma(int* out, int iters) 
 def bench_variants():
     """Test araci (bench.py) icin cekirdek varyantlari: (ad, fonksiyon, kaynak, secenekler, tur).
     '// PATCH:' isaretli kaynaklar: derlenmis sm_120 kodu uzerinde SASS yamasi (yalniz RTX 50)."""
-    import k80, k89, k90, k91, k92, k93, k94, k95, k96, k97, k98, k99
+    import k80, k84, k89, k90, k91, k92, k93, k94, k95, k96, k97, k98, k99
     base = ("-DNHW=4",)
     off = base + ("-DNOA", "-DNOB", "-DNOHASH", "-DNOBAR", "-DNOEPI")
     return [
         ("k68 uretim", "k68", K.K31, base, ""),
-        ("olc: yalniz MMA", "k99", k99.K31, off, "x"),
-        ("olc: akum oku  8 geri", "k99", k99.K31, off + ("-DFACC=2",), "x"),
-        ("olc: akum oku 16 geri", "k99", k99.K31, off + ("-DFACC=3",), "x"),
-        ("olc: akum oku 24 geri", "k99", k99.K31, off + ("-DFACC=4",), "x"),
-        ("olc: akum oku 40 geri", "k99", k99.K31, off + ("-DFACC=6",), "x"),
-        ("olc: B yaz WAR 0", "k99", k99.K31, off + ("-DFWAR=0",), "x"),
-        ("olc: B yaz WAR 8-16", "k99", k99.K31, off + ("-DFWAR=2",), "x"),
-        ("olc: B yaz WAR 24-32", "k99", k99.K31, off + ("-DFWAR=1",), "x"),
-        ("olc: MMA+hash", "k99", k99.K31, base + ("-DNOA", "-DNOB", "-DNOBAR"), "x"),
-        ("olc: A+B yok", "k99", k99.K31, base + ("-DNOA", "-DNOB"), "x"),
+        ("k84 hash dagitik", "k84", k84.K31, base, ""),
+        ("k84 hash dagitik NHW2", "k84", k84.K31, ("-DNHW=2",), ""),
+        ("k98 faz kaydirmali", "k98", k98.K31, base, ""),
+        ("k84 #2", "k84", k84.K31, base, "x"),
         ("k68 uretim #2", "k68", K.K31, base, "x"),
     ]
 
