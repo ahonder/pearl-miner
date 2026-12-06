@@ -20,6 +20,9 @@ K100 = PRE + r"""
 #define NHW 4
 #endif
 #define STG 16384               // asama: A 4096 + B 12288 bayt
+#ifndef RG
+#define RG 8
+#endif
 #define RG_OFF (NST * STG)
 __device__ __forceinline__ void mma_s8(int* c, const unsigned* a, const unsigned* b) {
   asm volatile("mma.sync.aligned.m16n8k32.row.col.s32.s8.s8.s32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};\n"
@@ -41,22 +44,31 @@ k100(const unsigned char* __restrict__ Ag, const unsigned char* __restrict__ Bg,
 {
   extern __shared__ __align__(128) unsigned char sm[];
   const int tid = threadIdx.x, warp = tid >> 5, lane = tid & 31;
-  const int nbi = m >> 7;
-  const int bj = blockIdx.x / nbi, bi = blockIdx.x % nbi;
+  const int nbi = m >> 7, nbj = n / 384;
+  // gruplu sira: ardisik RG blok ayni bj'yi paylasir (farkli bi), bir dalga ~RG satir x (SM/RG) sutun blogu -> L2 yeniden kullanim
+  int bi, bj;
+  {
+    const int gp = RG * nbj, g = blockIdx.x / gp, fb = g * RG, gs = min(nbi - fb, RG), w_ = blockIdx.x % gp;
+    bi = fb + w_ % gs; bj = w_ / gs;
+  }
+  const unsigned canon = (unsigned)(bj * nbi + bi);   // k68 ile ayni bilet numarasi (bj*nbi + bi)
   const int K32 = k >> 5;
   const unsigned sbase = (unsigned)__cvta_generic_to_shared(sm);
   unsigned* ringS = (unsigned*)(sm + RG_OFF);
   // cp.async: adim basina 1024 parca (A 256 + B 768) -> thread basina 4; parca q = tid + 256*j
-  const unsigned char* ga = Ag + (size_t)bi * K32 * 4096 + tid * 16;
-  const unsigned char* gb = Bg + (size_t)bj * K32 * 12288 + tid * 16;
+  // global duzen adim oncelikli: A' [ks][bi][128 satir x 32 B], B' [ks][bj][384 satir x 32 B]
+  // (ayni anda calisan bloklar ardisik adreslerden okur; bloklar arasi 2'nin kuvveti adimli erisim yok)
+  const size_t SA = (size_t)m * 32, SB = (size_t)n * 32;
+  const unsigned char* ga = Ag + (size_t)bi * 4096 + tid * 16;
+  const unsigned char* gb = Bg + (size_t)bj * 12288 + tid * 16;
   // asama icindeki hedef: A parcasi q=tid -> swz(q>>1, q&1); B parcalari ayni ofset + 4096 * (1, 2, 3) (satir +128 sarmali bozmaz)
   const unsigned dA = swz(tid >> 1, tid & 1);
   #pragma unroll
   for (int s = 0; s < NST - 1; ++s) {
     const unsigned st = sbase + s * STG + dA;
     if (s < K32) {
-      cp16(st, ga + (size_t)s * 4096);
-      cp16(st + 4096, gb + (size_t)s * 12288); cp16(st + 8192, gb + (size_t)s * 12288 + 4096); cp16(st + 12288, gb + (size_t)s * 12288 + 8192);
+      cp16(st, ga + (size_t)s * SA);
+      cp16(st + 4096, gb + (size_t)s * SB); cp16(st + 8192, gb + (size_t)s * SB + 4096); cp16(st + 12288, gb + (size_t)s * SB + 8192);
     }
     cp_commit();
   }
@@ -101,8 +113,8 @@ k100(const unsigned char* __restrict__ Ag, const unsigned char* __restrict__ Bg,
         const int sn = ks + NST - 1;
         if (sn < K32) {
           const unsigned st = sbase + ((cur + (NST - 1) * STG) % (NST * STG)) + dA;
-          cp16(st, ga + (size_t)sn * 4096);
-          cp16(st + 4096, gb + (size_t)sn * 12288); cp16(st + 8192, gb + (size_t)sn * 12288 + 4096); cp16(st + 12288, gb + (size_t)sn * 12288 + 8192);
+          cp16(st, ga + (size_t)sn * SA);
+          cp16(st + 4096, gb + (size_t)sn * SB); cp16(st + 8192, gb + (size_t)sn * SB + 4096); cp16(st + 12288, gb + (size_t)sn * SB + 8192);
         }
         cp_commit();
       }
@@ -150,14 +162,14 @@ k100(const unsigned char* __restrict__ Ag, const unsigned char* __restrict__ Bg,
       if (o[jj] < bd[jj]) { le = true; break; }
       if (o[jj] > bd[jj]) { le = false; break; }
     }
-    if (le) { const size_t slot = (size_t)blockIdx.x * 8 + warp; int pp = atomicAdd(count, 1); if (pp < maxfound) found[pp] = (int)(slot * 32 + lane); }
+    if (le) { const size_t slot = (size_t)canon * 8 + warp; int pp = atomicAdd(count, 1); if (pp < maxfound) found[pp] = (int)(slot * 32 + lane); }
   }
 #endif
 }
 """
 K31 = K100
 
-# hazirlik: A' (deneme basina) ve B' (is basina), karo duzeni [blok][32-k adim][satir 0..R-1][32 bayt]
+# hazirlik: A' (deneme basina) ve B' (is basina), adim oncelikli karo duzeni [32-k adim][blok][satir][32 bayt]
 PREP = r"""
 // A'[i][kk] = 63 + al[i][f[kk]] - al[i][s[kk]]; satir 0'in ilk 8 k'sina nonce farki nb (int8) eklenir.
 // thread: 4 bayt (bir satirin 4 ardisik k'si)
@@ -167,10 +179,11 @@ extern "C" __global__ void prep_A(const signed char* __restrict__ al, const int*
   const size_t tot = (size_t)m * (k >> 2);
   if (t >= tot) return;
   const int K32 = k >> 5;
-  // cikti sirasi: blok bi, adim ks, satir r (128), kelime w (8) -> t = ((bi*K32 + ks)*128 + r)*8 + w
+  // cikti sirasi (adim oncelikli): adim ks, blok bi, satir r (128), kelime w (8) -> t = ((ks*nbi + bi)*128 + r)*8 + w
+  const int nbi = m >> 7;
   const int w = (int)(t & 7), r = (int)((t >> 3) & 127);
   const size_t bk = t >> 10;
-  const int ks = (int)(bk % K32), bi = (int)(bk / K32);
+  const int bi = (int)(bk % nbi), ks = (int)(bk / nbi);
   const int row = bi * 128 + r, k0 = ks * 32 + w * 4;
   const signed char* a = al + (size_t)row * 128;
   unsigned v = 0;
@@ -188,12 +201,13 @@ extern "C" __global__ void prep_B(const signed char* __restrict__ bal, const int
   const size_t tot = (size_t)n * (k >> 2);
   if (t >= tot) return;
   const int K32 = k >> 5;
-  // blok bj (384 satir), adim ks, satir c (384), kelime w (8): t = ((bj*K32 + ks)*384 + c)*8 + w
+  // adim oncelikli: adim ks, blok bj (384 satir), satir c, kelime w (8): t = ((ks*nbj + bj)*384 + c)*8 + w
+  const int nbj = n / 384;
   const int w = (int)(t & 7);
   const size_t rc = t >> 3;
   const int c = (int)(rc % 384);
   const size_t bk = rc / 384;
-  const int ks = (int)(bk % K32), bj = (int)(bk / K32);
+  const int bj = (int)(bk % nbj), ks = (int)(bk / nbj);
   const int row = bj * 384 + c, k0 = ks * 32 + w * 4;
   const signed char* b = bal + (size_t)row * 128;
   unsigned v = 0;

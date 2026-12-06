@@ -97,10 +97,10 @@ def bench_variants():
     return [
         ("k68 uretim", "k68", K.K31, base, ""),
         ("k85 uretim RTX50", MAIN_KERNEL_120[0], MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8"),
-        ("k100 S3", "k100", k100.K31, ("-DNST=3",), "g"),
         ("k100 S4", "k100", k100.K31, ("-DNST=4",), "g"),
         ("k100 S5", "k100", k100.K31, ("-DNST=5",), "g"),
-        ("k100 S4 hashsiz", "k100", k100.K31, ("-DNST=4", "-DNOHASH"), "gx"),
+        ("k100 S4 grup16", "k100", k100.K31, ("-DNST=4", "-DRG=16"), "g"),
+        ("k100 S4 hashsiz", "k100", k100.K31, ("-DNST=4", "-DNOHASH", "-DNOEPI"), "gx"),
         ("k85 uretim RTX50 #2", MAIN_KERNEL_120[0], MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8"),
     ]
 
