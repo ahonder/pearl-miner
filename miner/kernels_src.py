@@ -46,21 +46,14 @@ def bench_variants():
     off = base + ("-DNOA", "-DNOB", "-DNOHASH", "-DNOBAR", "-DNOEPI")
     return [
         ("k68 uretim", "k68", K.K31, base, ""),
-        ("k98 faz kaydirmali", "k98", k98.K31, base, ""),
-        ("k89 hash sabit dagitik", "k89", k89.K31, base, ""),
         ("olc: yalniz MMA", "k99", k99.K31, off, "x"),
-        ("olc: +1 ALU/MMA", "k99", k99.K31, off + ("-DFALU=1",), "x"),
-        ("olc: +2 ALU/MMA", "k99", k99.K31, off + ("-DFALU=2",), "x"),
-        ("olc: +4 ALU/MMA", "k99", k99.K31, off + ("-DFALU=4",), "x"),
-        ("olc: +6 LDSM/adim", "k99", k99.K31, off + ("-DFLD=1",), "x"),
-        ("olc: +12 LDSM/adim", "k99", k99.K31, off + ("-DFLD=2",), "x"),
-        ("olc: +2ALU +12LDSM", "k99", k99.K31, off + ("-DFALU=2", "-DFLD=2"), "x"),
-        ("olc: +1 taze akum okuma", "k99", k99.K31, off + ("-DFACC=1",), "x"),
-        ("olc: +1 eski akum okuma", "k99", k99.K31, off + ("-DFACC=2",), "x"),
-        ("olc: yalniz bariyer", "k99", k99.K31, base + ("-DNOA", "-DNOB", "-DNOHASH", "-DNOEPI"), "x"),
-        ("olc: yalniz hash", "k99", k99.K31, base + ("-DNOA", "-DNOB", "-DNOBAR"), "x"),
+        ("olc: MMA+hash", "k99", k99.K31, base + ("-DNOA", "-DNOB", "-DNOBAR"), "x"),
+        ("olc: MMA+bariyer", "k99", k99.K31, base + ("-DNOA", "-DNOB", "-DNOHASH", "-DNOEPI"), "x"),
+        ("olc: MMA+2ALU", "k99", k99.K31, off + ("-DFALU=2",), "x"),
+        ("olc: MMA+eski akum oku", "k99", k99.K31, off + ("-DFACC=2",), "x"),
         ("olc: A yok", "k99", k99.K31, base + ("-DNOA",), "x"),
         ("olc: B yok", "k99", k99.K31, base + ("-DNOB",), "x"),
+        ("olc: A+B yok", "k99", k99.K31, base + ("-DNOA", "-DNOB"), "x"),
         ("k68 uretim #2", "k68", K.K31, base, "x"),
     ]
 

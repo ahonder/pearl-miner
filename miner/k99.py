@@ -91,6 +91,9 @@ k99(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
   #define LDB(P, IB) { ldsm4t(raw, bK + (P) * 16384 + (((IB) & 0xffffu) ^ wx)); ldsm4t(raw + 4, bK + (P) * 16384 + (((IB) >> 16) ^ wx)); }
   unsigned ibK = fsB[lane];                                 // alt adim ks indeksi (B)
   LDB(0, ibK); CONV(0);
+#ifdef NOB
+  LDB(1, ibK); CONV(1); LDB(2, ibK); CONV(2);   // B yokken de her p icin ayri, gercek B yazmaclari (olcum dogrulugu)
+#endif
   unsigned hw[NHW];
   #pragma unroll
   for (int q = 0; q < NHW; ++q) hw[q] = 0;
