@@ -66,7 +66,7 @@ def main_one(args):
     TB = cp.RawModule(code=k68.TABLES); bA = TB.get_function("build_alK"); bB = TB.get_function("build_bK"); bI = TB.get_function("build_idx")
     import k90
     import k94, k95
-    SMX = {"k76": k68.smem(), "k78": k68.smem() + 512, "k82": k68.smem(), "k85": k68.smem(), "k86": k68.smem(), "k84": k68.smem(), "k89": k68.smem(), "k99": k68.smem(), "k98": k68.smem(), "k97": k68.smem(), "k96": k68.smem(), "k95": k95.smem(), "k94": k94.smem(), "k93": k68.smem(), "k92": k68.smem(), "k91": k90.smem(), "k90": k90.smem(), "k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
+    SMX = {"k74": k68.smem(), "k81": k68.smem(), "k75": k68.smem(), "k76": k68.smem(), "k78": k68.smem() + 512, "k82": k68.smem(), "k85": k68.smem(), "k86": k68.smem(), "k84": k68.smem(), "k89": k68.smem(), "k99": k68.smem(), "k98": k68.smem(), "k97": k68.smem(), "k96": k68.smem(), "k95": k95.smem(), "k94": k94.smem(), "k93": k68.smem(), "k92": k68.smem(), "k91": k90.smem(), "k90": k90.smem(), "k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
     V = []
     PREP = [None]
     for j, (nm, fn, src, opt, tur) in enumerate(KS.bench_variants()):

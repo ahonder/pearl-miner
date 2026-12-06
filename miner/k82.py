@@ -1,3 +1,4 @@
+# k82 olcum makrolari: HALFRELOAD (af yeniden yuklemesinin yalniz yarisi; sonuc yanlis), NOSTS (A STS yok; sonuc yanlis).
 # k82: k80 (=k68) + yerlesim makrolari (PLB/PCV/PA0/PA1/PB0) ve APH: A hazirligi hangi p fazinda (2=k68; 0/1: bariyerden once 40/24 MMA pay).
 # k68: k65 + hash XOR zinciri NHW bagimsiz zincire bolundu.
 # k65: k63 + 1 alt adimlik dongu govdesi (rgminer gibi), 3 B seti, dinamik tampon.
@@ -142,7 +143,11 @@ k82(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
           if (p == APH && rb == PA1) {
             const unsigned d0 = dif(raw[0], raw[4]), d1 = dif(raw[1], raw[5]), d2 = dif(raw[2], raw[6]), d3 = dif(raw[3], raw[7]);
             uint4 v; v.x = prm(d0, d1, 0x6420); v.y = prm(d0, d1, 0x7531); v.z = prm(d2, d3, 0x6420); v.w = prm(d2, d3, 0x7531);
+#ifndef NOSTS
             *(uint4*)(ast + (bo ^ AST) + warp * 512 + lane * 16) = v;
+#else
+            if (v.x == 0x12345678u) *(uint4*)(ast + (bo ^ AST) + warp * 512 + lane * 16) = v;
+#endif
           }
 #endif
 #ifndef NOB
@@ -165,7 +170,11 @@ k82(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
           if (p < 2 && rb == PCV) CONV(ns);
 #endif
 #ifndef NOA
+#ifdef HALFRELOAD
+          if (p == 2 && rb < 4) { const uint4 v = *(const uint4*)(ast + (bo ^ AST) + rb * 512 + lane * 16); af[rb][0] = v.x; af[rb][1] = v.y; af[rb][2] = v.z; af[rb][3] = v.w; }
+#else
           if (p == 2) { const uint4 v = *(const uint4*)(ast + (bo ^ AST) + rb * 512 + lane * 16); af[rb][0] = v.x; af[rb][1] = v.y; af[rb][2] = v.z; af[rb][3] = v.w; }
+#endif
 #endif
         }
 #ifndef NOHASH
