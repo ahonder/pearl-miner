@@ -61,11 +61,9 @@ def bench_variants():
     return [
         ("k68 uretim", "k68", K.K31, base, ""),
         ("k85 uretim RTX50", MAIN_KERNEL_120[0], MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8"),
-        ("t: el SASS (69)", "k85", k85.K31 + "\n// PATCH: c120ks69,v=3\n", MAIN_KERNEL_120[2], "8"),
-        ("t: el SASS (96)", "k85", k85.K31 + "\n// PATCH: c120ks96,v=3\n", MAIN_KERNEL_120[2], "8"),
-        ("t: el SASS adsiz (69)", "k85", k85.K31 + "\n// PATCH: c120ks69,ren=0\n", MAIN_KERNEL_120[2], "8"),
-        ("t: R253 testi", "k85", k85.K31 + "\n// PATCH: c120ks69,ren=253,sched=0\n", MAIN_KERNEL_120[2], "8"),
+        ("t: hash atlama", "k85", k85.K31 + "\n// PATCH: c120hs\n", MAIN_KERNEL_120[2], "8"),
         ("k85 uretim RTX50 #2", MAIN_KERNEL_120[0], MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8"),
+        ("t: hash atlama #2", "k85", k85.K31 + "\n// PATCH: c120hs\n", MAIN_KERNEL_120[2], "8"),
     ]
 
 

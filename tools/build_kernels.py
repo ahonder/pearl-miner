@@ -115,6 +115,20 @@ for name, src, opts in mods:
                 print("    %s LDL %d STL %d" % (ar, sa.count(" LDL"), sa.count(" STL")), flush=True)
         except Exception as e:
             print("  SASS ozeti alinamadi", e)
+# sonda: RTX 50'de 64 bit XOR tek komut mu? (hash maliyeti icin bilgi; yalniz CI kaydina)
+try:
+    with tempfile.TemporaryDirectory() as td:
+        cu = os.path.join(td, "p.cu"); cub = os.path.join(td, "p.cubin")
+        open(cu, "w").write('extern "C" __global__ void probe(unsigned long long* o, const unsigned long long* a) {\n'
+                            '  unsigned long long x = a[threadIdx.x], y = a[threadIdx.x + 32], z = a[threadIdx.x + 64], w = a[threadIdx.x + 96];\n'
+                            '  o[threadIdx.x] = x ^ y ^ z ^ w; }\n')
+        subprocess.run([nvcc, "-cubin", "-O3", "-arch=sm_120a", "-o", cub, cu])
+        cuo = os.path.join(os.path.dirname(nvcc), "cuobjdump") if os.path.dirname(nvcc) else "cuobjdump"
+        for l in subprocess.run([cuo, "-sass", cub], capture_output=True, text=True).stdout.splitlines():
+            if "LOP" in l or "XOR" in l:
+                print("SONDA64|" + l.strip()[:120])
+except Exception as e:
+    print("sonda hatasi", e)
 print("tamam")
 
 

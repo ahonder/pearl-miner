@@ -77,6 +77,29 @@ elif mode == "imma8":
         if lo & 0xFFF == 0x237 and (hi >> 41) & 0xF == 15 and lo1 & 0xFFF == 0x918 and lo2 & 0xFFF == 0x237:
             put(o, lo, (hi & ~(0xF << 41)) | (7 << 41)); n_ += 1
     print("IMMA S15 -> S7:", n_)
+elif mode == "hs":
+    # k85: 12a0..1380'deki 15 kosullu hash komutu (@!P0 LOP3) hash olmayan adimlarda da calisiyor (her biri ~1 tensor
+    # dongusu yiyor - 1.57 olcumu). Onlerine "@P0 BRA 0x1390" konur; yer icin 1230'daki NOP cikarilir (IMMA araligi 15).
+    txt = {x[0]: x[1] for x in ins}
+    exp = {0x1220: "IMMA.16832.S8.S8 R44, R172.ROW, R240.COL, R44", 0x1230: "NOP",
+           0x1240: "IMMA.16832.S8.S8 R224, R168.ROW, R240.COL, R224", 0x1250: "SHF.R.U32.HI R240, RZ, 0x10, R248.reuse",
+           0x1290: "LDSM.8.MT1616.2 R236, [R240+UR5+0x8000]", 0x12a0: "@!P0 LOP3.LUT R6, R0, R6, R27, 0x96, !PT",
+           0x1380: "@!P0 LOP3.LUT R4, R6, R7, R155, 0x96, !PT", 0x1390: "IADD3 R6, PT, PT, R232, 0x3f3f3f3f, -R236",
+           0x13b0: "@P0 BRA 0x14c0"}
+    for o, t in exp.items():
+        assert txt.get(o) == t, (hex(o), txt.get(o), t)
+    for o in range(0x12a0, 0x1390, 16):   # atlanan blok: yalniz kosullu LOP3, bekleme/bariyer yok
+        lo, hi = word(o); c = ctl(hi)
+        assert txt[o].startswith("@!P0 LOP3") and c["wait"] == 0 and c["wbar"] == 7 and c["rbar"] == 7, hex(o)
+    for o in range(0x1240, 0x12a0, 16):   # 1240..1290 bir yukari
+        put(o - 16, *word(o))
+    blo, bhi = word(0x13b0)
+    off = (0x1390 - (0x1290 + 16)) // 4
+    assert 0 < off < 256 and blo == 0x400947
+    nlo = (blo & ~(0xFF << 16)) | (off << 16)
+    nhi = (bhi & ~(((1 << 21) - 1) << 41)) | (5 << 41) | (1 << 45) | (7 << 46) | (7 << 49)   # S5, Y, bariyer yok, bekleme yok
+    put(0x1290, nlo, nhi)
+    print("hash atlama dali eklendi: /*1290*/ @P0 BRA 0x1390 (lo=%x)" % nlo)
 elif mode == "capz":
     cap = [s for s in secs if sname(s).startswith(".nv.capmerc.text.")]
     assert cap, "capmerc bolumu yok"
