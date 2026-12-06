@@ -51,6 +51,42 @@ extern "C" __global__ void __launch_bounds__(256) pure_mma(int* out, int iters) 
 """
 
 
+# Mikro olcum: SMSP basina 2 warp (k85 gibi), her MMA'dan sonra NX adet bagimsiz ek komut (OP: 1 lop3, 2 dp4a, 3 add).
+# Soru: RTX 50'de tensor hattini besleyen bir SMSP'de MMA disi komutlar MMA'larin golgesinde bedava mi, yoksa her biri
+# ~1 tensor dongusu mu?
+MICRO = r"""
+extern "C" __global__ void __launch_bounds__(256, 1) micro(int* out, int iters, unsigned s0) {
+  int acc[16][4] = {};
+  unsigned a[4] = {threadIdx.x, 3u, 5u, 7u}, b[2] = {11u, threadIdx.x};
+  unsigned x[4] = {s0 ^ threadIdx.x, s0 * 3u, s0 * 5u + threadIdx.x, s0 * 7u}, y = s0 + 1u, z = s0 + 2u;
+  for (int i = 0; i < iters; ++i) {
+    #pragma unroll
+    for (int r = 0; r < 16; ++r) {
+      asm volatile("mma.sync.aligned.m16n8k32.row.col.s32.s8.s8.s32 {%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};\n"
+        : "+r"(acc[r][0]), "+r"(acc[r][1]), "+r"(acc[r][2]), "+r"(acc[r][3]) : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "r"(b[0]), "r"(b[1]));
+      #pragma unroll
+      for (int q = 0; q < NX; ++q) {
+#if OP == 1
+        asm volatile("lop3.b32 %0, %0, %1, %2, 0x96;" : "+r"(x[(r * NX + q) & 3]) : "r"(y), "r"(z));
+#elif OP == 2
+        asm volatile("dp4a.s32.s32 %0, %1, %2, %0;" : "+r"(x[(r * NX + q) & 3]) : "r"(y), "r"(z));
+#else
+        asm volatile("add.u32 %0, %0, %1;" : "+r"(x[(r * NX + q) & 3]) : "r"(y));
+#endif
+      }
+    }
+  }
+  int t = x[0] ^ x[1] ^ x[2] ^ x[3];
+  for (int r = 0; r < 16; ++r) t += acc[r][0] + acc[r][1] + acc[r][2] + acc[r][3];
+  if (t == 0x1234567) out[0] = t;
+}
+"""
+MICRO_VARIANTS = [("0 ek komut", 1, 0), ("1 LOP3/MMA", 1, 1), ("2 LOP3/MMA", 1, 2), ("4 LOP3/MMA", 1, 4),
+                  ("2 ADD/MMA", 3, 2), ("1 DP4A/MMA", 2, 1), ("2 DP4A/MMA", 2, 2), ("4 DP4A/MMA", 2, 4)]
+def micro_opts(op, nx):
+    return ("-DOP=%d" % op, "-DNX=%d" % nx)
+
+
 def bench_variants():
     """Test araci (bench.py) icin cekirdek varyantlari: (ad, fonksiyon, kaynak, secenekler, tur).
     '// PATCH:' isaretli kaynaklar: derlenmis sm_120 kodu uzerinde SASS yamasi (yalniz RTX 50)."""
@@ -69,7 +105,7 @@ def bench_variants():
 
 def bench_modules():
     import k85
-    mods = [("pure_mma", PURE_MMA, ()), ("tables8", k85.TABLES8, ())]
+    mods = [("pure_mma", PURE_MMA, ()), ("tables8", k85.TABLES8, ())] + [("micro", MICRO, micro_opts(op, nx)) for _, op, nx in MICRO_VARIANTS]
     seen = set()
     for nm, fn, src, opt, tur in bench_variants():
         key = (src, opt)

@@ -27,8 +27,41 @@ def main_multi(args):
     else:
         gpus = [int(x) for x in args.gpu.split(",") if x.strip()]
     for g in gpus:
-        cmd = [sys.executable, "-u", os.path.abspath(__file__), "--gpu", str(g), "--secs", str(args.secs), "--k", str(args.k)] + (["--no-check"] if args.no_check else [])
+        cmd = [sys.executable, "-u", os.path.abspath(__file__), "--gpu", str(g), "--secs", str(args.secs), "--k", str(args.k)] + (["--no-check"] if args.no_check else []) + (["--mikro"] if args.mikro else [])
         subprocess.run(cmd)
+
+
+def main_mikro(args):
+    """SMSP basina 2 warp ile MMA + ek komut mikro olcumu (her kart tipi icin)."""
+    import minicupy as cp
+    import kernels_src as KS
+    g = int(args.gpu)
+    cidx = cp.device_by_pci(smi_query(g, "pci.bus_id")[0])
+    if cidx is None:
+        print("GPU%d CUDA tarafindan kullanilamiyor" % g); return
+    cp.cuda.Device(cidx).use()
+    sms = cp.cuda.Device(cidx).attributes["MultiProcessorCount"]
+    print("=" * 78)
+    print("MIKRO GPU%d %s | SM %d, blok/SM 1, warp/SMSP 2" % (g, smi_query(g, "name")[0], sms), flush=True)
+    outb = cp.zeros(1, dtype=cp.int32)
+    for nm, op, nx in KS.MICRO_VARIANTS:
+        f = cp.RawModule(code=KS.MICRO, options=KS.micro_opts(op, nx)).get_function("micro")
+        it = 2000
+        go = lambda: f((sms,), (256,), (outb, np.int32(it), np.uint32(12345)))
+        macs = sms * 8 * it * 16 * 4096
+        go(); cp.cuda.Device().synchronize()
+        t0 = time.time(); go(); cp.cuda.Device().synchronize(); dt = max(time.time() - t0, 1e-4)
+        n = max(3, int(args.secs / dt))
+        res = {}
+        th = threading.Thread(target=lambda: res.setdefault("c", (time.sleep(args.secs * 0.5), smi_query(g, "clocks.sm"))[1]))
+        th.start()
+        e0 = cp.cuda.Event(); e1 = cp.cuda.Event(); e0.record()
+        for _ in range(n): go()
+        e1.record(); e1.synchronize(); th.join()
+        tm = macs * n / (cp.cuda.get_elapsed_time(e0, e1) * 1e-3) / 1e12
+        clk = float(res["c"][0])
+        peak = sms * 1024 * clk * 1e6 / 1e12
+        print("  %-14s %7.1f TMAC/s %6.1f%%  %s MHz" % (nm, tm, tm / peak * 100, res["c"][0]), flush=True)
 
 
 def main_one(args):
@@ -267,8 +300,11 @@ if __name__ == "__main__":
     ap.add_argument("--no-check", action="store_true")
     ap.add_argument("--only", type=int, default=None)
     ap.add_argument("--k", type=int, default=2048, help="ortak boyut (k); 2048'in kati")
+    ap.add_argument("--mikro", action="store_true", help="MMA + ek komut maliyeti mikro olcumu")
     a = ap.parse_args()
-    if a.gpu.isdigit():
+    if a.gpu.isdigit() and a.mikro:
+        main_mikro(a)
+    elif a.gpu.isdigit():
         main_one(a)
     else:
         main_multi(a)
