@@ -66,7 +66,7 @@ def main_one(args):
     TB = cp.RawModule(code=k68.TABLES); bA = TB.get_function("build_alK"); bB = TB.get_function("build_bK"); bI = TB.get_function("build_idx")
     import k90
     import k94, k95
-    SMX = {"k84": k68.smem(), "k89": k68.smem(), "k99": k68.smem(), "k98": k68.smem(), "k97": k68.smem(), "k96": k68.smem(), "k95": k95.smem(), "k94": k94.smem(), "k93": k68.smem(), "k92": k68.smem(), "k91": k90.smem(), "k90": k90.smem(), "k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
+    SMX = {"k85": k68.smem(), "k86": k68.smem(), "k84": k68.smem(), "k89": k68.smem(), "k99": k68.smem(), "k98": k68.smem(), "k97": k68.smem(), "k96": k68.smem(), "k95": k95.smem(), "k94": k94.smem(), "k93": k68.smem(), "k92": k68.smem(), "k91": k90.smem(), "k90": k90.smem(), "k68": k68.smem(), "k80": k68.smem(), "k83": k68.smem(), "k87": k68.smem(), "k77": k77.smem(), "k79": k79.smem()}
     V = []
     PREP = [None]
     for j, (nm, fn, src, opt, tur) in enumerate(KS.bench_variants()):
@@ -89,6 +89,14 @@ def main_one(args):
         alK = cp.zeros(m * 128, dtype=cp.uint8); bK = cp.zeros(n * 128, dtype=cp.uint8)
         fsA = cp.zeros(k + 1024, dtype=cp.uint32); fsB = cp.zeros(k + 1024, dtype=cp.uint32)
         bA(((m * 128 + 255) // 256,), (256,), (al, alK, np.int32(m))); bB(((n * 128 + 255) // 256,), (256,), (bal, bK, np.int32(n)))
+        alK8 = cp.zeros(m * 128, dtype=cp.uint8); bK8 = cp.zeros(n * 128, dtype=cp.uint8)
+        try:
+            import k85 as _k85
+            T8 = cp.RawModule(code=_k85.TABLES8)
+            T8.get_function("build_alK8")(((m * 128 + 255) // 256,), (256,), (al, alK8, np.int32(m)))
+            T8.get_function("build_bK8")(((n * 128 + 255) // 256,), (256,), (bal, bK8, np.int32(n)))
+        except Exception:
+            pass
         bI(((k + 255) // 256,), (256,), (f, s, fsA, bf, bs, fsB, np.int32(k), np.int32(1)))
         K32 = k // 32
         fa, fb = cp.asnumpy(fsA), cp.asnumpy(fsB)
@@ -102,7 +110,7 @@ def main_one(args):
         nonce = rng.integers(-32, 32, 8).astype(np.int8)
         nb = cp.asarray((nonce.astype(np.int16) - 63).astype(np.int8))
         cp.cuda.Device().synchronize()
-        return dict(ca=ca, al=al, bal=bal, f=f, s=s, bf=bf, bs=bs, alK=alK, bK=bK, bF=bF, fsA=fsA, fsB=fsB, fsA4=fsA4, fsB4=fsB4, nb=nb, nonce=nonce)
+        return dict(alK8=alK8, bK8=bK8, ca=ca, al=al, bal=bal, f=f, s=s, bf=bf, bs=bs, alK=alK, bK=bK, bF=bF, fsA=fsA, fsB=fsB, fsA4=fsA4, fsB4=fsB4, nb=nb, nonce=nonce)
 
     scr = cp.zeros(256 * 16384, dtype=cp.uint32)
     ringbuf = cp.zeros(max(sms, 1) * 4096, dtype=cp.uint32)
@@ -128,7 +136,7 @@ def main_one(args):
             nm, len(spans), gaps.mean(), gaps.max(), 100.0 * sum(busy) / (len(spans) * t_all), max(spans), t_all), flush=True)
 
     def launch(kk, tur, smx, d, m, n, k, bound, cnt, fnd, maxf):
-        a = (d["alK"], d["bF"] if "bf" in tur else d["bK"], d["fsA"], d["fsB"], d["nb"], scr, d["ca"], bound, cnt, fnd,
+        a = (d["alK8"] if "8" in tur else d["alK"], d["bF"] if "bf" in tur else (d["bK8"] if "8" in tur else d["bK"]), d["fsA"], d["fsB"], d["nb"], scr, d["ca"], bound, cnt, fnd,
              np.int32(maxf), np.int32(m), np.int32(n), np.int32(k))
         if tur == "f4":
             a = a + (d["fsA4"], d["fsB4"])

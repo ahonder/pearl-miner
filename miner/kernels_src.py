@@ -41,21 +41,25 @@ extern "C" __global__ void __launch_bounds__(256) pure_mma(int* out, int iters) 
 def bench_variants():
     """Test araci (bench.py) icin cekirdek varyantlari: (ad, fonksiyon, kaynak, secenekler, tur).
     '// PATCH:' isaretli kaynaklar: derlenmis sm_120 kodu uzerinde SASS yamasi (yalniz RTX 50)."""
-    import k80, k84, k89, k90, k91, k92, k93, k94, k95, k96, k97, k98, k99
+    import k80, k84, k85, k86, k89, k90, k91, k92, k93, k94, k95, k96, k97, k98, k99
     base = ("-DNHW=4",)
     off = base + ("-DNOA", "-DNOB", "-DNOHASH", "-DNOBAR", "-DNOEPI")
+    a120 = base + ("--sm120a",)
     return [
         ("k68 uretim", "k68", K.K31, base, ""),
         ("k84 hash dagitik", "k84", k84.K31, base, ""),
-        ("k84 hash dagitik NHW2", "k84", k84.K31, ("-DNHW=2",), ""),
+        ("k85 b8 ldmatrix", "k85", k85.K31, a120, "8"),
+        ("k86 b8 + hash dagitik", "k86", k86.K31, a120, "8"),
         ("k98 faz kaydirmali", "k98", k98.K31, base, ""),
+        ("k86 #2", "k86", k86.K31, a120, "x8"),
         ("k84 #2", "k84", k84.K31, base, "x"),
         ("k68 uretim #2", "k68", K.K31, base, "x"),
     ]
 
 
 def bench_modules():
-    mods = [("pure_mma", PURE_MMA, ())]
+    import k85
+    mods = [("pure_mma", PURE_MMA, ()), ("tables8", k85.TABLES8, ())]
     seen = set()
     for nm, fn, src, opt, tur in bench_variants():
         key = (src, opt)

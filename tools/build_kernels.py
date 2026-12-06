@@ -76,7 +76,11 @@ for name, src, opts in mods:
             nopts += ["-Xptxas", "-knobs-file," + kp]
         open(cu, "w").write(csrc)
         dst = os.path.join(out, key + ".fatbin")
-        cmd = [nv, "-fatbin", "-O3", "-Xptxas", "-O3"] + ARCHS + nopts + ["-o", dst, cu]
+        archs = ARCHS
+        if "--sm120a" in nopts:   # yalniz RTX 50'ye ozgu komutlar (ldmatrix .b8 vb.): tek hedef sm_120a
+            nopts = [o for o in nopts if o != "--sm120a"]
+            archs = ["-gencode=arch=compute_120a,code=sm_120a"]
+        cmd = [nv, "-fatbin", "-O3", "-Xptxas", "-O3"] + archs + nopts + ["-o", dst, cu]
         print(name, key, " ".join(cmd[1:]), flush=True)
         r = subprocess.run(cmd)
         if r.returncode != 0:
