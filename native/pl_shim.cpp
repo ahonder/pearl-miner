@@ -43,6 +43,9 @@ bool pearl_host_collect(void *ctx, PearlSearchResult *out, uint64_t *attempts, c
 bool pearl_host_next_hit(void *ctx, PearlSearchResult *out);
 const char *pearl_host_fold_name(void *ctx);
 bool pearl_host_tile(void *ctx, uint32_t *rows, uint32_t *n_rows, uint32_t *cols, uint32_t *n_cols);
+int pearl_host_shape_count(void *ctx);
+void pearl_host_shape_name(void *ctx, int i, char *buf, size_t len);
+bool pearl_host_set_shape(void *ctx, int i);
 }
 
 #ifdef _WIN32
@@ -162,6 +165,13 @@ PLX long long pl_hit(void *h, uint8_t *buf, long long cap) {
   c->hits.pop_front();
   return (long long)(p - buf);
 }
+
+// Katlama bicimleri (RTX 50: 192x256 ve 96x512); madenci her kartta ikisini olcup hizlisini secer.
+PLX int pl_shape_count(void *h) { return pearl_host_shape_count(static_cast<PlCore *>(h)->ctx); }
+PLX void pl_shape_name(void *h, int i, char *buf, int len) {
+  pearl_host_shape_name(static_cast<PlCore *>(h)->ctx, i, buf, (size_t)len);
+}
+PLX int pl_set_shape(void *h, int i) { return pearl_host_set_shape(static_cast<PlCore *>(h)->ctx, i) ? 1 : 0; }
 
 PLX void pl_close(void *h) {
   PlCore *c = static_cast<PlCore *>(h);

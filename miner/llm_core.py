@@ -44,6 +44,9 @@ def load():
     L.pl_hit.restype = ctypes.c_longlong
     L.pl_hit.argtypes = [vp, ctypes.c_void_p, ctypes.c_longlong]
     L.pl_close.argtypes = [vp]
+    L.pl_shape_count.restype = ctypes.c_int; L.pl_shape_count.argtypes = [vp]
+    L.pl_shape_name.argtypes = [vp, ctypes.c_int, cp_, ctypes.c_int]
+    L.pl_set_shape.restype = ctypes.c_int; L.pl_set_shape.argtypes = [vp, ctypes.c_int]
     _LIB = L
     return L
 
@@ -93,13 +96,6 @@ def region_to_tile(region, rows, cols, m, n):
 
 class Core:
     def __init__(self, cuda_idx):
-        try:   # her surec tek kart: kartin mimarisine gore rotasyon cubin'i (yerel dogrulama her payi zaten denetler)
-            cc = P.cp.cuda.Device().compute_capability
-            f = os.path.join(os.path.dirname(lib_path()), f"pearl_rot_sm{cc}.cubin")
-            if os.path.exists(f) and not os.environ.get("PEARL_ROT_CUBIN"):
-                os.environ["PEARL_ROT_CUBIN"] = f
-        except Exception:
-            pass
         # llmjob tum kartlari tek surecte surer; biz kart basina bir surec aciyoruz. Her surec is degisiminde sira
         # aramasi icin CPU'nun "bos" cekirdeklerinden 7'ye kadar is parcacigi odunc aliyordu: 11 surec x 7 = CPU
         # firtinasi (LA 3-4, yavas is kurulumu, gec gelen havuz yanitlari). CPU'lar kartlar arasinda paylastirilir.
@@ -132,6 +128,17 @@ class Core:
         self.fold = (L.pl_fold_name(h) or b"?").decode(errors="replace")
         self.err = ctypes.create_string_buffer(256)
         self.buf = ctypes.create_string_buffer(4 << 20)
+
+    def shapes(self):
+        n = self.L.pl_shape_count(self.h)
+        out = []
+        for i in range(n):
+            b = ctypes.create_string_buffer(64); self.L.pl_shape_name(self.h, i, b, 64)
+            out.append(b.value.decode(errors="replace"))
+        return out
+
+    def set_shape(self, i):
+        return bool(self.L.pl_set_shape(self.h, i))
 
     def bind(self):
         self.L.pl_bind(self.h)
@@ -272,6 +279,72 @@ class LLMMiner(P.Miner):
         span = (c.m // 16) * (c.n // 16)
         queued = deque()
         nonce = 0; drawn = False; t_col = time.perf_counter()
+        # Bicim denemesi (llmjob'un shape trial'i): RTX 50'de 192x256 ve 96x512 katlama; saat kilitli kartta hangisi
+        # hizliysa o. 60 sn isinmadan sonra 3 tur, her bicim 15 sn olculur (ilk 3 sn sayilmaz).
+        shapes = c.shapes() if os.environ.get("PEARL_LLM_DENEME", "1") != "0" else []
+        tr = {"on": len(shapes) > 1, "t0": time.time() + 60, "legs": [], "i": -1, "rates": {}, "pw": {}}
+        if tr["on"]:
+            seq = []
+            for r in range(3):
+                seq += list(range(len(shapes))) if r % 2 == 0 else list(reversed(range(len(shapes))))
+            tr["legs"] = seq
+
+        def trial_step(now):
+            if not tr["on"] or now < tr["t0"]:
+                return
+            if tr.get("pend") is not None:
+                return                       # bicim degisimi tuz sonunu bekliyor
+            i = tr["i"]
+            if i >= 0:
+                leg = tr.get("leg")
+                if now - leg["t"] < 18:
+                    if leg.get("a0") is None and now - leg["t"] >= 3:
+                        leg["a0"], leg["ta"] = self.attempts, now
+                    return
+                rate = (self.attempts - leg["a0"]) / (now - leg["ta"])
+                f = tr["legs"][i]
+                tr["rates"].setdefault(f, []).append(rate)
+                try:
+                    tr["pw"].setdefault(f, []).append(float(P.gpu_query().get("power.draw")))
+                except Exception:
+                    pass
+            i += 1
+            tr["i"] = i
+            if i >= len(tr["legs"]):
+                tr["on"] = False
+                base = tr["rates"].get(0, [])
+                best, gain = 0, 0.003
+                parts = []
+                for f in range(len(shapes)):
+                    rs = tr["rates"].get(f, [])
+                    th = sum(rs) / len(rs) * 256 * self.k / 1e12 if rs else 0
+                    pw = tr["pw"].get(f, [])
+                    parts.append(f"{shapes[f]}: {th:.1f} TH/s" + (f" {sum(pw) / len(pw):.0f} W" if pw else ""))
+                    if f and rs and base:
+                        g = sum(x / y - 1 for x, y in zip(rs, base)) / min(len(rs), len(base))
+                        ahead = sum(1 for x, y in zip(rs, base) if x > y)
+                        if g > gain and ahead * 3 >= min(len(rs), len(base)) * 2:
+                            best, gain = f, g
+                        elif best == 0 and g > -0.003:   # hiz ayni: belirgin daha az watt cekeni sec
+                            p0, p1 = tr["pw"].get(0, []), tr["pw"].get(f, [])
+                            if p0 and p1 and sum(p1) / len(p1) < sum(p0) / len(p0) - 3:
+                                best = f
+                tr["pend"] = best; tr["final"] = True
+                say("c", f"bicim denemesi: {' | '.join(parts)} -> {shapes[best]}")
+                return
+            tr["pend"] = tr["legs"][i]
+
+        def apply_shape():
+            # bicim yalnizca tuz basinda degisir (llmjob da boyle yapar): bekleyen toplu isler once okunur
+            f = tr.get("pend")
+            if f is None:
+                return
+            while queued:
+                collect()
+            c.set_shape(f)
+            tr["pend"] = None
+            if not tr.get("final"):
+                tr["leg"] = {"t": time.time(), "a0": None}
 
         def collect():
             nonlocal t_col
@@ -319,6 +392,7 @@ class LLMMiner(P.Miner):
                     self._dev_log(False, time.time())
                     continue
                 _ts = time.perf_counter()
+                apply_shape()
                 while queued:
                     collect()
                 _td = time.perf_counter()
@@ -339,12 +413,14 @@ class LLMMiner(P.Miner):
             queued.append((self.job, self.bound))
             nonce += regions
             if nonce + regions > span:
+                apply_shape()
                 self.salt += 1
                 c.reseed(self.salt)
                 nonce = 0
             if len(queued) >= 2:
                 collect()
             now = time.time()
+            trial_step(now)
             if now - roll[-1][0] >= 1.0:
                 roll.append((now, self.attempts))
                 while len(roll) > 2 and now - roll[1][0] >= 60:

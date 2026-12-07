@@ -85,6 +85,7 @@ def linux(out):
     n13, d13 = apt_cuda("13.3")
     if n13:
         build_rot(native, n13, d13, "sm_120", out)
+        build_rot(native, n13, d13, "sm_120w", out)   # 96x512 bicimi: madenci kartta olcup secer
     lic = os.path.join(native, "..", "..", "LICENSE")
     if os.path.exists(lic):
         shutil.copy(lic, os.path.join(out, "LICENSE-llmjob.txt"))
