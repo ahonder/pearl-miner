@@ -26,7 +26,7 @@ extern "C" __global__ void gather_u32(const unsigned* __restrict__ src, const in
 }
 """
 # k sirasi yeniden dizimi (kperm) kalibrasyonda bu temel adaylar icin ayrica denenir
-CALIB_PERM = ("k85", "k68", "k110p")
+CALIB_PERM = ("k85", "k68", "k110q")
 # aday basina farkli paylasilan bellek (verilmeyen: k68.smem())
 CAND_SMEM = {"k68e": 16384 + 49152 + 4 * 4096 + 8 * 16 * 32 * 4}
 
@@ -63,7 +63,9 @@ def calib_candidates():
     # 1.84: yeni yazmac plani (k110.py): A rb rb akar, B iki takim, sonraki adimin B'si LDSM-fark arasi 6 MMA
     import k110
     # (1.84 olcumu: k110 dogru ama -%7..-%9; A okumasi MMA'larin hemen onunde) 1.85: A bir rb once okunur
-    c.append(("k110p", "k110", k110.K110, MAIN_KERNEL[2] + ("-DAFPF",), "", {"86", "89", "120"}))
+    # (1.85 olcumu: k110p = k110; 5060 Ti profili: tensor %79, bariyer %5, adim basi A parcasi bariyer ardindan bekleniyor)
+    # 1.87: k110q - A adim basinda uretilir, bariyer rb 6'dan sonra, sonraki adimin ilk A parcasi onceden
+    c.append(("k110q", "k110", k110.K110, MAIN_KERNEL[2] + ("-DEARLYA",), "", {"86", "89", "120"}))
     # (1.82 olcumu: NHW=8 de kaybetti: k68b8 5070 Ti 167.1 / 5060 Ti 86.0; k68_8 3060 39.8 -> NHW=4 yerel en iyi)
     # 1.79: A 3 adim once, bariyer iki adimda bir (k105.py); 96 KB paylasilan bellek
     # (1.79 olcumu: k68e -%10..-%11 her kartta -> cikarildi)

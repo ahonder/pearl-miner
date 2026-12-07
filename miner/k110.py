@@ -106,6 +106,48 @@ k110(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ b
       for (int q = 0; q < NHW; ++q) hw[q] = 0; \
     } \
   }
+#ifdef EARLYA
+  // k110q: A uretimi adimin basinda (rb 0-1), B rb 2-7; bariyer rb 6'nin MMA'larindan sonra; rb 7'de bir sonraki
+  // adimin rb 0 A parcasi (bariyerden sonra gorunur) onceden okunur -> adim sinirinda bekleme yok.
+  uint4 afq_ = *(const uint4*)(ast + lane * 16);
+#undef STEP
+#define STEP(BC, BN) { \
+    const bool hsh = (ks & 3) == 3; \
+    const int Q = ks >> 2; \
+    const unsigned iaC = fsA[(ks + 1) * 32 + lane], ibC = fsB[(ks + 1) * 32 + lane]; \
+    _Pragma("unroll") \
+    for (int rb = 0; rb < 8; ++rb) { \
+      unsigned af[4] = {afq_.x, afq_.y, afq_.z, afq_.w}; \
+      if (rb < 7) afq_ = *(const uint4*)(ast + bo + (rb + 1) * 512 + lane * 16); \
+      _Pragma("unroll") \
+      for (int t = 0; t < 6; ++t) mma_s8(acc[rb][t], af, &BC[t >> 1][(t & 1) * 2]); \
+      if (rb == 0) { ldsm4t(raw, aK + ((iaC & 0xffffu) ^ wx)); ldsm4t(raw + 4, aK + ((iaC >> 16) ^ wx)); } \
+      if (rb == 1) { \
+        const unsigned d0 = dif(raw[0], raw[4]), d1 = dif(raw[1], raw[5]), d2 = dif(raw[2], raw[6]), d3 = dif(raw[3], raw[7]); \
+        uint4 w; w.x = prm(d0, d1, 0x6420); w.y = prm(d0, d1, 0x7531); w.z = prm(d2, d3, 0x6420); w.w = prm(d2, d3, 0x7531); \
+        *(uint4*)(ast + (bo ^ AST) + warp * 512 + lane * 16) = w; \
+      } \
+      if (rb == 2) LDB(0, ibC); \
+      if (rb == 3) CONVTO(BN, 0); \
+      if (rb == 4) LDB(1, ibC); \
+      if (rb == 5) CONVTO(BN, 1); \
+      if (rb == 6) { LDB(2, ibC); __syncthreads(); } \
+      if (rb == 7) { CONVTO(BN, 2); afq_ = *(const uint4*)(ast + (bo ^ AST) + lane * 16); } \
+      if (hsh && rb > 0) FOLD(rb - 1); \
+    } \
+    if (hsh) FOLD(7); \
+    bo ^= AST; \
+    if (hsh) { \
+      unsigned* op = ringS + ((warp * 16 + (Q & 15)) * 32 + lane); \
+      unsigned hv = hw[0]; \
+      _Pragma("unroll") \
+      for (int q = 1; q < NHW; ++q) hv ^= hw[q]; \
+      if (Q < 16) *op = hv; else { const unsigned o = *op; *op = ((o << 13) | (o >> 19)) ^ hv; } \
+      _Pragma("unroll") \
+      for (int q = 0; q < NHW; ++q) hw[q] = 0; \
+    } \
+  }
+#endif
   #pragma unroll 1
   for (int ks = 0; ks < K32; ) {
     STEP(bbA, bbB)
