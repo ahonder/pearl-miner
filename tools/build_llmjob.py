@@ -45,7 +45,7 @@ def nvcc_cmds(nvcc, src, shim, outlib, fpic, libs):
 def build_rot(native, nvcc, nvdisasm, arch, out):
     rd = os.path.join(native, "rot-" + arch)
     rc = sh([sys.executable, "-X", "utf8", "probes/hand89/build_rot.py", nvcc, nvdisasm, rd, "--arch", arch], cwd=native)
-    name = f"pearl_rot_{arch}.cubin"
+    name = f"pearl_rot_{arch.replace("_", "")}.cubin"
     for cand in (name, name + ".unverified"):
         p = os.path.join(rd, cand)
         if os.path.exists(p):
