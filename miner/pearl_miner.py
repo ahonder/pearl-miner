@@ -840,6 +840,8 @@ def run_once(args):
     say("c", f"{APP_NAME} v{APP_VERSION} | {args.host}:{args.port} | isci: {args.worker} | matris {args.m}x{args.n}x{args.k}")
     say("c", f"Dev fee: %{args.devfee} (her {args.period:g} dk icinde {args.devfee * args.period / 100:.1f} dk, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]})")
     mi = None
+    if args.katlama == "normal":   # llmjob normal katlama: k=2048, kucuk kanit (havuz yaniti hizli), rotasyonsuz
+        os.environ["PEARL_FOLD_ROT"] = "0"
     if args.motor != "eski":
         try:
             import llm_core
@@ -880,6 +882,8 @@ def main(argv=None):
     ap.add_argument("--core-offset", type=int, help="cekirdek ofset (MHz, NVML)")
     ap.add_argument("--mem-offset", type=int, help="bellek ofset (MHz, NVML)")
     ap.add_argument("--fan", type=int, default=None, help="sabit fan hizi yuzde (0-100)")
+    ap.add_argument("--katlama", choices=["rot", "normal"], default=os.environ.get("PEARL_KATLAMA", "rot"),
+                    help="llmjob katlamasi: rot (k=65536, en hizli) ya da normal (k=2048, kucuk kanit, hizli havuz yaniti)")
     ap.add_argument("--motor", choices=["oto", "llmjob", "eski"], default=os.environ.get("PEARL_MOTOR", "oto"),
                     help="oto: llmjob cekirdegi (rotasyon katlamasi) varsa o, yoksa eski cekirdek")
     run_once(ap.parse_args(argv))

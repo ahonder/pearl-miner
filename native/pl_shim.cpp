@@ -69,21 +69,22 @@ PLX void *pl_open(int device, uint32_t *info, uint32_t *rows, uint32_t *cols, ch
                   int note_len, char *err, int err_len) {
   PlCore *c = new PlCore();
   c->prof = PEARL_MAINNET_PROFILE;
-  // m, n: madencinin kendi secimi (is anahtarina girmez). Is gecisinde A ve B Merkle agaclari m*k ve n*k uzerinden
-  // bastan kurulur; maliyet (m+n) ile orantili. llmjob 131072 x 262144 kullanir; biz varsayilani yariya indiriyoruz
-  // (is gecisi ~yari sure), tuz basina bolge sayisi yine saniyeler surer. PEARL_LLM_M / PEARL_LLM_N ile degisir.
-  {
+  char e[256] = {0};
+  int dev = pearl_host_select_device(&c->prof, device, name, (size_t)name_len, e, sizeof e);
+  if (dev < 0) { put_err(err, err_len, e[0] ? e : "kart acilamadi"); delete c; return nullptr; }
+  uint32_t k = pearl_host_card_k(&c->prof, dev, note, (size_t)note_len);
+  if (k) c->prof.k = k;
+  // m, n: madencinin kendi secimi (is anahtarina girmez). Rotasyon katlamasinda (k=65536) is gecisinde A ve B
+  // Merkle agaclari m*k ve n*k uzerinden bastan kurulur; maliyet (m+n) ile orantili. llmjob 131072 x 262144
+  // kullanir; biz yariya indiriyoruz (olculen: is kurulumu ~yari). PEARL_LLM_M / PEARL_LLM_N ile degisir.
+  // Normal katlamada (k=2048) llmjob'un degerleri kalir: kucuk m,n ile tuz cok cabuk biterdi.
+  if (c->prof.k == 65536u) {
     const char *em = getenv("PEARL_LLM_M"), *en = getenv("PEARL_LLM_N");
     uint32_t m = em ? (uint32_t)strtoul(em, nullptr, 10) : 65536u, n = en ? (uint32_t)strtoul(en, nullptr, 10) : 131072u;
     auto pow2 = [](uint32_t v) { return v && !(v & (v - 1)); };
     if (pow2(m) && m >= 4096u) c->prof.m = m;
     if (pow2(n) && n >= 4096u) c->prof.n = n;
   }
-  char e[256] = {0};
-  int dev = pearl_host_select_device(&c->prof, device, name, (size_t)name_len, e, sizeof e);
-  if (dev < 0) { put_err(err, err_len, e[0] ? e : "kart acilamadi"); delete c; return nullptr; }
-  uint32_t k = pearl_host_card_k(&c->prof, dev, note, (size_t)note_len);
-  if (k) c->prof.k = k;
   bool untested = false;
   c->ctx = pearl_host_create_checked(&c->prof, false, &untested, e, sizeof e);
   if (!c->ctx) { put_err(err, err_len, e[0] ? e : "llmjob cekirdegi kurulamadi"); delete c; return nullptr; }
