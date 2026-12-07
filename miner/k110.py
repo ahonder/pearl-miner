@@ -60,14 +60,23 @@ k110(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ b
   for (int q = 0; q < NHW; ++q) hw[q] = 0;
   __syncthreads();
   unsigned bo = 0;
+#ifdef AFPF
+  // A parcasi bir rb onceden okunur (LDS gecikmesi MMA'larin arkasina)
+  #define PF0 uint4 afn_ = *(const uint4*)(ast + bo + lane * 16);
+  #define AFLOAD { af[0] = afn_.x; af[1] = afn_.y; af[2] = afn_.z; af[3] = afn_.w; if (rb < 7) afn_ = *(const uint4*)(ast + bo + (rb + 1) * 512 + lane * 16); }
+#else
+  #define PF0
+  #define AFLOAD { const uint4 v = *(const uint4*)(ast + bo + rb * 512 + lane * 16); af[0] = v.x; af[1] = v.y; af[2] = v.z; af[3] = v.w; }
+#endif
 #define STEP(BC, BN) { \
     const bool hsh = (ks & 3) == 3; \
     const int Q = ks >> 2; \
     const unsigned iaC = fsA[(ks + 1) * 32 + lane], ibC = fsB[(ks + 1) * 32 + lane]; \
+    PF0 \
     _Pragma("unroll") \
     for (int rb = 0; rb < 8; ++rb) { \
       unsigned af[4]; \
-      { const uint4 v = *(const uint4*)(ast + bo + rb * 512 + lane * 16); af[0] = v.x; af[1] = v.y; af[2] = v.z; af[3] = v.w; } \
+      AFLOAD \
       _Pragma("unroll") \
       for (int t = 0; t < 6; ++t) mma_s8(acc[rb][t], af, &BC[t >> 1][(t & 1) * 2]); \
       if (rb == 0) LDB(0, ibC); \

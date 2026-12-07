@@ -26,7 +26,7 @@ extern "C" __global__ void gather_u32(const unsigned* __restrict__ src, const in
 }
 """
 # k sirasi yeniden dizimi (kperm) kalibrasyonda bu temel adaylar icin ayrica denenir
-CALIB_PERM = ("k85", "k68", "k110")
+CALIB_PERM = ("k85", "k68", "k110p")
 # aday basina farkli paylasilan bellek (verilmeyen: k68.smem())
 CAND_SMEM = {"k68e": 16384 + 49152 + 4 * 4096 + 8 * 16 * 32 * 4}
 
@@ -62,7 +62,8 @@ def calib_candidates():
     # (1.81 olcumu: NHW=2 kaybetti: 5070 Ti 167.8 vs 176.0, 5060 Ti 86.5 vs 90.4, 3060 40.6 vs 41.6 -> ozet zinciri gecikmesi onemli)
     # 1.84: yeni yazmac plani (k110.py): A rb rb akar, B iki takim, sonraki adimin B'si LDSM-fark arasi 6 MMA
     import k110
-    c.append(("k110", "k110", k110.K110, MAIN_KERNEL[2], "", {"86", "89", "120"}))
+    # (1.84 olcumu: k110 dogru ama -%7..-%9; A okumasi MMA'larin hemen onunde) 1.85: A bir rb once okunur
+    c.append(("k110p", "k110", k110.K110, MAIN_KERNEL[2] + ("-DAFPF",), "", {"86", "89", "120"}))
     # (1.82 olcumu: NHW=8 de kaybetti: k68b8 5070 Ti 167.1 / 5060 Ti 86.0; k68_8 3060 39.8 -> NHW=4 yerel en iyi)
     # 1.79: A 3 adim once, bariyer iki adimda bir (k105.py); 96 KB paylasilan bellek
     # (1.79 olcumu: k68e -%10..-%11 her kartta -> cikarildi)
