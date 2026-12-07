@@ -96,7 +96,7 @@ def windows(out):
     native = fetch(work)
     shutil.copy(SHIM, os.path.join(native, "pl_shim.cpp"))
     nvcc = shutil.which("nvcc") or "nvcc"
-    for c in nvcc_cmds(nvcc, "src", "pl_shim.cpp", "pearl_llm.dll", [], []):
+    for c in nvcc_cmds(nvcc, "src", "pl_shim.cpp", "pearl_llm.dll", ["-Xcompiler", "/EHsc"], []):
         if sh(c, cwd=native) != 0:
             print("pearl_llm.dll DERLENEMEDI", flush=True)
             return
