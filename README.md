@@ -14,8 +14,8 @@ Son sürüm **[Releases](https://github.com/ahonder/pearl-miner/releases/latest)
 
 | Paket | Bağlantı |
 |---|---|
-| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.77.tar.gz` |
-| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.77.zip` |
+| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.78.tar.gz` |
+| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.78.zip` |
 
 `dist` dalındaki `README.txt` her zaman en son sürümün bağlantılarını gösterir.
 
@@ -38,7 +38,7 @@ Paket kendi içinde taşınabilir Python'u ve önceden derlenmiş CUDA çekirdek
 
 Flight sheet:
 - **Miner:** Custom · **Miner name:** `pearlminer`
-- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.77.tar.gz`
+- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.78.tar.gz`
 - **Hash algorithm:** `pearl`
 - **Wallet and worker template:** `%WAL%.%WORKER_NAME%`
 - **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048` (SSL için `stratum+ssl://prl.kryptex.network:8048`)
@@ -116,6 +116,7 @@ Pearl'ün iş kanıtı, gürültü eklenmiş iki int7 matrisin çarpımı (Noisy
 
 | Sürüm | Değişiklik |
 |---|---|
+| 1.78 | Kalibrasyon sadeleşti: k68c/d ve yeni `+sira` adayları çıkarıldı (kazanç yok); k68a/b yalnızca RTX 40/50'de (3060'ta yavaş). RTX 50'de k68a/b +%0.5–0.6 |
 | 1.77 | k68c / k68d adayları (A okuması daha az erken; 3060 için) ve bütün k68 varyantlarının `+sira` sürümleri kalibrasyonda |
 | 1.76 | Kalibrasyona k68a / k68b adayları: A tablosu okuması bir faz önce (3060 profilinde bekleme %7 A farkında, %3.4 bariyerde) |
 | 1.75 | Bayat pay düzeltmesi: havuz okuma zaman aşımı yeniden 120 sn (1.72–1.74'te 300 sn idi, o sürümlerden beri bayat pay artmıştı); tur boyu artık kart hızına göre ~1.5 sn (eskiden 256 deneme = 2–6.5 sn): yeni iş en geç bir tur sonra başlar, eski işle yapılan boşa iş azalır |
