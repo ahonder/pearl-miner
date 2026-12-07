@@ -283,6 +283,13 @@ class LLMMiner(P.Miner):
         # hizliysa o. 60 sn isinmadan sonra 3 tur, her bicim 15 sn olculur (ilk 3 sn sayilmaz).
         shapes = c.shapes() if os.environ.get("PEARL_LLM_DENEME", "1") != "0" else []
         tr = {"on": len(shapes) > 1, "t0": time.time() + 60, "legs": [], "i": -1, "rates": {}, "pw": {}}
+        fm = os.environ.get("PEARL_BICIM", "verim")
+        if tr["on"] and fm in ("192", "96"):
+            idx = [i for i, nm in enumerate(shapes) if (" 96 " in nm) == (fm == "96")]
+            tr["on"] = False
+            if idx:
+                tr["pend"], tr["final"] = idx[0], True
+                say("c", f"bicim: {shapes[idx[0]]} (--bicim {fm})")
         if tr["on"]:
             seq = []
             for r in range(3):
@@ -312,23 +319,26 @@ class LLMMiner(P.Miner):
             tr["i"] = i
             if i >= len(tr["legs"]):
                 tr["on"] = False
-                base = tr["rates"].get(0, [])
-                best, gain = 0, 0.003
-                parts = []
+                # Secim (--bicim): verim (varsayilan) = hizi en iyinin %1'i icindeki bicimlerden TH/W'si en yuksek;
+                # hiz = en hizli (+%0.3 esigi). Rig olcumu: 96x512 kart basina 2-7 W az, hiz -%0-0.5.
+                mode = os.environ.get("PEARL_BICIM", "verim")
+                th, pw, parts = {}, {}, []
                 for f in range(len(shapes)):
                     rs = tr["rates"].get(f, [])
-                    th = sum(rs) / len(rs) * 256 * self.k / 1e12 if rs else 0
-                    pw = tr["pw"].get(f, [])
-                    parts.append(f"{shapes[f]}: {th:.1f} TH/s" + (f" {sum(pw) / len(pw):.0f} W" if pw else ""))
-                    if f and rs and base:
-                        g = sum(x / y - 1 for x, y in zip(rs, base)) / min(len(rs), len(base))
-                        ahead = sum(1 for x, y in zip(rs, base) if x > y)
-                        if g > gain and ahead * 3 >= min(len(rs), len(base)) * 2:
-                            best, gain = f, g
-                        elif best == 0 and g > -0.003:   # hiz ayni: belirgin daha az watt cekeni sec
-                            p0, p1 = tr["pw"].get(0, []), tr["pw"].get(f, [])
-                            if p0 and p1 and sum(p1) / len(p1) < sum(p0) / len(p0) - 3:
-                                best = f
+                    th[f] = sum(rs) / len(rs) * 256 * self.k / 1e12 if rs else 0.0
+                    p = tr["pw"].get(f, [])
+                    pw[f] = sum(p) / len(p) if p else None
+                    parts.append(f"{shapes[f]}: {th[f]:.1f} TH/s" + (f" {pw[f]:.0f} W" if pw[f] else ""))
+                best = 0
+                if mode == "hiz":
+                    for f in th:
+                        if f and th[0] and th[f] > th[0] * 1.003:
+                            best = f if th[f] > th[best] else best
+                else:
+                    top = max(th.values()) or 1.0
+                    ok = [f for f in th if th[f] >= top * 0.99 and pw[f]]
+                    if ok:
+                        best = max(ok, key=lambda f: th[f] / pw[f])
                 tr["pend"] = best; tr["final"] = True
                 say("c", f"bicim denemesi: {' | '.join(parts)} -> {shapes[best]}")
                 return

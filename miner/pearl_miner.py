@@ -840,6 +840,7 @@ def run_once(args):
     say("c", f"{APP_NAME} v{APP_VERSION} | {args.host}:{args.port} | isci: {args.worker} | matris {args.m}x{args.n}x{args.k}")
     say("c", f"Dev fee: %{args.devfee} (her {args.period:g} dk icinde {args.devfee * args.period / 100:.1f} dk, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]})")
     mi = None
+    os.environ["PEARL_BICIM"] = args.bicim
     if args.katlama == "normal":   # llmjob normal katlama: k=2048, kucuk kanit (havuz yaniti hizli), rotasyonsuz
         os.environ["PEARL_FOLD_ROT"] = "0"
     if args.motor != "eski":
@@ -884,6 +885,8 @@ def main(argv=None):
     ap.add_argument("--fan", type=int, default=None, help="sabit fan hizi yuzde (0-100)")
     ap.add_argument("--katlama", choices=["rot", "normal"], default=os.environ.get("PEARL_KATLAMA", "rot"),
                     help="llmjob katlamasi: rot (k=65536, en hizli) ya da normal (k=2048, kucuk kanit, hizli havuz yaniti)")
+    ap.add_argument("--bicim", choices=["verim", "hiz", "192", "96"], default=os.environ.get("PEARL_BICIM", "verim"),
+                    help="RTX 50 katlama bicimi: verim (TH/W en iyisi, varsayilan), hiz, 192 (192x256), 96 (96x512)")
     ap.add_argument("--motor", choices=["oto", "llmjob", "eski"], default=os.environ.get("PEARL_MOTOR", "oto"),
                     help="oto: llmjob cekirdegi (rotasyon katlamasi) varsa o, yoksa eski cekirdek")
     run_once(ap.parse_args(argv))
