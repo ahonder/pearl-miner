@@ -202,6 +202,7 @@ class Stratum:
         self.events = []
         self.pending = {}          # id -> (gonderim zamani, pay zorlugu)
         self.diff = None           # havuzun su anki is zorlugu
+        self.job_t = None          # son is (notify) zamani
         self.id = 10
         self.sock = None
         self.lock = threading.Lock()
@@ -282,6 +283,7 @@ class Stratum:
                 return
             self.job = Job(hdr, int(p["target"], 16), int(p.get("cert_version", 3)), str(p["job_id"]), self)
             self.jobs += 1
+            self.job_t = time.time()
             d = DIFF1 / max(self.job.target, 1)
             if self.diff is None or abs(d / self.diff - 1) > 1e-6:
                 say("c", f"[{self.name}] havuz zorlugu: {fmt_diff(d)}" + (f" (onceki {fmt_diff(self.diff)})" if self.diff else ""))
@@ -297,8 +299,11 @@ class Stratum:
             return
         if "id" in m and m.get("id") not in (None, 1):
             pe = self.pending.pop(m["id"], None)
-            t0, sd = pe if pe else (None, None)
+            t0, sd, tf = pe if pe else (None, None, None)
             ms = (f"{(time.time() - t0) * 1000:.0f} ms" if t0 else "? ms") + (f" | zorluk {fmt_diff(sd)}" if sd else "")
+            if tf and t0:   # bulunmasindan gonderilmesine kadar gecen sure ve isin yasi (bayat pay teshisi)
+                ja = (f", is {t0 - self.job_t:.0f} sn once degisti" if (self.job_t and self.job_t > tf) else "")
+                ms += f" | bulundu->gonderildi {(t0 - tf) * 1000:.0f} ms{ja}"
             tag = "" if self.name == "kullanici" else f"[{self.name}] "
             if m.get("error"):
                 self.rejected += 1
@@ -309,10 +314,10 @@ class Stratum:
                 self.events.append((time.time(), True))
                 say("g", f"GPU{GPU_INDEX} {tag}{SHARE_WORD} kabul edildi ({self.accepted}/{self.rejected}) {ms}")
 
-    def submit(self, job_id, raw_proof, sdiff=None):
+    def submit(self, job_id, raw_proof, sdiff=None, tfound=None):
         data = gzip.compress(raw_proof, 6) if self.gzip else raw_proof
         self.id += 1
-        self.pending[self.id] = (time.time(), sdiff)
+        self.pending[self.id] = (time.time(), sdiff, tfound)
         self._send({"id": self.id, "method": "mining.submit",
                     "params": {"job_id": job_id, "plain_proof": base64.b64encode(data).decode()}})
 
@@ -525,7 +530,7 @@ class Miner:
             item = self.subq.get()
             if item is None:
                 return
-            job, nonce, ti, tj, sd = item
+            job, nonce, ti, tj, sd, tf = item
             try:
                 m, n, k = self.m, self.n, self.k
                 kj = self.key_for(job)
@@ -548,7 +553,7 @@ class Miner:
                 if not ok:
                     say("r", f"yerel dogrulama basarisiz: {msg}")
                     continue
-                job.pool.submit(job.job_id, base64.b64decode(proof.to_base64()), sd)
+                job.pool.submit(job.job_id, base64.b64decode(proof.to_base64()), sd, tf)
                 self.shares += 1
             except Exception as e:
                 say("r", f"kanit hatasi: {e!r}")
@@ -744,7 +749,7 @@ class Miner:
                         ti = bi * 8 + g
                         tj = (bj * 8 + warp) * 4 + tt
                         say("y", f"GPU{GPU_INDEX} cozum buldu (zorluk {fmt_diff(sd)}, havuz {fmt_diff(pd)}), dogrulanip gonderiliyor...")
-                        self.subq.put((job, nonces[i], ti, tj, sd))
+                        self.subq.put((job, nonces[i], ti, tj, sd, time.time()))
             now = time.time()
             roll.append((now, self.attempts))
             while len(roll) > 2 and now - roll[1][0] >= 60:
