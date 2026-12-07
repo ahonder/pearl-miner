@@ -138,6 +138,17 @@ jobs:
           ls -la "$GITHUB_WORKSPACE/wheels"
       - name: Paketler
         run: python -m pip install -q numpy blake3 nvidia-ml-py pyinstaller wheels/*.whl
+      - name: CUDA 12.8 (llmjob DLL)
+        uses: Jimver/cuda-toolkit@v0.2.36
+        with:
+          cuda: '12.8.1'
+          method: 'network'
+          sub-packages: '["nvcc", "cudart", "nvrtc", "cuobjdump", "nvdisasm"]'
+      - uses: ilammy/msvc-dev-cmd@v1
+      - name: llmjob DLL (MIT)
+        run: |
+          python tools/build_llmjob.py kernels windows
+          ls -la kernels | grep -i -E "llm|rot" || true
       - name: Tek exe (PyInstaller)
         run: |
           mkdir -p build_src && cp miner/*.py build_src/
