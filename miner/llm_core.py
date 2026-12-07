@@ -188,6 +188,7 @@ class LLMMiner(P.Miner):
         self.subq = queue.Queue()
         self.dev_skip = 0.0; self.dev_win = None; self.dev_secs = 0.0; self.dev_found = 0
         self.best_diff = None
+        self.verified = 0; self.verify_first = os.environ.get("PEARL_ONCE_DOGRULA") == "1"
         self.pfactor = pm.penalized_target_bound(1, self.cfg)
         self.hash_t0 = time.time()
         self.salt = random.getrandbits(40) << 8
@@ -209,6 +210,7 @@ class LLMMiner(P.Miner):
             if item is None:
                 return
             job, hit, sd, tf = item
+            t0 = time.perf_counter()
             try:
                 m, n, k = self.pm_m, self.pm_n, self.k
                 rows_a, cols_b = region_to_tile(hit["nonce"], self.core.rows, self.core.cols, m, n)
@@ -218,12 +220,27 @@ class LLMMiner(P.Miner):
                                       a_merkle_proof=pm.MatrixMerkleProof(proof=mpa, row_indices=rows_a),
                                       bt_merkle_proof=pm.MatrixMerkleProof(proof=mpb, row_indices=cols_b), moe=None)
                 hdr = pm.IncompleteBlockHeader.from_bytes(job.hdr_bytes)
+                raw = P.base64.b64decode(proof.to_base64())
+                t1 = time.perf_counter()
+                # k=65536 kaniti ~4 kat buyuk, dogrulamasi ~70 ms. Ilk paylar (ve bir hata goruldukten sonra hepsi)
+                # once dogrulanir; sonra once gonderilip ardindan dogrulanir: bulundu->gonderildi gecikmesi kisalir,
+                # her pay yine yerelde denetlenir.
+                first = self.verify_first or self.verified < 3
+                if not first:
+                    job.pool.submit(job.job_id, raw, sd, tf)
+                    self.shares += 1
                 ok, msg = pm.verify_plain_proof_for_cert_version(job.cert, hdr, proof, nbits_override=P.bits_up(job.target))
+                t2 = time.perf_counter()
                 if not ok:
-                    say("r", f"yerel dogrulama basarisiz: {msg}")
+                    say("r", f"yerel dogrulama basarisiz: {msg}" + ("" if first else " (gonderilmisti; bundan sonra her pay once dogrulanacak)"))
+                    self.verify_first = True
                     continue
-                job.pool.submit(job.job_id, P.base64.b64decode(proof.to_base64()), sd, tf)
-                self.shares += 1
+                self.verified += 1
+                if first:
+                    job.pool.submit(job.job_id, raw, sd, tf)
+                    self.shares += 1
+                if self.verified <= 3:
+                    say("d", f"kanit: hazirlama {(t1 - t0) * 1000:.0f} ms, dogrulama {(t2 - t1) * 1000:.0f} ms, {len(raw) / 1e6:.2f} MB")
             except Exception as e:
                 say("r", f"kanit hatasi: {e!r}")
 
@@ -282,11 +299,19 @@ class LLMMiner(P.Miner):
                     self.dev_skip = time.time() + self.period * self.devfee + 5
                     self._dev_log(False, time.time())
                     continue
+                _ts = time.perf_counter()
                 while queued:
                     collect()
+                _td = time.perf_counter()
                 if drawn:
                     self.salt += 1
                 c.set_job(pj.hdr_bytes, b, self.salt)
+                _tj = time.perf_counter()
+                self._njob = getattr(self, "_njob", 0) + 1
+                if self._njob <= 5 or self._njob % 20 == 0:
+                    lag = (time.time() - pj.pool.job_t) * 1000 if pj.pool.job_t else 0
+                    say("d", f"is gecisi: eski toplu isler {(_td - _ts) * 1000:.0f} ms, yeni is kurulumu {(_tj - _td) * 1000:.0f} ms "
+                             f"(havuzdan gelisten beri {lag:.0f} ms)")
                 self.job, self.bound = pj, b
                 drawn = True; nonce = 0
             if self.job is None or self.job.pool.job is None:

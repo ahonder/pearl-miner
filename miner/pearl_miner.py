@@ -315,7 +315,7 @@ class Stratum:
                 say("g", f"GPU{GPU_INDEX} {tag}{SHARE_WORD} kabul edildi ({self.accepted}/{self.rejected}) {ms}")
 
     def submit(self, job_id, raw_proof, sdiff=None, tfound=None):
-        data = gzip.compress(raw_proof, 6) if self.gzip else raw_proof
+        data = gzip.compress(raw_proof, 1) if self.gzip else raw_proof   # k=65536 kaniti ~2 MB: seviye 1 cok daha hizli, sabit dolgu yine iyi sikisir
         self.id += 1
         self.pending[self.id] = (time.time(), sdiff, tfound)
         self._send({"id": self.id, "method": "mining.submit",
