@@ -109,6 +109,16 @@ class Core:
             except Exception:
                 ng = 1
             os.environ["PEARL_ROT_SEARCH_THREADS"] = str(max(1, min(8, ((os.cpu_count() or 2) - 1) // ng)))
+        # RTX 50'de llmjob her tuz icin "ince" sira aramasi yapar (eski aramanin ~3.5 kati CPU, kazanci ~%0.3).
+        # llmjob bunu RTX 40'ta kart basina 2 CPU'dan az varsa kapatir; az cekirdekli rig'de 8 RTX 50 karti CPU'yu
+        # surekli doyuruyordu (yuksek LA, gec is kurulumu, gec okunan havuz yanitlari). Ayni kural RTX 50 icin de.
+        if not os.environ.get("PEARL_ROT_ORDER"):
+            try:
+                ng2 = max(1, int(P.cp.cuda.runtime.getDeviceCount()))
+            except Exception:
+                ng2 = 1
+            if (os.cpu_count() or 2) < 2 * ng2:
+                os.environ["PEARL_ROT_ORDER"] = "1"
         L = load()
         info = (ctypes.c_uint32 * 6)(); rows = (ctypes.c_uint32 * 64)(); cols = (ctypes.c_uint32 * 64)()
         name = ctypes.create_string_buffer(256); note = ctypes.create_string_buffer(192); err = ctypes.create_string_buffer(256)

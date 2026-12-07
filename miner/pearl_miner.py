@@ -847,7 +847,8 @@ def run_once(args):
             mi = llm_core.LLMMiner(user, dev, args.devfee, args.period, core)
             say("c", f"Motor: llmjob ({core.fold}, k={core.k}, m={core.m}, n={core.n}, karo {len(core.rows)}x{len(core.cols)})"
                      + (f" | {core.note}" if core.note else "")
-                     + f" | CPU {os.cpu_count()}, sira aramasi {os.environ.get('PEARL_ROT_SEARCH_THREADS')} is parcacigi")
+                     + f" | CPU {os.cpu_count()}, sira aramasi {os.environ.get('PEARL_ROT_SEARCH_THREADS')} is parcacigi"
+                     + (", ince arama kapali" if os.environ.get("PEARL_ROT_ORDER") == "1" else ""))
         except Exception as e:
             if args.motor == "llmjob":
                 raise
