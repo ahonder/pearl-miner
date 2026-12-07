@@ -168,3 +168,7 @@ for name, src, opts in KS.all_modules():
         _fb = os.path.join(out, kernel_key(src, tuple(opts)) + ".fatbin")
         if os.path.exists(_fb) and os.environ.get("NO_HAND_SASS") != "1":
             _patch_sm86(_fb, os.path.join(_here, "sasm", "t4f.cubin"), "74bd502bb574541ac3f284eabf5a5e3d")
+
+# llmjob cekirdegi (MIT) + rotasyon katlamasi: miner/llm_core.py bunu kullanir, yoksa eski cekirdege doner
+if sys.platform.startswith("linux") and os.environ.get("NO_LLMJOB") != "1":
+    subprocess.run([sys.executable, os.path.join(_here, "build_llmjob.py"), out, "linux"])

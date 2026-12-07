@@ -839,8 +839,22 @@ def run_once(args):
         dev = Stratum("dev-fee", args.host, port, DEV_WALLET, "devfee", tls=args.tls, active=False)
     say("c", f"{APP_NAME} v{APP_VERSION} | {args.host}:{args.port} | isci: {args.worker} | matris {args.m}x{args.n}x{args.k}")
     say("c", f"Dev fee: %{args.devfee} (her {args.period:g} dk icinde {args.devfee * args.period / 100:.1f} dk, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]})")
-    mi = Miner(user, dev, args.devfee, args.period, args.m, args.n, args.k)
-    say("c", f"GPU cekirdegi: {mi.kname} (sm_{mi.cc})")
+    mi = None
+    if args.motor != "eski":
+        try:
+            import llm_core
+            core = llm_core.Core(cuda_idx)
+            mi = llm_core.LLMMiner(user, dev, args.devfee, args.period, core)
+            say("c", f"Motor: llmjob ({core.fold}, k={core.k}, m={core.m}, n={core.n}, karo {len(core.rows)}x{len(core.cols)})"
+                     + (f" | {core.note}" if core.note else ""))
+        except Exception as e:
+            if args.motor == "llmjob":
+                raise
+            say("y", f"llmjob motoru kullanilamadi ({str(e)[:120]}); eski cekirdekle devam")
+            mi = None
+    if mi is None:
+        mi = Miner(user, dev, args.devfee, args.period, args.m, args.n, args.k)
+    say("c", f"GPU cekirdegi: {mi.kname}" + (f" (sm_{mi.cc})" if hasattr(mi, "cc") else ""))
     mi.run(args.seconds)
     time.sleep(8)       # bekleyen kanitlar bitsin
     mi.stop = True
@@ -864,8 +878,11 @@ def main(argv=None):
     ap.add_argument("--core-offset", type=int, help="cekirdek ofset (MHz, NVML)")
     ap.add_argument("--mem-offset", type=int, help="bellek ofset (MHz, NVML)")
     ap.add_argument("--fan", type=int, default=None, help="sabit fan hizi yuzde (0-100)")
+    ap.add_argument("--motor", choices=["oto", "llmjob", "eski"], default=os.environ.get("PEARL_MOTOR", "oto"),
+                    help="oto: llmjob cekirdegi (rotasyon katlamasi) varsa o, yoksa eski cekirdek")
     run_once(ap.parse_args(argv))
 
 
 if __name__ == "__main__":
+    sys.modules["pearl_miner"] = sys.modules["__main__"]   # llm_core ayni modulu (ayni genel degiskenleri) gorsun
     main()
