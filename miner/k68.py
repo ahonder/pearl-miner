@@ -99,8 +99,13 @@ k68(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
         for (int rb = 0; rb < 8; ++rb) {
           mma_s8(acc[rb][2 * p], af[rb], &bb[cs][0]);
           if (p < 2 && rb == 1) LDB(p + 1, ibK);
+#ifndef AEARLY
           if (p == 2 && rb == 0) { ldsm4t(raw, aK + ((iaC & 0xffffu) ^ wx)); ldsm4t(raw + 4, aK + ((iaC >> 16) ^ wx)); }
-          if (p == 2 && rb == 4) {
+#endif
+#ifndef PAC
+#define PAC 4
+#endif
+          if (p == 2 && rb == PAC) {
             const unsigned d0 = dif(raw[0], raw[4]), d1 = dif(raw[1], raw[5]), d2 = dif(raw[2], raw[6]), d3 = dif(raw[3], raw[7]);
             uint4 v; v.x = prm(d0, d1, 0x6420); v.y = prm(d0, d1, 0x7531); v.z = prm(d2, d3, 0x6420); v.w = prm(d2, d3, 0x7531);
             *(uint4*)(ast + (bo ^ AST) + warp * 512 + lane * 16) = v;
@@ -118,6 +123,10 @@ k68(const unsigned char* __restrict__ alKg, const unsigned char* __restrict__ bK
         for (int rb = 0; rb < 8; ++rb) {
           mma_s8(acc[rb][2 * p + 1], af[rb], &bb[cs][2]);
           if (p < 2 && rb == 3) CONV(ns);
+#ifdef AEARLY
+          // A tablo okumasi bir faz once (p==1 ikinci yari): LDSM->dif gecikmesi ve bariyer beklemesi icin pay
+          if (p == 1 && rb == AEARLY) { ldsm4t(raw, aK + ((iaC & 0xffffu) ^ wx)); ldsm4t(raw + 4, aK + ((iaC >> 16) ^ wx)); }
+#endif
           if (p == 2) { const uint4 v = *(const uint4*)(ast + (bo ^ AST) + rb * 512 + lane * 16); af[rb][0] = v.x; af[rb][1] = v.y; af[rb][2] = v.z; af[rb][3] = v.w; }
         }
 #ifndef NOHASH

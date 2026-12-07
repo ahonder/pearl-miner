@@ -54,6 +54,9 @@ def calib_candidates():
         import k85
         c.append(("k85", "k85", MAIN_KERNEL_120[1], MAIN_KERNEL_120[2], "8", {"120"}))
     c.append(("k68", MAIN_KERNEL[0], MAIN_KERNEL[1], MAIN_KERNEL[2], "", {"86", "89", "120"}))
+    # 1.76: 3060 profili (short_scoreboard %7 A-dif'te, bariyer %3.4) -> A okumasini erkene alan varyantlar
+    c.append(("k68a", MAIN_KERNEL[0], MAIN_KERNEL[1], MAIN_KERNEL[2] + ("-DAEARLY=5",), "", {"86", "89", "120"}))
+    c.append(("k68b", MAIN_KERNEL[0], MAIN_KERNEL[1], MAIN_KERNEL[2] + ("-DAEARLY=5", "-DPAC=1"), "", {"86", "89", "120"}))
     # (1.68 kalibrasyonu: hazir B' parcalari (k101-k104, k101.py) dogru ama her kartta yavas -> cikarildi:
     #  5070 Ti k103 166 / k104 168 vs k68+sira 175.5; 5060 Ti 85.7 / 86.6 vs 90.4; 3060 k104 31.2 vs 41.8)
     # (1.62 kalibrasyonu: k85 hw2/aph2 ve k68 hw2 her kartta %1-3 yavas, k85 plb1 HATALI -> cikarildi)
