@@ -112,7 +112,7 @@ def olc(args):
         print("UYARI: bu kartta calisan surec var (%s); olcum bozulur. 'miner stop' yapildi mi?" % busy.replace("\n", ","), flush=True)
     env = dict(os.environ, CUDA_VISIBLE_DEVICES=uuid)
     rep = os.path.join(d, "rapor")
-    cmd = [n, "--target-processes", "all", "-k", "regex:^k(85|68)$", "-c", "1", "--set", "full", "-f", "-o", rep,
+    cmd = [n, "--target-processes", "all", "-k", "regex:^k[0-9]+[a-z]*$", "-c", "1", "--set", "full", "-f", "-o", rep,
            sys.executable, os.path.abspath(__file__), "calis"] + (["--aday", args.aday] if args.aday else [])
     print("ncu calisiyor (1-3 dk)...", flush=True)
     r = subprocess.run(cmd, env=env, capture_output=True, text=True)
