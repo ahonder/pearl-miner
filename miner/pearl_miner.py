@@ -22,7 +22,8 @@ FILL = 63   # A = B = 63 sabit matris (int7 gecerli); fark uretimi tek IADD3
 from pearl_gpu import PearlGPU, words, nonce_bytes
 import merkle_fast as MF
 
-BATCH = 256
+BATCH = 256              # en buyuk tur boyu (tamponlar buna gore); asil tur boyu self.B, ~1.5 sn'ye ayarlanir
+B_HEDEF = 1.5            # bir turun hedef suresi (sn): yeni is, en fazla bir tur sonra baslar -> bayat is azalir
 MAXF = 32
 DIFF1 = 0xFFFF << 208     # havuz zorlugu = DIFF1 / hedef (Kryptex is kimligindeki sayi ile ayni olcek)
 
@@ -244,7 +245,7 @@ class Stratum:
                             s.setsockopt(socket.IPPROTO_TCP, getattr(socket, _o), _v)
                 except OSError:
                     pass
-                s.settimeout(300)
+                s.settimeout(120)     # 1.72-1.74'te 300 sn idi; o surumlerden beri bayat pay artti -> eski degere donuldu
                 self.sock = s
                 params = {"wallet": self.login, "worker": self.worker, "agent": f"{APP_NAME}/{APP_VERSION}", "type": "v2"}
                 if self.password:
@@ -408,6 +409,7 @@ class Miner:
         self.dev_skip = 0.0            # dev isi kurulamazsa bu ana kadar dev penceresi atlanir
         self.dev_win = None            # acik dev penceresi: [baslangic, kazilan sn, bulunan cozum]
         self.dev_secs = 0.0; self.dev_found = 0
+        self.B = 64                    # tur boyu (deneme); ilk turlarda ~B_HEDEF saniyeye ayarlanir
         self.best_diff = None          # oturumun en zor payi
         self.pfactor = pm.penalized_target_bound(1, self.cfg)   # rank cezali hedef carpani (karo x k)
         self._tcache = {}
@@ -614,8 +616,8 @@ class Miner:
         sM, sP = self.sM, self.sP
         sM.begin_capture()
         try:
-            self.tn63(((BATCH + 127) // 128,), (128,), (self.keyw_d, self.sibs_d, np.int32(self.sibs.shape[0]), self.saltA_d, self.cbw_d,
-                      np.uint32(m), self.nonce_d, np.int32(BATCH), self.ca_d, self.ra_d), stream=sM)
+            self.tn63(((self.B + 127) // 128,), (128,), (self.keyw_d, self.sibs_d, np.int32(self.sibs.shape[0]), self.saltA_d, self.cbw_d,
+                      np.uint32(m), self.nonce_d, np.int32(self.B), self.ca_d, self.ra_d), stream=sM)
             for e_ in self.evK:
                 e_.record(sM)
             def prep(j):
@@ -632,8 +634,8 @@ class Miner:
                     self.bI(((k + PB - 1) // PB,), (PB,), (self.fd[bb], self.sd[bb], self.fsAd[bb], self.bf, self.bs, self.fsB, np.int32(k), np.int32(0)), stream=sP)
                 self.evP[bb].record(sP)
             prep(0)
-            for i in range(BATCH):
-                if i + 1 < BATCH:
+            for i in range(self.B):
+                if i + 1 < self.B:
                     prep(i + 1)
                 bb = i & 1
                 sM.wait_event(self.evP[bb])
@@ -679,11 +681,12 @@ class Miner:
                 time.sleep(0.2); continue
             job = self.job
             _t_top = time.perf_counter()
-            nonces = [(self.nonce0 + self.nonce_ctr + i) & ((1 << 48) - 1) for i in range(BATCH)]
-            self.nonce_ctr += BATCH
-            self.nonce_d[:] = np.asarray(nonces, dtype=np.uint64)
+            B = self.B
+            nonces = [(self.nonce0 + self.nonce_ctr + i) & ((1 << 48) - 1) for i in range(B)]
+            self.nonce_ctr += B
+            self.nonce_d[:B] = np.asarray(nonces, dtype=np.uint64)
             nbh = (np.concatenate([nonce_bytes(x) for x in nonces]).astype(np.int16) - FILL).astype(np.int8)
-            self.nb_d[:] = nbh
+            self.nb_d[:B * 8] = nbh
             self.count_d[:] = 0
             cp.cuda.Stream.null.synchronize()
             if PROF:
@@ -700,10 +703,20 @@ class Miner:
                 if self._pa[2] >= 10:
                     W, Gt, nb_ = self._pa
                     say("d", "PROF %d batch: duvar %.1f ms, gpu(ana akis) %.1f ms, bosluk %.1f%%, k9+hazirlik/deneme %.3f ms -> %.1f TH/s (gpu) %.1f TH/s (duvar)" % (
-                        nb_, W / nb_ * 1e3, Gt / nb_ * 1e3, (1 - Gt / W) * 100, Gt / nb_ / BATCH * 1e3, BATCH * nb_ * m * n * k / Gt / 1e12, BATCH * nb_ * m * n * k / W / 1e12))
+                        nb_, W / nb_ * 1e3, Gt / nb_ * 1e3, (1 - Gt / W) * 100, Gt / nb_ / B * 1e3, B * nb_ * m * n * k / Gt / 1e12, B * nb_ * m * n * k / W / 1e12))
                     self._pa = [0, 0, 0]
-            self.attempts += BATCH
-            self.exp_total += BATCH * self.exp_per_attempt
+            self.attempts += B
+            self.exp_total += B * self.exp_per_attempt
+            # tur boyunu ~B_HEDEF saniyeye ayarla (ilk turlarda 1-3 adimda oturur; grafik yeniden kurulur)
+            _w = time.perf_counter() - _t_top
+            _nb = B
+            if _w > B_HEDEF * 1.6 and B > 16:
+                _nb = B // 2
+            elif _w < B_HEDEF / 1.6 and B < BATCH:
+                _nb = B * 2
+            if _nb != B:
+                self.B = _nb
+                self._build_graph()
             self.found_total += int(cnt.sum())
             if self.dev_pool is not None and job.pool is self.dev_pool:
                 _dt = time.perf_counter() - _t_top
