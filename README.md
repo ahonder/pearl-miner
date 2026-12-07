@@ -14,8 +14,8 @@ Son sürüm **[Releases](https://github.com/ahonder/pearl-miner/releases/latest)
 
 | Paket | Bağlantı |
 |---|---|
-| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.76.tar.gz` |
-| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.76.zip` |
+| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.77.tar.gz` |
+| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.77.zip` |
 
 `dist` dalındaki `README.txt` her zaman en son sürümün bağlantılarını gösterir.
 
@@ -38,7 +38,7 @@ Paket kendi içinde taşınabilir Python'u ve önceden derlenmiş CUDA çekirdek
 
 Flight sheet:
 - **Miner:** Custom · **Miner name:** `pearlminer`
-- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.76.tar.gz`
+- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.77.tar.gz`
 - **Hash algorithm:** `pearl`
 - **Wallet and worker template:** `%WAL%.%WORKER_NAME%`
 - **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048` (SSL için `stratum+ssl://prl.kryptex.network:8048`)
@@ -116,6 +116,7 @@ Pearl'ün iş kanıtı, gürültü eklenmiş iki int7 matrisin çarpımı (Noisy
 
 | Sürüm | Değişiklik |
 |---|---|
+| 1.77 | k68c / k68d adayları (A okuması daha az erken; 3060 için) ve bütün k68 varyantlarının `+sira` sürümleri kalibrasyonda |
 | 1.76 | Kalibrasyona k68a / k68b adayları: A tablosu okuması bir faz önce (3060 profilinde bekleme %7 A farkında, %3.4 bariyerde) |
 | 1.75 | Bayat pay düzeltmesi: havuz okuma zaman aşımı yeniden 120 sn (1.72–1.74'te 300 sn idi, o sürümlerden beri bayat pay artmıştı); tur boyu artık kart hızına göre ~1.5 sn (eskiden 256 deneme = 2–6.5 sn): yeni iş en geç bir tur sonra başlar, eski işle yapılan boşa iş azalır |
 | 1.74 | Havuz iş zorluğu (diff) ve bulunan her payın zorluğu gösteriliyor: logda çözüm/kabul satırlarında, havuz zorluğu değişince ayrı satır; özet tablosunda kart başına "Havuz" ve "En iyi" (oturumun en zor payı) sütunları |
