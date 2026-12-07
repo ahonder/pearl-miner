@@ -14,8 +14,8 @@ Son sürüm **[Releases](https://github.com/ahonder/pearl-miner/releases/latest)
 
 | Paket | Bağlantı |
 |---|---|
-| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.81.tar.gz` |
-| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.81.zip` |
+| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.82.tar.gz` |
+| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.82.zip` |
 
 `dist` dalındaki `README.txt` her zaman en son sürümün bağlantılarını gösterir.
 
@@ -38,7 +38,7 @@ Paket kendi içinde taşınabilir Python'u ve önceden derlenmiş CUDA çekirdek
 
 Flight sheet:
 - **Miner:** Custom · **Miner name:** `pearlminer`
-- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.81.tar.gz`
+- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.82.tar.gz`
 - **Hash algorithm:** `pearl`
 - **Wallet and worker template:** `%WAL%.%WORKER_NAME%`
 - **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048` (SSL için `stratum+ssl://prl.kryptex.network:8048`)
@@ -116,6 +116,7 @@ Pearl'ün iş kanıtı, gürültü eklenmiş iki int7 matrisin çarpımı (Noisy
 
 | Sürüm | Değişiklik |
 |---|---|
+| 1.82 | NHW=2 adayları çıkarıldı (%2–5 yavaş); ters yönde NHW=8 adayları (k68b8, k68_8, k68_8+sira) |
 | 1.81 | Kalibrasyona k68b2 (RTX 40/50) ve k68_2 (RTX 30): özet zinciri 4→2, derleyiciye 2 yazmaç boşaltır (RTX 50 profilinde %8 bekleme yazmaç sınırından) |
 | 1.80 | k68e çıkarıldı (her kartta %10 yavaş); pay satırlarına "bulundu→gönderildi" süresi ve iş değiştiyse kaç sn önce değiştiği eklendi (bayat pay teşhisi) |
 | 1.79 | Kalibrasyona k68e: A matrisi 3 adım önce üretilir, blok içi bariyer iki adımda bire iner (96 KB paylaşılan bellek) |
