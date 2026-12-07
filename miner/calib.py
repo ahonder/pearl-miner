@@ -82,7 +82,7 @@ def choose(gpu, cc, smem, say, secs=0.8):
     built = []
     for nm, fname, src, opts, tur, _ in cands:
         try:
-            fn = cp.build(fname, src, opts, smem)
+            fn = cp.build(fname, src, opts, KS.CAND_SMEM.get(nm, smem))
         except Exception as e:
             say("y", f"kalibrasyon: {nm} yuklenemedi ({str(e)[:60]})"); continue
         built.append((nm, fname, src, opts, tur, fn, False))
@@ -100,7 +100,7 @@ def choose(gpu, cc, smem, say, secs=0.8):
         if dc["t"][tur] is None:
             sets.append(None); continue
         cnt = cp.zeros(1, dtype=cp.int32); fnd = cp.zeros(3 * maxf, dtype=cp.int32)   # bulunan + 2 hash sozcugu (k85/k68)
-        _launch(fn, smem, dc, tur, mc, nc, kc, bound, cnt, fnd, maxf, scr, pm)
+        _launch(fn, KS.CAND_SMEM.get(nm.split("+")[0], smem), dc, tur, mc, nc, kc, bound, cnt, fnd, maxf, scr, pm)
         cp.cuda.Device().synchronize()
         c = int(cp.asnumpy(cnt)[0])
         sets.append(tuple(sorted(cp.asnumpy(fnd)[:min(c, maxf)].tolist())) if 0 < c <= maxf else None)
@@ -117,7 +117,7 @@ def choose(gpu, cc, smem, say, secs=0.8):
     for (nm, fname, src, opts, tur, fn, pm), st in zip(built, sets):
         if st != ref:
             res.append((nm, None)); continue
-        go = lambda: _launch(fn, smem, d, tur, m, n, k, bnd0, cnt, fnd, 16, scr, pm)
+        go = lambda: _launch(fn, KS.CAND_SMEM.get(nm.split("+")[0], smem), d, tur, m, n, k, bnd0, cnt, fnd, 16, scr, pm)
         go(); cp.cuda.Device().synchronize()
         t0 = time.time(); go(); cp.cuda.Device().synchronize(); dt = max(time.time() - t0, 1e-4)
         it = max(3, int(secs / dt))

@@ -26,7 +26,9 @@ extern "C" __global__ void gather_u32(const unsigned* __restrict__ src, const in
 }
 """
 # k sirasi yeniden dizimi (kperm) kalibrasyonda bu temel adaylar icin ayrica denenir
-CALIB_PERM = ("k85", "k68")
+CALIB_PERM = ("k85", "k68", "k68e")
+# aday basina farkli paylasilan bellek (verilmeyen: k68.smem())
+CAND_SMEM = {"k68e": 16384 + 49152 + 4 * 4096 + 8 * 16 * 32 * 4}
 
 
 def all_modules():
@@ -57,6 +59,9 @@ def calib_candidates():
     # 1.76: 3060 profili (short_scoreboard %7 A-dif'te, bariyer %3.4) -> A okumasini erkene alan varyantlar
     c.append(("k68a", MAIN_KERNEL[0], MAIN_KERNEL[1], MAIN_KERNEL[2] + ("-DAEARLY=5",), "", {"89", "120"}))
     c.append(("k68b", MAIN_KERNEL[0], MAIN_KERNEL[1], MAIN_KERNEL[2] + ("-DAEARLY=5", "-DPAC=1"), "", {"89", "120"}))
+    # 1.79: A 3 adim once, bariyer iki adimda bir (k105.py); 96 KB paylasilan bellek
+    import k105
+    c.append(("k68e", "k68e", k105.K68E, MAIN_KERNEL[2], "", {"86", "89", "120"}))
     # (1.77 olcumu: k68c/d ve k68a-d+sira, k68a/b ile ayni ya da yavas -> cikarildi; 3060'ta hepsi 40.3 vs k68+sira 41.6)
     # (1.68 kalibrasyonu: hazir B' parcalari (k101-k104, k101.py) dogru ama her kartta yavas -> cikarildi:
     #  5070 Ti k103 166 / k104 168 vs k68+sira 175.5; 5060 Ti 85.7 / 86.6 vs 90.4; 3060 k104 31.2 vs 41.8)

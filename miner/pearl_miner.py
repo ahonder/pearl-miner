@@ -347,6 +347,7 @@ class Miner:
         if ch is not None:
             self.kname, self.b8, self.k9, self.perm_on = ch[0], ch[4].startswith("8"), ch[5], ch[6]
             self.bfr_on = "F" in ch[4]
+            self.SM9 = KS.CAND_SMEM.get(self.kname.split("+")[0], self.SM9)
         else:
             self.k9 = G.build(mk[0], mk[1], mk[2], self.SM9)
         if self.perm_on:   # k sirasi yeniden dizimi: indeksler is basina hesaplanan pi ile dizilir (kperm.py)
