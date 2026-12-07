@@ -59,6 +59,9 @@ def calib_candidates():
     # 1.76: 3060 profili (short_scoreboard %7 A-dif'te, bariyer %3.4) -> A okumasini erkene alan varyantlar
     c.append(("k68a", MAIN_KERNEL[0], MAIN_KERNEL[1], MAIN_KERNEL[2] + ("-DAEARLY=5",), "", {"89", "120"}))
     c.append(("k68b", MAIN_KERNEL[0], MAIN_KERNEL[1], MAIN_KERNEL[2] + ("-DAEARLY=5", "-DPAC=1"), "", {"89", "120"}))
+    # 1.81: 5060 Ti / 5070 Ti profili: short_scoreboard %8 = LDSM->fark bitisik (255 yazmac siniri). Hash zinciri 4->2: 2 yazmac bosalir
+    c.append(("k68b2", MAIN_KERNEL[0], MAIN_KERNEL[1], tuple(o for o in MAIN_KERNEL[2] if not o.startswith("-DNHW")) + ("-DNHW=2", "-DAEARLY=5", "-DPAC=1"), "", {"89", "120"}))
+    c.append(("k68_2", MAIN_KERNEL[0], MAIN_KERNEL[1], tuple(o for o in MAIN_KERNEL[2] if not o.startswith("-DNHW")) + ("-DNHW=2",), "", {"86"}))
     # 1.79: A 3 adim once, bariyer iki adimda bir (k105.py); 96 KB paylasilan bellek
     # (1.79 olcumu: k68e -%10..-%11 her kartta -> cikarildi)
     # (1.77 olcumu: k68c/d ve k68a-d+sira, k68a/b ile ayni ya da yavas -> cikarildi; 3060'ta hepsi 40.3 vs k68+sira 41.6)
