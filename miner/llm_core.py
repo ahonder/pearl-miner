@@ -100,6 +100,15 @@ class Core:
                 os.environ["PEARL_ROT_CUBIN"] = f
         except Exception:
             pass
+        # llmjob tum kartlari tek surecte surer; biz kart basina bir surec aciyoruz. Her surec is degisiminde sira
+        # aramasi icin CPU'nun "bos" cekirdeklerinden 7'ye kadar is parcacigi odunc aliyordu: 11 surec x 7 = CPU
+        # firtinasi (LA 3-4, yavas is kurulumu, gec gelen havuz yanitlari). CPU'lar kartlar arasinda paylastirilir.
+        if not os.environ.get("PEARL_ROT_SEARCH_THREADS"):
+            try:
+                ng = max(1, int(P.cp.cuda.runtime.getDeviceCount()))
+            except Exception:
+                ng = 1
+            os.environ["PEARL_ROT_SEARCH_THREADS"] = str(max(1, min(8, ((os.cpu_count() or 2) - 1) // ng)))
         L = load()
         info = (ctypes.c_uint32 * 6)(); rows = (ctypes.c_uint32 * 64)(); cols = (ctypes.c_uint32 * 64)()
         name = ctypes.create_string_buffer(256); note = ctypes.create_string_buffer(192); err = ctypes.create_string_buffer(256)
