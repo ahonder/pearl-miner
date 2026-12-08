@@ -265,7 +265,7 @@ class LLMMiner(P.Miner):
                 if first:
                     job.pool.submit(job.job_id, raw, sd, tf)
                     self.shares += 1
-                if self.verified <= 3:
+                if self.verified <= 3 and os.environ.get("PEARL_AYRINTI") == "1":
                     say("d", f"kanit: hazirlama {(t1 - t0) * 1000:.0f} ms, dogrulama {(t2 - t1) * 1000:.0f} ms, {len(raw) / 1e6:.2f} MB")
             except Exception as e:
                 say("r", f"kanit hatasi: {e!r}")
@@ -289,7 +289,7 @@ class LLMMiner(P.Miner):
             tr["on"] = False
             if idx:
                 tr["pend"], tr["final"] = idx[0], True
-                say("c", f"bicim: {shapes[idx[0]]} (--bicim {fm})")
+                pass
         if tr["on"]:
             seq = []
             for r in range(3):
@@ -317,6 +317,8 @@ class LLMMiner(P.Miner):
                     pass
             i += 1
             tr["i"] = i
+            if i == 0:
+                say("c", "Kart kalibre ediliyor...")
             if i >= len(tr["legs"]):
                 tr["on"] = False
                 # Secim (--bicim): verim (varsayilan) = hizi en iyinin %1'i icindeki bicimlerden TH/W'si en yuksek;
@@ -340,7 +342,8 @@ class LLMMiner(P.Miner):
                     if ok:
                         best = max(ok, key=lambda f: th[f] / pw[f])
                 tr["pend"] = best; tr["final"] = True
-                say("c", f"bicim denemesi: {' | '.join(parts)} -> {shapes[best]}")
+                if os.environ.get("PEARL_AYRINTI") == "1":
+                    say("c", f"bicim denemesi: {' | '.join(parts)} -> {shapes[best]}")
                 return
             tr["pend"] = tr["legs"][i]
 
@@ -374,7 +377,7 @@ class LLMMiner(P.Miner):
                 sd = P.DIFF1 * self.pfactor / hv if hv else None
                 if sd and (self.best_diff is None or sd > self.best_diff):
                     self.best_diff = sd
-                say("y", f"GPU{P.GPU_INDEX} cozum buldu (zorluk {P.fmt_diff(sd)}, havuz {P.fmt_diff(pd)}), dogrulanip gonderiliyor...")
+                say("y", f"GPU{P.GPU_INDEX} cozum buldu (zorluk {P.fmt_diff(sd)}, havuz {P.fmt_diff(pd)})")
                 self.subq.put((job, h, sd, time.time()))
 
         while not self.stop and (t_end is None or time.time() < t_end):
@@ -411,7 +414,7 @@ class LLMMiner(P.Miner):
                 c.set_job(pj.hdr_bytes, b, self.salt)
                 _tj = time.perf_counter()
                 self._njob = getattr(self, "_njob", 0) + 1
-                if self._njob <= 5 or self._njob % 20 == 0:
+                if os.environ.get("PEARL_AYRINTI") == "1" and (self._njob <= 5 or self._njob % 20 == 0):
                     lag = (time.time() - pj.pool.job_t) * 1000 if pj.pool.job_t else 0
                     say("d", f"is gecisi: eski toplu isler {(_td - _ts) * 1000:.0f} ms, yeni is kurulumu {(_tj - _td) * 1000:.0f} ms "
                              f"(havuzdan gelisten beri {lag:.0f} ms)")

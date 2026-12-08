@@ -2,8 +2,9 @@
 
 NVIDIA ekran kartları için **Pearl (PRL)** madencisi. Kryptex gibi stratum havuzlarıyla çalışır; **HiveOS** ve **Windows** paketleri hazırdır, kurulum gerektirmez.
 
-- Tensör çekirdekleri (int8 MMA) üzerinde çalışan, kart mimarisine göre ayrı derlenmiş CUDA çekirdekleri (RTX 30 / 40 / 50)
-- Açılışta **kalibrasyon**: madenci her kartta çekirdek adaylarını önce doğruluk, sonra hız bakımından ölçer ve o kart için en hızlısını seçer
+- Kazım motoru: açık kaynak **llmjob** CUDA çekirdeği (MIT), gürültüyü çip üstünde üreten **rotasyon katlaması** (RTX 30 / 40 / 50)
+- Açılışta **kalibrasyon** (RTX 50): iki katlama biçimi ölçülür, watt başına en verimlisi seçilir
+- Eski motor (`--motor eski`) yedek olarak pakette; yeni motor açılamazsa madenci kendiliğinden ona döner
 - Her kart ayrı süreçte çalışır; bir kart çökerse yalnızca o kart 10 sn sonra yeniden başlar
 - Bulunan her çözüm, havuza gönderilmeden önce madencinin içinde Pearl'ün resmi doğrulayıcısıyla kontrol edilir
 - Dev fee: **%1**
@@ -14,21 +15,21 @@ Son sürüm **[Releases](https://github.com/ahonder/pearl-miner/releases/latest)
 
 | Paket | Bağlantı |
 |---|---|
-| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.87.tar.gz` |
-| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.87.zip` |
+| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.98.tar.gz` |
+| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.98.zip` |
 
 `dist` dalındaki `README.txt` her zaman en son sürümün bağlantılarını gösterir.
 
 ## Ölçülen hızlar
 
-Tek bir rig'de (11 kart, HiveOS), sürüm 1.65 ve sonrası, madencinin kendi ölçümü:
+Tek bir rig'de (11 kart, HiveOS), sürüm 1.97, `--rot-k 32768`, madencinin kendi ölçümü:
 
 | Kart | HiveOS OC (panel değerleri: çekirdek, bellek) | Hız | Güç |
 |---|---|---|---|
-| RTX 3060 12 GB | 225 / 1695, 810 | **42.8 TH/s** | 64–72 W |
-| RTX 5060 Ti 8 GB | 475 / 2800, 810 | **92.3 TH/s** | 98–107 W |
-| RTX 5070 Ti 16 GB | 475 / 2800, 810 | **179.0 TH/s** | 177–182 W |
-| **Rig toplamı** (3× 3060, 4× 5060 Ti, 4× 5070 Ti) | | **1213.7 TH/s** | 1333 W |
+| RTX 3060 12 GB | 225 / 1695, 810 | **47.9 TH/s** | 70–78 W |
+| RTX 5060 Ti 8 GB | 475 / 2800, 810 | **101.7 TH/s** | 101–109 W |
+| RTX 5070 Ti 16 GB | 475 / 2800, 810 | **197.7 TH/s** | 185–188 W |
+| **Rig toplamı** (3× 3060, 4× 5060 Ti, 4× 5070 Ti) | | **1341 TH/s** | 1389 W |
 
 Eski bir sürümde RTX 3080 Ti ile ~105 TH/s (~190 W) ölçülmüştü; RTX 40 serisi henüz ölçülmedi. Hız; OC'ye, güç limitine ve sürücüye göre değişir. Havuzun gösterdiği hız payların rastgeleliği yüzünden kısa sürede dalgalanır; karşılaştırma için en az 1 saatlik ortalamaya bakın.
 
@@ -38,21 +39,29 @@ Paket kendi içinde taşınabilir Python'u ve önceden derlenmiş CUDA çekirdek
 
 Flight sheet:
 - **Miner:** Custom · **Miner name:** `pearlminer`
-- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.87.tar.gz`
+- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.98.tar.gz`
 - **Hash algorithm:** `pearl`
 - **Wallet and worker template:** `%WAL%.%WORKER_NAME%`
 - **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048` (SSL için `stratum+ssl://prl.kryptex.network:8048`)
-- **Extra config arguments:** boş bırakılabilir (`--n` vermeyin; kart başına otomatik seçilir)
+- **Extra config arguments:** boş bırakılabilir. İsteğe bağlı ayarlar aşağıdaki "Extra config ayarları" bölümünde
 
 OC'yi HiveOS panelinden yapın; madenci HiveOS'ta OC'ye dokunmaz.
 Log: `/var/log/miner/pearlminer/pearlminer.log`. HiveOS paneline kart başına hız, sıcaklık, fan ve kabul/red bilgisi gider.
 
-Açılışta her kart için bir kalibrasyon satırı yazılır (kart başına birkaç saniye), örnek:
-```
-[GPU2] Kalibrasyon: k85 174.7 | k85+sira 174.4 | k68 175.0 | k68+sira 175.5  -> k68+sira
-[GPU0] Kalibrasyon: k68 41.5 | k68+sira 41.6  -> k68+sira
-```
-Görmek için: `grep Kalibrasyon /var/log/miner/pearlminer/pearlminer.log | tail -22`
+Açılıştan ~1 dakika sonra RTX 50 kartları birkaç dakika kalibre edilir (`Kart kalibre ediliyor...`); bu sırada hız biraz dalgalanabilir.
+
+### Extra config ayarları
+
+| Ayar | Değerler | Açıklama |
+|---|---|---|
+| `--rot-k` | `16384`, **`32768`** (varsayılan), `65536` | Rotasyon katlamasının k'si. Küçük k: küçük kanıt, havuz payı daha hızlı doğrular (daha az bayat pay), iş geçişi kısalır; büyük k: biraz daha yüksek hız |
+| `--bicim` | **`verim`** (varsayılan), `hiz`, `192`, `96` | RTX 50 katlama biçimi: `verim` watt başına en iyisini, `hiz` en hızlısını seçer; `192` / `96` kalibrasyonsuz sabitler |
+| `--katlama` | **`rot`** (varsayılan), `normal` | `normal`: llmjob'un k=2048 katlaması (havuz yanıtı en hızlı, hız ~%23 düşük) |
+| `--motor` | **`oto`** (varsayılan), `llmjob`, `eski` | `eski`: önceki sürümlerin çekirdekleri (`--k` ile k seçilir) |
+
+Rig ölçümü (aynı OC): `--rot-k 16384` 1333 TH/s, havuz yanıtı ~150 ms · `--rot-k 32768` 1341 TH/s, ~195 ms · `--rot-k 65536` ~1345 TH/s, ~280 ms.
+
+Örnek: `--rot-k 65536 --bicim 96`
 
 ## Windows
 
@@ -95,7 +104,8 @@ Dakikalık özet tablosunda her kart için **Havuz** (şu anki iş zorluğu) ve 
 | `--core-offset`, `--mem-offset` | Saat ofsetleri (MHz) |
 | `--power-limit`, `--fan` | Güç limiti (W), sabit fan (%) |
 | `--n` | İş büyüklüğü (384'ün katı; verilmezse SM sayısına göre otomatik) |
-| `PEARL_KALIBRASYON=0` (ortam değişkeni) | Açılış kalibrasyonunu kapatır, varsayılan çekirdek kullanılır |
+| `--rot-k`, `--bicim`, `--katlama`, `--motor` | Bkz. HiveOS → Extra config ayarları |
+| `PEARL_AYRINTI=1` (ortam değişkeni) | Ayrıntılı log: iş geçişi, kanıt ve kalibrasyon süreleri |
 
 ## Dev fee
 
@@ -108,7 +118,7 @@ dev-fee penceresi bitti: 58 sn kazildi, 0 cozum | dev toplam 12.0 dk, 3 cozum, h
 
 ## Nasıl çalışır (kısaca)
 
-Pearl'ün iş kanıtı, gürültü eklenmiş iki int7 matrisin çarpımı (NoisyGEMM) ve bu çarpımın ara toplamlarından üretilen bir özettir. Madenci A ve B'yi sabit tutar; gürültü tablolarını paylaşılan belleğe alır, her 32'lik k adımında A′/B′ parçalarını tablolardan üretip doğrudan tensör çekirdeğine verir (SM başına 1 blok, warp başına 128×48 karo). Her 128 k'de bir karo akümülatörleri özetlenir; hedefin altında kalan özetler için Merkle kanıtı hazırlanır, doğrulanır ve havuza gönderilir.
+Pearl'ün iş kanıtı, gürültü eklenmiş iki int7 matrisin çarpımı (NoisyGEMM) ve bu çarpımın ara toplamlarından üretilen bir özettir. Kazım llmjob'un CUDA çekirdeğiyle yapılır (`native/pl_shim.cpp` ince katmanı ve Python ctypes ile): rotasyon katlaması gürültüyü yoğun faktör tablolarından çip üstünde üretir, gürültülü matrisleri bellekte tutmaz. Hedefin altında kalan her özet için Merkle kanıtı hazırlanır, Pearl'ün resmi doğrulayıcısıyla kontrol edilir ve havuza gönderilir. Stratum, dev fee, zorluk gösterimi ve paketleme bu deponundur.
 
 Çekirdek geliştirme notları ve ölçümler: `tools/sass120_notlar.md`.
 
@@ -116,6 +126,13 @@ Pearl'ün iş kanıtı, gürültü eklenmiş iki int7 matrisin çarpımı (Noisy
 
 | Sürüm | Değişiklik |
 |---|---|
+| 1.98 | Varsayılan `--rot-k 32768`; terminal sadeleşti (iş geçişi, kanıt, kalibrasyon ayrıntıları gizli; `PEARL_AYRINTI=1` ile açılır); otomatik sunucu seçimi kaldırıldı |
+| 1.97 | `--rot-k 16384 / 32768 / 65536`: rotasyon katlamasında k seçilebilir (küçük k = hızlı havuz doğrulaması) |
+| 1.95 | RTX 50 biçim seçimi watt başına hıza göre (`--bicim`); 96x512 kart başına 2–7 W az |
+| 1.93 | RTX 50 için 96x512 rotasyon biçimi ve açılış kalibrasyonu |
+| 1.92 | İş geçişi yarıya indi (m×n küçüldü) |
+| 1.91 | Az çekirdekli CPU'da LA düşürüldü (sıra araması kartlara paylaştırıldı) |
+| 1.88–1.90 | Yeni motor: llmjob CUDA çekirdeği (MIT) + rotasyon katlaması, rig'de +%11 hız; Windows DLL |
 | 1.87 | k110q: A adımın başında üretilir, bariyer adımın sonuna yakın, sonraki adımın ilk A parçası önceden okunur (k110p profili: tensör %79, bariyer %5) |
 | 1.86 | Profil aracı k110 çekirdeklerini de ölçebiliyor |
 | 1.85 | k110 yerine k110p: A parçası bir satır bloğu önceden okunur (1.84'te k110 doğru ama %7–9 yavaştı) |
@@ -148,4 +165,4 @@ Paketler GitHub Actions ile derlenir (`.github/workflows/build.yml`): CUDA çeki
 
 ## Lisans
 
-Bu depodaki kod © Ahmet. Pearl protokol kütüphaneleri kendi lisanslarına tabidir.
+Bu depodaki kod © Ahmet. Pearl protokol kütüphaneleri kendi lisanslarına tabidir. Kazım çekirdeği llmjob'dandır (github.com/super3/llmjob, MIT © 2026 Shawn Wilkinson); lisans metni `THIRD-PARTY-LICENSES.md` dosyasında ve paketlerde `kernels/LICENSE-llmjob.txt`.
