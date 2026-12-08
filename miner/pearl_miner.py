@@ -794,6 +794,53 @@ def default_k():
     return 16384
 
 
+
+KRYPTEX_PRL = ["prl.kryptex.network", "prl-eu.kryptex.network", "prl-ae.kryptex.network", "prl-ru.kryptex.network",
+               "prl-us.kryptex.network", "prl-br.kryptex.network", "prl-sg.kryptex.network", "prl-hk.kryptex.network"]
+
+
+def en_yakin_kryptex(host, port):
+    """Kryptex'in bolge sunuculari arasindan TCP baglanti suresi en kisa olani. Is bildirimi ve pay gonderimi bu
+    gecikmeyi iki kez yasar: 145 ms yerine 50 ms'lik bir sunucu bayat paylari belirgin azaltir. Tum GPU surecleri ayni
+    secimi kullansin diye sonuc 30 dk dosyada tutulur."""
+    import tempfile, threading
+    cache = os.path.join(tempfile.gettempdir(), "pearlminer_sunucu.json")
+    try:
+        d = json.load(open(cache))
+        if time.time() - d["t"] < 1800 and d["port"] == port:
+            return d["host"]
+    except Exception:
+        pass
+    res = {}
+
+    def olc(h):
+        best = None
+        for _ in range(3):
+            try:
+                t = time.perf_counter()
+                s = socket.create_connection((h, port), timeout=2)
+                dt = (time.perf_counter() - t) * 1000
+                s.close()
+                best = dt if best is None else min(best, dt)
+            except Exception:
+                pass
+        if best is not None:
+            res[h] = best
+
+    th = [threading.Thread(target=olc, args=(h,), daemon=True) for h in KRYPTEX_PRL]
+    [t.start() for t in th]
+    [t.join(8) for t in th]
+    if not res:
+        return host
+    sec = min(res, key=res.get)
+    say("c", "sunucu gecikmeleri: " + ", ".join(f"{h.split('.')[0]} {v:.0f} ms" for h, v in sorted(res.items(), key=lambda x: x[1]))
+        + f" -> {sec} (kapatmak icin --sunucu sabit)")
+    try:
+        json.dump({"t": time.time(), "port": port, "host": sec}, open(cache, "w"))
+    except Exception:
+        pass
+    return sec
+
 def run_once(args):
     global GPU_INDEX
     if args.k is None:
@@ -833,6 +880,8 @@ def run_once(args):
     tuner = Tuner(args.gpu, say)
     tuner.apply(args.core_lock, args.mem_lock, args.power_limit, args.core_offset, args.mem_offset, args.fan)
     port = args.port
+    if args.sunucu == "oto" and args.host.lower() == "prl.kryptex.network":
+        args.host = en_yakin_kryptex(args.host, port)
     user = Stratum("kullanici", args.host, port, args.wallet, args.worker, tls=args.tls)
     dev = None
     if args.devfee > 0:
@@ -883,6 +932,8 @@ def main(argv=None):
     ap.add_argument("--core-offset", type=int, help="cekirdek ofset (MHz, NVML)")
     ap.add_argument("--mem-offset", type=int, help="bellek ofset (MHz, NVML)")
     ap.add_argument("--fan", type=int, default=None, help="sabit fan hizi yuzde (0-100)")
+    ap.add_argument("--sunucu", choices=["oto", "sabit"], default=os.environ.get("PEARL_SUNUCU", "oto"),
+                    help="oto: havuz prl.kryptex.network ise en dusuk gecikmeli bolge sunucusunu sec (bayat payi azaltir)")
     ap.add_argument("--katlama", choices=["rot", "normal"], default=os.environ.get("PEARL_KATLAMA", "rot"),
                     help="llmjob katlamasi: rot (k=65536, en hizli) ya da normal (k=2048, kucuk kanit, hizli havuz yaniti)")
     ap.add_argument("--bicim", choices=["verim", "hiz", "192", "96"], default=os.environ.get("PEARL_BICIM", "verim"),
