@@ -78,9 +78,11 @@ PLX void *pl_open(int device, uint32_t *info, uint32_t *rows, uint32_t *cols, ch
   // Merkle agaclari m*k ve n*k uzerinden bastan kurulur; maliyet (m+n) ile orantili. llmjob 131072 x 262144
   // kullanir; biz yariya indiriyoruz (olculen: is kurulumu ~yari). PEARL_LLM_M / PEARL_LLM_N ile degisir.
   // Normal katlamada (k=2048) llmjob'un degerleri kalir: kucuk m,n ile tuz cok cabuk biterdi.
-  if (c->prof.k == 65536u) {
+  if (c->prof.k >= 16384u) {   // rotasyon katlamasi: agac boyutu m*k ve n*k; kucuk k'da m,n buyuyebilir
     const char *em = getenv("PEARL_LLM_M"), *en = getenv("PEARL_LLM_N");
-    uint32_t m = em ? (uint32_t)strtoul(em, nullptr, 10) : 65536u, n = en ? (uint32_t)strtoul(en, nullptr, 10) : 131072u;
+    const uint32_t k = c->prof.k;
+    uint32_t m = em ? (uint32_t)strtoul(em, nullptr, 10) : (k == 65536u ? 65536u : 131072u);
+    uint32_t n = en ? (uint32_t)strtoul(en, nullptr, 10) : (k == 16384u ? 262144u : 131072u);
     auto pow2 = [](uint32_t v) { return v && !(v & (v - 1)); };
     if (pow2(m) && m >= 4096u) c->prof.m = m;
     if (pow2(n) && n >= 4096u) c->prof.n = n;

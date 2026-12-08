@@ -890,6 +890,7 @@ def run_once(args):
     say("c", f"Dev fee: %{args.devfee} (her {args.period:g} dk icinde {args.devfee * args.period / 100:.1f} dk, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]})")
     mi = None
     os.environ["PEARL_BICIM"] = args.bicim
+    os.environ["PEARL_ROT_K"] = str(args.rot_k)
     if args.katlama == "normal":   # llmjob normal katlama: k=2048, kucuk kanit (havuz yaniti hizli), rotasyonsuz
         os.environ["PEARL_FOLD_ROT"] = "0"
     if args.motor != "eski":
@@ -934,6 +935,8 @@ def main(argv=None):
     ap.add_argument("--fan", type=int, default=None, help="sabit fan hizi yuzde (0-100)")
     ap.add_argument("--sunucu", choices=["oto", "sabit"], default=os.environ.get("PEARL_SUNUCU", "oto"),
                     help="oto: havuz prl.kryptex.network ise en dusuk gecikmeli bolge sunucusunu sec (bayat payi azaltir)")
+    ap.add_argument("--rot-k", type=int, choices=[16384, 32768, 65536], default=int(os.environ.get("PEARL_ROT_K", "65536")),
+                    help="rotasyon katlamasinin k'si: kucuk k = kucuk kanit, havuz daha hizli dogrular (deneysel: 16384, 32768)")
     ap.add_argument("--katlama", choices=["rot", "normal"], default=os.environ.get("PEARL_KATLAMA", "rot"),
                     help="llmjob katlamasi: rot (k=65536, en hizli) ya da normal (k=2048, kucuk kanit, hizli havuz yaniti)")
     ap.add_argument("--bicim", choices=["verim", "hiz", "192", "96"], default=os.environ.get("PEARL_BICIM", "verim"),

@@ -29,7 +29,29 @@ def fetch(dst):
     with tarfile.open(tgz) as t:
         t.extractall(dst)
     os.remove(tgz)
-    return os.path.join(dst, f"llmjob-{LLMJOB_COMMIT}", "earn", "native")
+    native = os.path.join(dst, f"llmjob-{LLMJOB_COMMIT}", "earn", "native")
+    patch(native)
+    return native
+
+
+# Rotasyon katlamasinin k'si llmjob'da 65536'ya sabit (kapi: PEARL_ROT_K ve card_k'nin "return 65536u").
+# Cekirdek k'yi parametre olarak alir (chunks = k/128); kapiyi PEARL_ROT_K ortam degiskenine aciyoruz:
+# 16384 / 32768 / 65536. Kucuk k: havuzun dogrulamasi ve kanit k ile orantili kisalir. Her pay yerelde dogrulanir.
+ROT_K_EXPR = ('([]{ const char *e_ = getenv("PEARL_ROT_K"); unsigned long v_ = e_ ? strtoul(e_, nullptr, 10) : 65536ul;'
+              ' return (uint32_t)((v_ == 16384ul || v_ == 32768ul || v_ == 65536ul) ? v_ : 65536ul); }())')
+
+
+def patch(native):
+    src = os.path.join(native, "src")
+    f = os.path.join(src, "pearl_host_rot.inc")
+    s = open(f, encoding="utf-8").read()
+    assert "#define PEARL_ROT_K 65536u" in s
+    open(f, "w", encoding="utf-8", newline="\n").write(s.replace("#define PEARL_ROT_K 65536u", "#define PEARL_ROT_K " + ROT_K_EXPR))
+    f = os.path.join(src, "pearl_host.cu")
+    s = open(f, encoding="utf-8").read()
+    old = 'snprintf(note, note_len, "rotation fold");\n      return 65536u;'
+    assert old in s
+    open(f, "w", encoding="utf-8", newline="\n").write(s.replace(old, old.replace("return 65536u;", "return " + ROT_K_EXPR + ";")))
 
 
 def nvcc_cmds(nvcc, src, shim, outlib, fpic, libs):
