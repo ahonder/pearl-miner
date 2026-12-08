@@ -882,6 +882,8 @@ def main(argv=None):
     ap.add_argument("--core-offset", type=int, help="cekirdek ofset (MHz, NVML)")
     ap.add_argument("--mem-offset", type=int, help="bellek ofset (MHz, NVML)")
     ap.add_argument("--fan", type=int, default=None, help="sabit fan hizi yuzde (0-100)")
+    ap.add_argument("--rot-k", type=int, choices=[16384, 32768, 65536], default=int(os.environ.get("PEARL_ROT_K", "32768")),
+                    help="rotasyon katlamasinin k'si (varsayilan 32768): kucuk k = kucuk kanit, havuz daha hizli dogrular")
     ap.add_argument("--katlama", choices=["rot", "normal"], default=os.environ.get("PEARL_KATLAMA", "rot"),
                     help="llmjob katlamasi: rot (k=65536, en hizli) ya da normal (k=2048, kucuk kanit, hizli havuz yaniti)")
     ap.add_argument("--bicim", choices=["verim", "hiz", "192", "96"], default=os.environ.get("PEARL_BICIM", "verim"),

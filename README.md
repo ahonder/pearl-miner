@@ -15,8 +15,8 @@ Son sürüm **[Releases](https://github.com/ahonder/pearl-miner/releases/latest)
 
 | Paket | Bağlantı |
 |---|---|
-| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.98.tar.gz` |
-| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.98.zip` |
+| HiveOS (Installation URL) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.99.tar.gz` |
+| Windows (zip) | `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-win-1.99.zip` |
 
 `dist` dalındaki `README.txt` her zaman en son sürümün bağlantılarını gösterir.
 
@@ -39,7 +39,7 @@ Paket kendi içinde taşınabilir Python'u ve önceden derlenmiş CUDA çekirdek
 
 Flight sheet:
 - **Miner:** Custom · **Miner name:** `pearlminer`
-- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.98.tar.gz`
+- **Installation URL:** `https://raw.githubusercontent.com/ahonder/pearl-miner/dist/pearlminer-1.99.tar.gz`
 - **Hash algorithm:** `pearl`
 - **Wallet and worker template:** `%WAL%.%WORKER_NAME%`
 - **Pool URL:** örn. `stratum+tcp://prl.kryptex.network:7048` (SSL için `stratum+ssl://prl.kryptex.network:8048`)
@@ -126,6 +126,7 @@ Pearl'ün iş kanıtı, gürültü eklenmiş iki int7 matrisin çarpımı (Noisy
 
 | Sürüm | Değişiklik |
 |---|---|
+| 1.99 | 1.98'deki `--rot-k` açılış hatası düzeltildi |
 | 1.98 | Varsayılan `--rot-k 32768`; terminal sadeleşti (iş geçişi, kanıt, kalibrasyon ayrıntıları gizli; `PEARL_AYRINTI=1` ile açılır); otomatik sunucu seçimi kaldırıldı |
 | 1.97 | `--rot-k 16384 / 32768 / 65536`: rotasyon katlamasında k seçilebilir (küçük k = hızlı havuz doğrulaması) |
 | 1.95 | RTX 50 biçim seçimi watt başına hıza göre (`--bicim`); 96x512 kart başına 2–7 W az |
