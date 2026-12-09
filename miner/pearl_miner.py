@@ -246,15 +246,25 @@ class Stratum:
                             s.setsockopt(socket.IPPROTO_TCP, getattr(socket, _o), _v)
                 except OSError:
                     pass
-                s.settimeout(120)     # 1.72-1.74'te 300 sn idi; o surumlerden beri bayat pay artti -> eski degere donuldu
+                # Okuma zaman asimi artik baglantiyi koparmaz: havuz yeni blok yoksa uzun sure sessiz kalabiliyor
+                # (rig: 120 sn'de TimeoutError -> yeniden baglanma -> is kaybi, vardiff sifirlanmasi, kayip pay yanitlari).
+                # Olu baglantiyi TCP keepalive (60 sn + 4x15 sn) recv hatasiyla bildirir; 15 dk tam sessizlikte yine de yenilenir.
+                s.settimeout(30)
                 self.sock = s
                 params = {"wallet": self.login, "worker": self.worker, "agent": f"{APP_NAME}/{APP_VERSION}", "type": "v2"}
                 if self.password:
                     params["pass"] = self.password
                 self._send({"id": 1, "method": "mining.authorize", "params": params})
                 buf = b""
+                last_rx = time.time()
                 while not self.stop and self.active:
-                    d = s.recv(65536)
+                    try:
+                        d = s.recv(65536)
+                    except socket.timeout:
+                        if time.time() - last_rx > 900:
+                            raise TimeoutError("15 dk havuzdan veri yok")
+                        continue
+                    last_rx = time.time()
                     if not d:
                         raise ConnectionError("pool baglantiyi kapatti")
                     buf += d
