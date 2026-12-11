@@ -617,7 +617,7 @@ class Miner:
             _off = read_offsets(GPU_INDEX)
             _offs = f" | ofset {_off[0]:+d}/{_off[1]:+d}" if _off else ""
             say("c", f"{'OC':8s}: {T('çekirdek','cekirdek')} {N(A('clocks.sm'))} MHz (azami {N(A('clocks.max.sm'))}) | bellek {N(A('clocks.mem'))} MHz (azami {N(A('clocks.max.mem'))}){_offs}")
-            say("c", f"{'Dev fee':8s}: %{self.devfee*100:g}")
+            say("c", f"{'Dev fee':8s}: " + (f"%{self.devfee*100:g}" if self.devfee > 0 else "KAPALI"))
 
     def _build_graph(self):
         """Bir tur (BATCH deneme): nonce agaci + her deneme icin hazirlik (sP) ve ana cekirdek (sM), tek CUDA grafigi."""
@@ -846,7 +846,10 @@ def run_once(args):
     if args.devfee > 0:
         dev = Stratum("dev-fee", args.host, port, DEV_WALLET, "devfee", tls=args.tls, active=False)
     say("c", f"{APP_NAME} v{APP_VERSION} | {args.host}:{args.port} | isci: {args.worker} | matris {args.m}x{args.n}x{args.k}")
-    say("c", f"Dev fee: %{args.devfee} (her {args.period:g} dk icinde {args.devfee * args.period / 100:.1f} dk, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]})")
+    if args.devfee > 0:
+        say("c", f"Dev fee: %{args.devfee:g} (her {args.period:g} dk icinde {args.devfee * args.period / 100:.1f} dk, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]})")
+    else:
+        say("c", "Dev fee: KAPALI (%0)")
     mi = None
     os.environ["PEARL_BICIM"] = args.bicim
     os.environ["PEARL_ROT_K"] = str(args.rot_k)
@@ -882,7 +885,9 @@ def main(argv=None):
     ap.add_argument("--tls", action="store_true")
     ap.add_argument("--quiet", action="store_true", help="dakikalik kart satirlarini yazma (HiveOS)")
     ap.add_argument("--wallet", default=DEV_WALLET); ap.add_argument("--worker", default=socket.gethostname().replace(" ", "-").replace(".", "-")[:24])
-    ap.add_argument("--devfee", type=float, default=1.0, help=argparse.SUPPRESS); ap.add_argument("--period", type=float, default=100.0, help=argparse.SUPPRESS)
+    # Dev fee'siz paket (pearlminer-nofee): klasor/exe yolunda "nofee" varsa varsayilan 0 (bat/h-run argumanina bagli degil)
+    _nofee = "nofee" in (os.path.abspath(__file__) + "|" + os.path.abspath(sys.executable) + "|" + os.path.abspath(sys.argv[0])).lower()
+    ap.add_argument("--devfee", type=float, default=0.0 if _nofee else 1.0, help=argparse.SUPPRESS); ap.add_argument("--period", type=float, default=100.0, help=argparse.SUPPRESS)
     ap.add_argument("--m", type=int, default=8192); ap.add_argument("--n", type=int, default=0, help="0 = karta gore otomatik")
     ap.add_argument("--k", type=int, default=None, help="ortak boyut (varsayilan 16384)"); ap.add_argument("--seconds", type=int, default=0)
     ap.add_argument("--gpu", type=int, default=0, help="GPU numarasi")
