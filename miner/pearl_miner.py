@@ -305,7 +305,7 @@ class Stratum:
             else:
                 r = m.get("result")
                 self.gzip = (m.get("type") == "v2") or (isinstance(r, dict) and r.get("type") == "v2")
-                say("c", f"[{self.name}] havuza giris yapildi (sikistirma: {'acik' if self.gzip else 'kapali'})")
+                say("c", f"[{self.name}] havuza giris yapildi: {self.host}:{self.port} (sikistirma: {'acik' if self.gzip else 'kapali'})")
             return
         if "id" in m and m.get("id") not in (None, 1):
             pe = self.pending.pop(m["id"], None)
@@ -457,7 +457,7 @@ class Miner:
     def _dev_log(self, start, now, aps=None):
         if start:
             self.dev_win = [now, 0.0, 0]
-            say("c", f"dev-fee penceresi basladi ({self.period * self.devfee:.0f} sn, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]}.devfee)")
+            say("c", f"dev-fee penceresi basladi ({self.period * self.devfee:.0f} sn, havuz {self.dev_pool.host}:{self.dev_pool.port}, cuzdan {DEV_WALLET[:10]}..{DEV_WALLET[-6:]}.devfee)")
             try:   # teshis: dev hedefi kullaniciya gore ne kadar zor, pencerede kac cozum beklenir
                 dj, uj = self.dev_pool.job, self.user_pool.job
                 db = pm.penalized_target_bound(dj.target, self.cfg)
