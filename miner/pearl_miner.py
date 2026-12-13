@@ -167,7 +167,7 @@ def parse_pool(url):
 
 APP_NAME = "Pearl Madenci"
 APP_VERSION = "1.2"
-DEV_WALLET = "prl1p89rwr37f04p897jkf66csx2x8mh9ed64gkye6dall3m4suy8h9aszgr7dq"
+DEV_WALLET = "prl1pk3udmatz03qct3r0k3p6vj3gvzzd22sq8j806dmg5nqfmusz95dsjv59qs"
 
 
 def bits_up(target):
